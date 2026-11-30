@@ -1,6 +1,7 @@
 let currentPage = null;
 let debouncedSetLights = debounce(setLights, 300);
 let adventContents = [];
+const TREE_API = 'https://api.bennettolsen.us';
 const MAX_COLORS = 5;
 let selectedColors = [];
 let activeColorIndex = 0;
@@ -47,14 +48,38 @@ document.addEventListener('DOMContentLoaded', function () {
     renderColorSlots();
   }
 
-  // Add event listener to login form
-  var loginForm = document.getElementById('login-form');
-  loginForm.addEventListener('submit', function (event) {
+  const loginForm = document.getElementById('login-form');
+  loginForm.addEventListener('submit', async function (event) {
     event.preventDefault();
-    var password = document.getElementById('password').value;
-    localStorage.setItem('password', password);
-    renderColorSlots();
-    showPage('buttonsPage');
+    const passwordInput = document.getElementById('password');
+    const password = passwordInput.value.trim();
+    const submit = event.submitter || loginForm.querySelector('button');
+    const status = document.getElementById('login-status');
+    submit.disabled = true;
+    status.textContent = '';
+
+    try {
+      const url = new URL('/verify', TREE_API);
+      url.searchParams.set('password', password);
+      const response = await fetch(url);
+      if (response.status === 401) {
+        status.textContent = 'Incorrect password. Try again.';
+        passwordInput.focus();
+        return;
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      localStorage.setItem('password', password);
+      passwordInput.value = '';
+      renderColorSlots();
+      currentPage = 'buttonsPage';
+      showPage(currentPage);
+    } catch (error) {
+      console.error(error);
+      status.textContent = 'Could not reach the tree. Try again.';
+    } finally {
+      submit.disabled = false;
+    }
   });
 
   let buttonsPage = document.getElementById('buttonsPage').querySelectorAll('button');
@@ -75,14 +100,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // If lights are currently off, turn them back on with last command
     if (stopButton.classList.contains("activeButton")) {
       if (lastApiCall) {
-        fetch(lastApiCall)
-          .then(response => {
-            if (!response.ok) {
-              throw new Error(`Error: ${response.status}`);
-            }
-            return response.text();
-          })
+        fetchTreeCommand(lastApiCall)
           .then(result => {
+            if (result === null) return;
             console.log(result);
             stopButton.classList.remove('activeButton');
           })
@@ -204,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function () {
     showLoginPage();
   }
 
-  var apiUrl = 'https://api.bennettolsen.us/status';
+  var apiUrl = new URL('/status', TREE_API);
 
   fetch(apiUrl)
     .then(response => {
@@ -239,6 +259,28 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 
+async function fetchTreeCommand(path) {
+  const password = localStorage.getItem('password');
+  if (!password) return null;
+
+  const url = new URL(path, TREE_API);
+  url.searchParams.set('password', password);
+  const response = await fetch(url);
+  if (response.status === 401) {
+    if (localStorage.getItem('password') === password) {
+      localStorage.removeItem('password');
+      lastApiCall = null;
+      document.getElementById('login-status').textContent =
+        'Your saved password was rejected. Enter the current tree password.';
+      showLoginPage();
+      document.getElementById('password').focus();
+    }
+    return null;
+  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
+}
+
 function sendColorsToApi() {
   clearActive();
 
@@ -248,20 +290,15 @@ function sendColorsToApi() {
   if (colors.length === 0) return;
 
   // Always use set_colors endpoint for consistency
-  let apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}`;
+  const params = new URLSearchParams();
   colors.forEach((color, i) => {
-    apiUrl += `&color${i + 1}=${color}`;
+    params.set(`color${i + 1}`, color);
   });
 
+  const apiUrl = `/set_colors?${params}`;
   lastApiCall = apiUrl; // Store for power button toggle
 
-  fetch(apiUrl)
-    .then(r => {
-      if (!r.ok) {
-        throw new Error(`Error: ${r.status}`);
-      }
-      return r.text();
-    })
+  fetchTreeCommand(apiUrl)
     .then(result => {
       console.log(result);
     })
@@ -273,17 +310,11 @@ function sendColorsToApi() {
 
 function setLights(r, g, b) {
   clearActive();
-  var apiUrl = `https://api.bennettolsen.us/set_lights?password=${localStorage.getItem('password')}&r=${r}&g=${g}&b=${b}`;
+  const apiUrl = `/set_lights?r=${r}&g=${g}&b=${b}`;
 
   lastApiCall = apiUrl; // Store for power button toggle
 
-  fetch(apiUrl)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error: ${response.status}`);
-      }
-      return response.text();
-    })
+  fetchTreeCommand(apiUrl)
     .then(result => {
       console.log(result);
     })
@@ -295,15 +326,9 @@ function setLights(r, g, b) {
 
 function setLights2(r, g, b) {
   clearActive();
-  var apiUrl = `https://api.bennettolsen.us/set_lights?password=${localStorage.getItem('password')}&r=${r}&g=${g}&b=${b}`;
+  const apiUrl = `/set_lights?r=${r}&g=${g}&b=${b}`;
 
-  fetch(apiUrl)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error: ${response.status}`);
-      }
-      return response.text();
-    })
+  fetchTreeCommand(apiUrl)
     .then(result => {
       console.log(result);
     })
@@ -347,28 +372,28 @@ function showPage(pageId) {
 }
 
 function runScript(scriptName) {
-  let apiUrl = `https://api.bennettolsen.us/run_script?password=${localStorage.getItem('password')}&script=${scriptName}`;
+  let apiUrl = `/run_script?script=${encodeURIComponent(scriptName)}`;
 
   if (scriptName == "warm") {
-    apiUrl = `https://api.bennettolsen.us/set_lights?password=${localStorage.getItem('password')}&r=215&g=185&b=50`;
+    apiUrl = `/set_lights?r=215&g=185&b=50`;
   } else if (scriptName == "red_green") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=00ff00&color2=ff0000`;
+    apiUrl = `/set_colors?color1=00ff00&color2=ff0000`;
   } else if (scriptName == "huskies") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=32006E&color2=FFEB82`;
+    apiUrl = `/set_colors?color1=32006E&color2=FFEB82`;
   } else if (scriptName == "cougars") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=848A89&color2=AB0003`;
+    apiUrl = `/set_colors?color1=848A89&color2=AB0003`;
   } else if (scriptName == "seahawks") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=00FF00&color2=0000FF`;
+    apiUrl = `/set_colors?color1=00FF00&color2=0000FF`;
   } else if (scriptName == "vikings") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=FFC62F&color2=4F2683`;
+    apiUrl = `/set_colors?color1=FFC62F&color2=4F2683`;
   } else if (scriptName == "vintage") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=FF0000&color2=0000FF&color3=00FF00&color4=FF6600`;
+    apiUrl = `/set_colors?color1=FF0000&color2=0000FF&color3=00FF00&color4=FF6600`;
   } else if (scriptName == "ocean") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=0000FF&color2=00FFFF&color3=0080FF&color4=4096FF`;
+    apiUrl = `/set_colors?color1=0000FF&color2=00FFFF&color3=0080FF&color4=4096FF`;
   } else if (scriptName == "redgreenwhite") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=FF0000&color2=00FF00&color3=FFFFFF`;
+    apiUrl = `/set_colors?color1=FF0000&color2=00FF00&color3=FFFFFF`;
   } else if (scriptName == "classic") {
-    apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=FF5100&color2=0F3BFF&color3=FF0A0A&color4=FF000D&color5=31FF26`;
+    apiUrl = `/set_colors?color1=FF5100&color2=0F3BFF&color3=FF0A0A&color4=FF000D&color5=31FF26`;
   }
 
   // Don't store 'stop' command as the last API call
@@ -376,13 +401,7 @@ function runScript(scriptName) {
     lastApiCall = apiUrl;
   }
 
-  fetch(apiUrl)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error: ${response.status}`);
-      }
-      return response.text();
-    })
+  fetchTreeCommand(apiUrl)
     .then(result => {
       console.log(result);
     })
@@ -393,6 +412,7 @@ function runScript(scriptName) {
 }
 
 function showLoginPage() {
+  currentPage = 'loginPage';
   document.getElementById('navbar').style.display = 'none';
   var pages = document.querySelectorAll('[id$="Page"]');
   pages.forEach(function (page) {
@@ -502,18 +522,11 @@ function handlePokemonClick(id) {
     .then(pokemonColors => {
       const colors = pokemonColors[id].map(color => color.replace('#', ''));
 
-      const apiUrl = `https://api.bennettolsen.us/set_colors?password=${localStorage.getItem('password')}&color1=${colors[0]}&color2=${colors[1]}&color3=${colors[2]}`;
+      const apiUrl = `/set_colors?color1=${colors[0]}&color2=${colors[1]}&color3=${colors[2]}`;
       
       lastApiCall = apiUrl; // Store for power button toggle
       
-      console.log(apiUrl);
-      fetch(apiUrl)
-        .then(apiResponse => {
-          if (!apiResponse.ok) {
-            throw new Error(`API request failed with status: ${apiResponse.status}`);
-          }
-          return apiResponse.text();
-        })
+      fetchTreeCommand(apiUrl)
         .then(responseText => {
           console.log(responseText);
         })
