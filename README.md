@@ -4,16 +4,18 @@
 
 The app is a static site. In iPhone Safari, use **Share → Add to Home Screen** to open it as a standalone app. Select **Connect tree** to sign in. While disconnected, effects run in the on-screen preview.
 
-- **Effects** has the original presets, Aurora Curtain, and Comet Trails. The preview uses the 1,000 positions from `tree24/tree24/captures_26/led_positions.json`.
-- **Colors** builds a palette of up to five colors. **Pokémon** applies a palette from `pokemonColors.json` and loads names and sprites through PokéAPI.
-- **Advent → Archive** plays all 25 entries from 2025. **Calendar** uses the device's December dates and remembers opened days locally.
+- **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
+- **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
+- **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
 ### Raspberry Pi update
 
-Use the updated `tree24/tree24/app.py` as the API entry point. Copy `led_map.py`, `spatial_effects.py`, `set_colors.py`, `stop.py`, `gradient.py`, `rainbow_stripes.py`, and the `captures_26/led_positions.json` map alongside it. Keep the existing tree24 effect scripts there too. Copy the effect scripts from `XmasCode25` to the Pi's `Xmas25` directory. The controller checks for `Xmas25` next to the tree24 directory, or uses the absolute path in `TREE_2025_DIR`.
+Use the updated `tree24/tree24/app.py` as the API entry point. Copy `effect_runner.py`, `frame_output.py`, `live_input.py`, `led_map.py`, `spatial_effects.py`, `set_colors.py`, `stop.py`, `gradient.py`, `rainbow_stripes.py`, and the `captures_26/led_positions.json` map alongside it. Keep the existing tree24 effect scripts there too. Copy the effect scripts from `XmasCode25` to the Pi's `Xmas25` directory. The controller checks for `Xmas25` next to the tree24 directory, or uses the absolute path in `TREE_2025_DIR`.
 
 Set `TREE_PASSWORD` to your controller password in the Pi service environment and restart the service. The service needs the existing Flask, Flask-CORS, Blinka, and NeoPixel libraries in its Python environment. If needed, set `TREE_PYTHON` to the Python executable used for effects and `TREE_LED_POSITIONS` to the current 1,000-LED map. Running `app.py` directly uses the existing TLS paths and port 5000.
+
+The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. Tree Studio and Effects read those frames and use the Pi's configured positions. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs.
 
 The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
 

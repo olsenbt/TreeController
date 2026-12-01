@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#091311">
+  <meta name="theme-color" content="#f4f7f1">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Tree Controller">
   <meta name="description" content="Control your Christmas tree, mix palettes, and revisit the 2025 Advent effects.">
   <title>Tree Controller</title>
@@ -33,6 +33,7 @@
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c4 0 7 12 11 12h4m-4-4 4 4-4 4M3 18h3c1 0 2-1 3-2m6-8c1-2 2-2 3-2h3m-4-4 4 4-4 4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4m12 0a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11"/></symbol>
   </svg>
 
   <header class="app-header shell">
@@ -53,10 +54,10 @@
           <p class="hero-description" id="current-detail">A steady, golden glow.</p>
           <button class="power-button" id="power" type="button"><svg class="icon"><use href="#i-power"/></svg><span id="power-label">Turn off</span></button>
         </div>
-        <figure class="hero-figure">
+        <a class="hero-figure" href="#studio">
           <canvas id="tree-preview" aria-hidden="true"></canvas>
-          <figcaption><span class="map-signal"></span>1,000 mapped LEDs</figcaption>
-        </figure>
+          <span class="tree-link-label">Open 3D tree <span aria-hidden="true">↗</span></span>
+        </a>
       </div>
 
       <div class="section-heading effects-heading">
@@ -65,15 +66,50 @@
           <button type="button" data-filter="all" aria-pressed="true">All</button>
           <button type="button" data-filter="spatial" aria-pressed="false">Spatial</button>
           <button type="button" data-filter="palette" aria-pressed="false">Palettes</button>
+          <button type="button" data-filter="archive" aria-pressed="false">2025 Advent</button>
         </div>
       </div>
-      <div class="feature-grid" id="featured"></div>
       <div class="effect-grid" id="effect-list"></div>
-      <a class="archive-link" href="#advent"><span class="archive-mark"><svg class="icon"><use href="#i-gift"/></svg></span><span><strong>2025 Advent</strong><small>Replay all 25 days</small></span><span class="archive-action">Browse</span></a>
+      <p id="advent-error" class="field-error" role="status"></p>
       <section class="section-block" id="experiments" hidden aria-labelledby="experiments-heading">
         <div class="section-heading"><h2 id="experiments-heading">Experiments</h2></div>
         <div class="effect-grid" id="experiment-list"></div>
       </section>
+    </section>
+
+    <section id="studio" class="inner-page" aria-labelledby="studio-heading" hidden>
+      <header class="page-heading studio-heading"><div><h1 id="studio-heading">Tree Studio</h1><p id="studio-status">3D preview · 1,000 mapped LEDs</p></div><a class="secondary-button" href="#effects">Done</a></header>
+      <div class="studio-layout">
+        <div class="studio-viewport" id="studio-viewport">
+          <canvas id="studio-tree" tabindex="0" aria-label="3D LED tree. Drag to rotate, or use the arrow keys. Select Paint to draw on the visible side."></canvas>
+          <p id="studio-hint">Drag to rotate · Pinch to zoom</p>
+        </div>
+        <div class="panel studio-tools">
+          <div class="studio-tool-row">
+            <button class="secondary-button" id="orbit-tool" type="button" aria-pressed="true">Rotate</button>
+            <button class="secondary-button" id="paint-tool" type="button" aria-pressed="false">Paint</button>
+            <button class="secondary-button" id="reset-view" type="button">Reset view</button>
+          </div>
+          <div id="paint-tools" hidden>
+            <label class="field-label" for="brush-color">Brush color</label>
+            <div class="brush-colors">
+              <input id="brush-color" type="color" value="#f25472">
+              <button type="button" data-brush="#f25472" style="--swatch:#f25472" aria-label="Rose"></button>
+              <button type="button" data-brush="#ffbd48" style="--swatch:#ffbd48" aria-label="Amber"></button>
+              <button type="button" data-brush="#24cda4" style="--swatch:#24cda4" aria-label="Mint"></button>
+              <button type="button" data-brush="#5584ff" style="--swatch:#5584ff" aria-label="Blue"></button>
+              <button type="button" data-brush="#ffffff" style="--swatch:#ffffff" aria-label="White"></button>
+            </div>
+            <label class="field-label" for="brush-size">Brush size <output id="brush-size-value">26 px</output></label>
+            <input id="brush-size" type="range" min="10" max="64" value="26">
+            <div class="studio-tool-row">
+              <button class="secondary-button" id="eraser" type="button" aria-pressed="false">Eraser</button>
+              <button class="secondary-button" id="undo-paint" type="button" disabled>Undo</button>
+              <button class="secondary-button" id="clear-paint" type="button">Clear lights</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="colors" class="inner-page" aria-labelledby="colors-heading" hidden>
@@ -93,16 +129,16 @@
           <label for="color-hex" class="field-label">Hex color</label>
           <div class="hex-field"><span id="hex-swatch"></span><input id="color-hex" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="color-error"></div>
           <p class="field-error" id="color-error" role="status"></p>
+          <label class="setting-row live-colors"><span><strong>Live updates</strong><small id="live-color-hint">Changes apply as you pick.</small></span><input id="live-colors" type="checkbox" role="switch" checked></label>
           <div class="panel-actions"><button class="secondary-button" id="clear-colors" type="button">Clear</button><button class="primary-button" id="apply-colors" type="button">Apply palette</button></div>
         </div>
       </div>
     </section>
 
     <section id="pokemon" class="inner-page" aria-labelledby="pokemon-heading" hidden>
-      <header class="page-heading"><h1 id="pokemon-heading">Pokémon</h1><p>Light up the tree in your favorite Pokémon’s colors.</p></header>
+      <header class="page-heading pokemon-heading"><div><h1 id="pokemon-heading">Pokémon</h1><p>Pick a Pokémon palette for your tree.</p></div><button id="pokemon-random" class="secondary-button" type="button" disabled>Random draw</button></header>
       <div class="pokemon-search">
         <label class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="pokemon-search" placeholder="Search by name or number" aria-label="Search Pokémon by name or number"></label>
-        <button id="pokemon-random" class="secondary-button" type="button" disabled><svg class="icon"><use href="#i-shuffle"/></svg>Random</button>
       </div>
       <p id="pokemon-status" class="field-error" role="status"></p>
       <div class="pokemon-grid" id="pokemon-list"></div>
@@ -110,21 +146,12 @@
     </section>
 
     <section id="advent" class="inner-page" aria-labelledby="advent-heading" hidden>
-      <header class="page-heading advent-heading">
-        <span class="page-mark"><svg class="icon"><use href="#i-gift"/></svg></span>
-        <h1 id="advent-heading">2025 Advent</h1>
-        <p>Twenty-five days of Christmas lights.</p>
-      </header>
-      <div class="section-heading advent-toolbar">
-        <div class="segmented" aria-label="Advent view">
-          <button type="button" data-advent="archive" aria-pressed="true">Archive</button>
-          <button type="button" data-advent="calendar" aria-pressed="false">Calendar</button>
-        </div>
-        <p class="count-label" id="advent-count">25 effects</p>
+      <div class="countdown-banner">
+        <div><p class="eyebrow" id="countdown-label">Countdown to Christmas</p><p id="countdown-value"></p></div>
+        <button class="secondary-button" id="countdown-next" type="button" aria-label="Change countdown format">Change view</button>
       </div>
-      <div class="advent-list" id="advent-list"></div>
-      <div class="calendar-grid" id="calendar" hidden></div>
-      <p id="advent-error" class="field-error" role="status"></p>
+      <div class="section-heading advent-toolbar"><h1 id="advent-heading">Advent calendar</h1><p class="count-label" id="advent-count"></p></div>
+      <div class="calendar-grid" id="calendar"></div>
     </section>
   </main>
 
@@ -166,6 +193,31 @@
     <div class="dialog-heading"><h2 id="action-title"></h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <p id="action-detail"></p>
     <div class="panel-actions"><button type="button" class="secondary-button close-dialog">Close</button><button type="button" class="primary-button" id="action-confirm"></button></div>
+  </dialog>
+  <dialog id="pokemon-draw" aria-labelledby="draw-heading">
+    <div class="dialog-heading">
+      <h2 id="draw-heading">Choose a Pokémon</h2>
+      <div class="draw-actions">
+        <button class="icon-button" id="draw-sound" type="button" aria-label="Reveal sound" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/><path class="sound-slash" d="M3 3l18 18"/></svg></button>
+        <button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="draw-stage" id="draw-stage" data-phase="select">
+      <div class="draw-screen">
+        <canvas id="draw-landscape" width="160" height="84" aria-hidden="true"></canvas>
+        <div class="draw-ident" id="draw-ident" hidden><strong id="draw-name"></strong><span id="draw-type" hidden></span></div>
+        <div class="draw-sprite" id="draw-reveal" hidden><span class="draw-shadow" aria-hidden="true"></span><img id="draw-image" alt=""></div>
+        <div class="draw-palette" id="draw-palette" aria-label="Tree palette" hidden></div>
+      </div>
+      <div class="draw-controls">
+        <p id="draw-instruction" aria-live="polite">Tap a Poké Ball to reveal a Pokémon.</p>
+        <div id="draw-choices" class="draw-choices"></div>
+        <div id="draw-confirm" class="draw-confirm" hidden>
+          <button type="button" class="secondary-button" id="draw-back">Back</button>
+          <button type="button" class="primary-button" id="draw-apply">Use colors</button>
+        </div>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

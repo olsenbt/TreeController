@@ -1,8 +1,10 @@
-const CACHE = 'tree-controller-v1';
+const CACHE = 'tree-controller-v5';
 const APP_SHELL = [
   './', './index.html', './manifest.json', './css/styles.css', './js/index.js',
-  './js/iro.js', './js/effects.js', './js/tree-preview.js', './adventContents.json',
-  './pokemonColors.json', './assets/icon.png', './assets/icon-512.png', './assets/led-preview.json'
+  './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js',
+  './js/advent.js', './js/pokemon-draw.js', './js/pokemon-cry.js', './adventContents.json',
+  './pokemonColors.json', './assets/icon.png', './assets/icon-512.png', './assets/led-preview.json',
+  './assets/lilita-one.ttf', './assets/silkscreen.ttf'
 ];
 const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
 

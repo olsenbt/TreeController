@@ -1,150 +1,250 @@
 import { swatches } from './effects.js';
 
-const TAU = 2 * Math.PI;
-const angle = -.19;
+const PIXELS = 1000;
+const TAU = Math.PI * 2;
+const mapRequest = fetch('./assets/led-preview.json').then(response => {
+  if (!response.ok) throw Error('LED map unavailable');
+  return response.json();
+}).catch(() => null);
 
-export function initTreePreview(canvas) {
-  const context = canvas.getContext('2d');
-  if (!context) return () => {};
+export function parseColor(hex, level = 1) {
+  const value = Number.parseInt(hex.replace('#', ''), 16);
+  return [value >> 16, (value >> 8) & 255, value & 255].map(channel => Math.round(channel * level));
+}
+
+export function initTreePreview(canvas, callbacks = {}) {
+  const ctx = canvas.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let points = [];
-  let effect;
-  let frame;
-  let lastDraw = 0;
-  let width = 0;
-  let height = 0;
-  let sprites = [];
+  let w = 0, h = 0;
+  let model, projected = [], effect, colors = [], actual;
+  let yaw = -.24, pitch = .07, zoom = 1;
+  let tool = 'rotate';
+  let task = 0, lastDraw = 0;
+  let displayed = new Uint8Array(PIXELS * 3);
+  let previous, gestureDistance, stroke = false;
+  const pointers = new Map();
+
+  function layout(data) {
+    if (!Array.isArray(data) || data.length !== PIXELS ||
+      data.some(point => !Array.isArray(point) || point.length !== 3 || point.some(value => !Number.isFinite(value)))) return;
+    const centerX = data.reduce((total, [x]) => total + x, 0) / data.length;
+    const centerZ = data.reduce((total, [, , z]) => total + z, 0) / data.length;
+    const ys = data.map(([, y]) => y);
+    const min = Math.min(...ys), span = Math.max(...ys) - min;
+    if (!span) return;
+    model = data.map(([x, y, z], id) => {
+      const dx = (x - centerX) / span, dz = (z - centerZ) / span;
+      const height = (y - min) / span;
+      return { id, x: dx, y: height - .5, z: dz, height, phase: Math.atan2(dz, dx) };
+    });
+    project();
+    refresh();
+  }
+
+  function project() {
+    if (!model || !w || !h) return;
+    const scale = Math.min(h * .78, w * 1.28) * zoom;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const tilt = Math.sin(pitch), upright = Math.cos(pitch);
+    projected = model.map(point => {
+      const { x, y, z } = point;
+      const side = x * sin + z * cos;
+      const depth = side * upright + y * tilt;
+      const perspective = 1 / (1 - .45 * depth);
+      return { ...point, side, depth, perspective,
+        px: w * .5 + (x * cos - z * sin) * scale * perspective,
+        py: h * .47 - (y * upright - side * tilt) * scale * perspective };
+    }).sort((a, b) => a.depth - b.depth);
+  }
+
+  function simulate(point, t) {
+    if (!colors.length || !effect || effect.script === 'stop' || effect.script === 'paint') return [0, 0, 0];
+    const { id, phase, height } = point;
+    let color = id % colors.length;
+    let level = .39;
+    if (effect.script === 'aurora_curtain') {
+      const wave = Math.sin(phase * 2 + height * 12 - t * 1.15);
+      color = wave > .3 ? 0 : wave > -.12 ? 2 : wave > -.6 ? 3 : 1;
+      level = .045 + .58 * Math.abs(wave) ** 3;
+    } else if (effect.script === 'comet_trails') {
+      const wave = Math.sin(phase + height * 13 + t * 1.65);
+      const streak = Math.abs(wave) ** 10;
+      color = wave > 0 ? (streak > .7 ? 2 : 0) : (streak > .7 ? 3 : 1);
+      level = .023 + .58 * streak;
+    } else if (!effect.palette && !effect.rgb && !effect.flashing) {
+      color = Math.floor((2 + height * 3 + phase / TAU + t * .27) * colors.length) % colors.length;
+    }
+    return colors[color].map(channel => channel * level);
+  }
+
+  function render(now) {
+    if (!w || !h || document.hidden || canvas.closest('[hidden]')) return;
+    ctx.clearRect(0, 0, w, h);
+    if (!projected.length) return;
+    const scale = Math.min(h * .78, w * 1.28) * zoom;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#51766140';
+    ctx.beginPath();
+    ctx.ellipse(w * .5, h * .47 + scale * .47 * Math.cos(pitch), scale * .31, scale * .061, 0, 0, TAU);
+    ctx.stroke();
+
+    const t = reduceMotion.matches ? 0 : now / 1000;
+    for (const point of projected) {
+      const k = point.id * 3;
+      if (!actual) displayed.set(simulate(point, t), k);
+      const data = actual || displayed;
+      const red = data[k], green = data[k + 1], blue = data[k + 2];
+      const power = Math.max(red, green, blue);
+      const radius = (callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
+      ctx.beginPath();
+      if (power < 2) {
+        ctx.fillStyle = point.side > 0 ? '#52756345' : '#60816b23';
+        ctx.arc(point.px, point.py, radius * .55, 0, TAU);
+      } else {
+        const gain = Math.min(4, 220 / power);
+        const rgb = [red, green, blue].map(channel => Math.round(channel * gain));
+        const alpha = Math.min(.99, .24 + Math.sqrt(power / 145) * (point.side > 0 ? .84 : .59));
+        ctx.fillStyle = 'rgba(' + rgb.join(',') + ',' + alpha + ')';
+        ctx.arc(point.px, point.py, radius * (power > 68 ? 1.24 : 1), 0, TAU);
+      }
+      ctx.fill();
+    }
+  }
+
+  function update(now) {
+    task = 0;
+    if (now - lastDraw > 28) {
+      render(now);
+      lastDraw = now;
+    }
+    scheduleAnimation();
+  }
+
+  function scheduleAnimation() {
+    if (!actual && effect && !effect.flashing && !effect.palette && !effect.rgb &&
+      effect.script !== 'stop' && effect.script !== 'paint' && !reduceMotion.matches &&
+      !document.hidden && !canvas.closest('[hidden]')) task = requestAnimationFrame(update);
+  }
+
+  function refresh() {
+    cancelAnimationFrame(task);
+    task = 0;
+    lastDraw = performance.now();
+    render(lastDraw);
+    scheduleAnimation();
+  }
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    width = rect.width;
-    height = rect.height;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    draw(0);
+    w = rect.width; h = rect.height;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    project();
+    refresh();
   }
 
-  function sprite(hex) {
-    const light = document.createElement('canvas');
-    light.width = light.height = 32;
-    const paint = light.getContext('2d');
-    const halo = paint.createRadialGradient(16, 16, 0, 16, 16, 16);
-    halo.addColorStop(0, '#fffdeb');
-    halo.addColorStop(.14, '#' + hex);
-    halo.addColorStop(.4, '#' + hex + '50');
-    halo.addColorStop(1, '#' + hex + '00');
-    paint.fillStyle = halo;
-    paint.fillRect(0, 0, 32, 32);
-    return light;
+  function transform(x, y, scale = zoom) {
+    yaw += x;
+    pitch = Math.max(-.55, Math.min(.55, pitch + y));
+    zoom = Math.max(.75, Math.min(2.8, scale));
+    project();
+    refresh();
   }
 
-  function draw(t) {
-    if (!width || !height || !effect) return;
-    context.clearRect(0, 0, width, height);
-    if (!points.length) return;
+  function position(event) {
+    const { left, top } = canvas.getBoundingClientRect();
+    return [event.clientX - left, event.clientY - top];
+  }
 
-    const cx = width * (width > 290 ? .51 : .47);
-    const top = height * .085;
-    const treeHeight = Math.min(height * .79, width * 1.38);
-    const base = top + treeHeight;
-    const treeWidth = treeHeight * .79;
-    const off = effect.script === 'stop';
-    const spatial = effect.kind === 'spatial' || (!effect.palette && !effect.rgb && effect.day);
-    const moving = spatial && !reduceMotion.matches;
-    const bins = sprites.length;
-    context.strokeStyle = off ? '#9eb6a818' : '#a2dfb535';
-    context.lineWidth = 1;
-    for (const ring of [1, .81]) {
-      context.beginPath();
-      context.ellipse(cx, base, treeWidth * .53 * ring, treeHeight * .066 * ring, 0, 0, TAU);
-      context.stroke();
+  function paint(start, end) {
+    const [x, y] = start;
+    const dx = end[0] - x, dy = end[1] - y, length = dx * dx + dy * dy;
+    const radius = callbacks.brushSize() * .5;
+    const hits = [];
+    for (const { id, px, py, side } of projected) {
+      // Test against the current orbit's trunk plane, so strokes cannot reach the far side.
+      if (side < 0) continue;
+      const along = length ? Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / length)) : 0;
+      if (Math.hypot(px - x - along * dx, py - y - along * dy) <= radius) hits.push(id);
     }
+    if (hits.length) callbacks.onPaint(hits);
+  }
 
-    for (const point of points) {
-      const { x, y, depth, id, phase } = point;
-      let color = id % bins;
-      let light = .33 + .67 * depth;
+  function finishStroke() {
+    if (stroke) callbacks.onStrokeEnd();
+    stroke = false;
+  }
 
-      if (effect.script === 'aurora_curtain') {
-        const wave = Math.sin(phase * 2 + y * 12 - t * 1.15);
-        color = wave > .3 ? 0 : wave > -.12 ? 2 : wave > -.6 ? 3 : 1;
-        light *= .14 + .86 * Math.abs(wave) ** 2;
-      } else if (effect.script === 'comet_trails') {
-        const twist = Math.sin(phase + y * 13 + t * 1.65);
-        const streak = Math.abs(twist) ** 10;
-        color = twist > 0 ? (streak > .7 ? 2 : 0) : (streak > .7 ? 3 : 1);
-        light *= .13 + .87 * streak;
-      } else if (spatial) {
-        color = Math.floor((y * 3 + phase / TAU + t * .35 + 2) * bins) % bins;
+  if (callbacks.onPaint) {
+    canvas.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      const local = position(event);
+      pointers.set(event.pointerId, local);
+      canvas.setPointerCapture(event.pointerId);
+      previous = local;
+      if (pointers.size === 1 && tool === 'paint') {
+        stroke = true;
+        callbacks.onStrokeStart();
+        paint(local, local);
+      } else if (pointers.size === 2) {
+        finishStroke();
+        const [a, b] = pointers.values();
+        gestureDistance = Math.hypot(a[0] - b[0], a[1] - b[1]);
       }
-
-      const px = cx + x * treeWidth;
-      const py = top + (1 - y) * treeHeight + (depth - .5) * 3;
-      if (off) {
-        context.fillStyle = '#a4bdab29';
-        context.fillRect(px, py, 1.15, 1.15);
-        continue;
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!pointers.has(event.pointerId)) return;
+      const local = position(event);
+      pointers.set(event.pointerId, local);
+      if (pointers.size === 2) {
+        const [a, b] = pointers.values();
+        const next = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (gestureDistance > 0) transform(0, 0, zoom * next / gestureDistance);
+        gestureDistance = next;
+      } else if (stroke) {
+        paint(previous, local);
+      } else if (tool === 'rotate') {
+        transform((local[0] - previous[0]) * .011, (local[1] - previous[1]) * .007);
       }
-      const size = (id % 9 === 0 ? 12 : 6.4) * (.72 + .4 * depth);
-      context.globalAlpha = Math.min(1, light * (moving ? .88 + .12 * Math.sin(id * 2.4 + t * 2) : .95));
-      context.drawImage(sprites[color], px - size / 2, py - size / 2, size, size);
+      previous = local;
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, event => {
+        if (!pointers.delete(event.pointerId)) return;
+        finishStroke();
+        previous = pointers.values().next().value;
+      });
     }
-    context.globalAlpha = 1;
+    canvas.addEventListener('keydown', event => {
+      const move = { ArrowLeft: [-.18, 0], ArrowRight: [.18, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[event.key];
+      if (!move && !['+', '-', '='].includes(event.key)) return;
+      event.preventDefault();
+      if (move) transform(...move);
+      else transform(0, 0, zoom * (event.key === '-' ? .9 : 1.12));
+    });
   }
-
-  function animate(now) {
-    if (now - lastDraw >= 42) {
-      draw(now / 1000);
-      lastDraw = now;
-    }
-    frame = requestAnimationFrame(animate);
-  }
-
-  function updateMotion() {
-    cancelAnimationFrame(frame);
-    draw(0);
-    if (effect && effect.script !== 'stop' && !effect.palette && !effect.rgb && !effect.flashing
-      && !reduceMotion.matches && !document.hidden && !canvas.closest('[hidden]')) {
-      frame = requestAnimationFrame(animate);
-    }
-  }
-
-  fetch('./assets/led-preview.json').then(response => {
-    if (!response.ok) throw new Error('LED map unavailable');
-    return response.json();
-  }).then(data => {
-    const ys = data.map(([, y]) => y);
-    const minY = Math.min(...ys);
-    const yRange = Math.max(...ys) - minY;
-    const centerX = data.reduce((total, [x]) => total + x, 0) / data.length;
-    const centerZ = data.reduce((total, [, , z]) => total + z, 0) / data.length;
-    const maxRadius = Math.max(...data.map(([x, , z]) => Math.hypot(x - centerX, z - centerZ)));
-    points = data.map(([x, y, z], id) => {
-      const dx = x - centerX;
-      const dz = z - centerZ;
-      return {
-        id, y: (y - minY) / yRange, phase: Math.atan2(dz, dx),
-        x: (dx * Math.cos(angle) - dz * Math.sin(angle)) / maxRadius / 2,
-        depth: .5 + (dx * Math.sin(angle) + dz * Math.cos(angle)) / maxRadius / 2
-      };
-    }).sort((a, b) => a.depth - b.depth);
-    resize();
-  }).catch(() => {
-    canvas.nextElementSibling.textContent = 'LED preview unavailable';
-  });
 
   new ResizeObserver(resize).observe(canvas);
-  reduceMotion.addEventListener('change', updateMotion);
-  document.addEventListener('visibilitychange', updateMotion);
+  reduceMotion.addEventListener('change', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  let liveLayout = false;
+  mapRequest.then(data => {
+    if (!liveLayout) layout(data);
+  });
 
-  return nextEffect => {
-    if (effect !== nextEffect) {
-      effect = nextEffect;
-      sprites = swatches(effect).map(sprite);
-    }
-    updateMotion();
+  return {
+    setLayout: data => { liveLayout = true; layout(data); },
+    setEffect(next) {
+      if (effect === next) return;
+      effect = next;
+      colors = swatches(next).map(color => parseColor(color));
+      refresh();
+    },
+    setFrame: frame => { actual = frame; refresh(); },
+    getFrame: () => (actual || displayed).slice(),
+    setTool: next => { finishStroke(); tool = next; },
+    resetView: () => { yaw = -.24; pitch = .07; zoom = 1; project(); refresh(); }
   };
 }

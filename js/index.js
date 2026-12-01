@@ -1,12 +1,14 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
-import { initTreePreview } from './tree-preview.js';
+import { initTreePreview, parseColor } from './tree-preview.js';
+import { makePainter } from './paint.js';
+import { calendarEffects, countdown } from './advent.js';
+import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 
 const TREE_API = 'https://api.bennettolsen.us';
 const $ = id => document.getElementById(id);
 const maxColors = 5;
 const effectByKey = new Map([...effects, ...experiments].map(effect => [effect.script, effect]));
-const kindLabels = { palette: 'Palette', spatial: 'Spatial', animation: 'Animation' };
-const drawTree = initTreePreview($('tree-preview'));
+const heroTree = initTreePreview($('tree-preview'));
 const pages = [...document.querySelectorAll('main > section')];
 const nav = [...document.querySelectorAll('.dock a')];
 
@@ -20,12 +22,41 @@ let current = warm;
 let lastPlayed = warm;
 let toastTimer;
 let effectFilter = 'all';
-let adventView = 'archive';
 let advent = [];
+let calendar = [];
+let countdownMode = 0;
+let scheduledDay;
+let frameEnabled = false;
+let liveFrame;
+let inputPreview;
+let previewExpires = 0;
+let frameTimer;
+let frameRequest;
+let frameGeneration = 0;
+let frameDelay = 105;
+let lastStatusCheck = 0;
+let queuedInput;
+let outgoingInput;
+let inputTimer;
+const paintEffect = { script: 'paint', name: 'Tree painting', colors: [], detail: 'Hand-painted lights.' };
 let devMode = localStorage.getItem('tree_dev_mode') === 'true';
 let calendarMode = localStorage.getItem('advent_mode') || 'schedule';
 let dayOverrides = readStored('advent_days', {});
-let opened = new Set(readStored('advent_opened', []).filter(day => Number.isInteger(day) && day >= 1 && day <= 25));
+const season = new Date().getFullYear();
+const openedKey = 'advent_opened_' + season;
+let opened = new Set(readStored(openedKey, []).filter(day => Number.isInteger(day) && day >= 1 && day <= 25));
+
+const painter = makePainter({
+  snapshot: () => studioTree.getFrame(),
+  submit(frame, changes, clear) {
+    inputPreview = frame;
+    previewExpires = Date.now() + 450;
+    current = lastPlayed = paintEffect;
+    syncPlayback();
+    queueInput('paint', { changes, clear });
+  }
+});
+const studioTree = initTreePreview($('studio-tree'), painter);
 
 function readStored(key, fallback) {
   try {
@@ -73,13 +104,27 @@ function switchPage() {
   for (const page of pages) page.hidden = page.id !== currentPage;
   $('header-power').hidden = currentPage === 'effects';
   for (const link of nav) {
-    if (link.hash === '#' + currentPage) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#' + (currentPage === 'studio' ? 'effects' : currentPage)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
   if (currentPage === 'pokemon') loadPokemon();
   if (currentPage === 'colors') initPicker();
-  drawTree(current);
+  if (currentPage === 'advent') renderAdvent();
+  updateTreeViews();
+}
+
+function updateTreeViews() {
+  const frame = inputPreview || liveFrame;
+  for (const view of [heroTree, studioTree]) {
+    view.setEffect(current);
+    view.setFrame(frame);
+  }
+  $('studio-status').textContent = online && liveFrame ? 'Live from the Pi · 1,000 LEDs' : '3D preview · 1,000 mapped LEDs';
+  $('live-colors').disabled = Boolean(password && !frameEnabled && online);
+  $('live-color-hint').textContent = $('live-colors').disabled
+    ? 'Live updates need the new Pi software.' : 'Changes apply as you pick.';
+  scheduleFrame();
 }
 
 function syncPlayback() {
@@ -99,7 +144,7 @@ function syncPlayback() {
   $('sign-out').disabled = busy || checking;
   $('hero').dataset.off = stopped;
   syncSelection();
-  drawTree(current);
+  updateTreeViews();
 }
 
 function syncSelection() {
@@ -113,32 +158,31 @@ function syncSelection() {
   $('apply-colors').disabled = busy || checking || !selectedColors.length;
 }
 
-function makeCard(effect, featured = false) {
-  const control = button(featured ? 'feature-card' : 'effect-card');
+function makeCard(effect) {
+  const control = button('effect-card');
   control.dataset.effect = effect.script;
   control.dataset.effectKey = effect.key || effect.script;
   const [first, second = first] = swatches(effect);
-  control.style.setProperty('--c1', '#' + first);
-  control.style.setProperty('--c2', '#' + second);
-
-  if (!featured) {
-    const chip = node('span', 'effect-chip');
-    chip.append(icon(effect.kind === 'palette' ? 'colors' : effect.script === 'map_sweep' ? 'code' : 'effects'));
-    control.append(chip);
+  if (effect.key?.startsWith('advent-')) {
+    control.append(node('span', 'archive-day', String(effect.day).padStart(2, '0')));
+  } else {
+    const swatch = node('span', 'effect-swatch');
+    swatch.style.setProperty('--swatch', '#' + first);
+    swatch.style.setProperty('--swatch2', '#' + second);
+    control.append(swatch);
   }
-  const copy = node('span');
-  copy.append(node('span', 'effect-name', effect.name), node('span', 'effect-kind', kindLabels[effect.kind]));
-  control.append(copy, node('span', 'effect-indicator'));
+  control.append(node('span', 'effect-name', effect.name), node('span', 'effect-indicator'));
   control.addEventListener('click', () => chooseEffect(effect));
   return control;
 }
 
 function renderEffects() {
-  const list = effects.filter(effect => effectFilter === 'all' || effect.kind === effectFilter);
-  $('featured').replaceChildren(...list.filter(effect => effect.featured).map(effect => makeCard(effect, true)));
-  $('effect-list').replaceChildren(...list.filter(effect => !effect.featured).map(effect => makeCard(effect)));
-  $('experiments').hidden = !devMode;
-  $('experiment-list').replaceChildren(...(devMode ? experiments.map(effect => makeCard(effect)) : []));
+  const archive = effectFilter === 'archive';
+  const list = archive ? advent : effects.filter(effect => effectFilter === 'all' || effect.kind === effectFilter);
+  $('effect-list').replaceChildren(...list.map(makeCard));
+  $('advent-error').hidden = !archive;
+  $('experiments').hidden = !devMode || archive;
+  $('experiment-list').replaceChildren(...(devMode ? experiments.map(makeCard) : []));
   syncSelection();
 }
 
@@ -146,28 +190,120 @@ function updateFilter(buttons, active) {
   for (const control of buttons) control.setAttribute('aria-pressed', String(control === active));
 }
 
-async function api(path, credential, effectKey) {
+async function requestApi(path, credential, effectKey, payload) {
   const url = new URL(path, TREE_API);
   if (credential) url.searchParams.set('password', credential);
   if (effectKey) url.searchParams.set('effect', effectKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    const options = { cache: 'no-store', signal: controller.signal };
+    if (payload) {
+      options.method = 'POST';
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(payload);
+    }
+    const response = await fetch(url, options);
     if (!response.ok) {
       const error = new Error('Tree request rejected');
       error.status = response.status;
       throw error;
     }
-    return await response.text();
+    return response;
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function api(path, credential, effectKey) {
+  return (await requestApi(path, credential, effectKey)).text();
+}
+
+function scheduleFrame() {
+  if (frameTimer || frameRequest || !frameEnabled || !online || document.hidden ||
+      !['effects', 'studio'].includes(currentPage)) return;
+  frameTimer = setTimeout(readLiveFrame, frameDelay);
+}
+
+async function readLiveFrame() {
+  frameTimer = undefined;
+  if (!frameEnabled || !online || document.hidden || !['effects', 'studio'].includes(currentPage)) return;
+  const generation = frameGeneration;
+  frameRequest = requestApi('/frame', password);
+  try {
+    const response = await frameRequest;
+    frameDelay = 105;
+    if (response.status === 204) return;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (generation !== frameGeneration || bytes.length !== 3000) return;
+    liveFrame = bytes;
+    if (Date.now() >= previewExpires && !queuedInput && !outgoingInput) inputPreview = undefined;
+    updateTreeViews();
+    if (!busy && !checking && !inputPreview && Date.now() - lastStatusCheck > 2800) {
+      lastStatusCheck = Date.now();
+      api('/status?format=json', password).then(result => {
+        if (generation !== frameGeneration || busy || checking || inputPreview || queuedInput || outgoingInput) return;
+        const next = statusEffect(result);
+        if (next.script === current.script && (next.key || next.script) === (current.key || current.script)) return;
+        painter.reset();
+        if (next.script !== 'stop') lastPlayed = next;
+        current = next;
+        syncPlayback();
+      }).catch(() => {});
+    }
+  } catch (error) {
+    if (generation !== frameGeneration) return;
+    if (error.status === 401) playbackError(error);
+    if (error.status === 404) frameEnabled = false;
+    liveFrame = undefined;
+    frameDelay = 950;
+    updateTreeViews();
+  } finally {
+    frameRequest = undefined;
+    scheduleFrame();
+  }
+}
+
+function queueInput(mode, data) {
+  if (!password || !online || !frameEnabled || busy) return;
+  if (mode === 'paint' && queuedInput?.mode === mode) {
+    const merged = new Map((data.clear ? [] : queuedInput.data.changes).map(change => [change[0], change]));
+    for (const change of data.changes) merged.set(change[0], change);
+    queuedInput = { mode, data: { clear: data.clear || queuedInput.data.clear, changes: [...merged.values()] } };
+  } else {
+    queuedInput = { mode, data };
+  }
+  scheduleInput();
+}
+
+function scheduleInput() {
+  if (!inputTimer && !outgoingInput && queuedInput) inputTimer = setTimeout(flushInput, 115);
+}
+
+async function flushInput() {
+  clearTimeout(inputTimer);
+  inputTimer = undefined;
+  if (!queuedInput || !online || !password) {
+    queuedInput = undefined;
+    return;
+  }
+  if (outgoingInput) return outgoingInput;
+  const { mode, data } = queuedInput;
+  queuedInput = undefined;
+  outgoingInput = requestApi('/' + mode, password, mode === 'palette' ? 'custom' : 'paint', data)
+    .catch(error => { queuedInput = undefined; playbackError(error); })
+    .finally(() => { outgoingInput = undefined; scheduleInput(); });
+  return outgoingInput;
+}
+
+async function drainInput() {
+  while (outgoingInput || queuedInput) await (outgoingInput || flushInput());
+}
+
 function statusEffect(text) {
   const script = text.trim();
   if (script === 'stop') return off;
+  if (script === 'paint') return paintEffect;
   if (effectByScript.has(script)) return effectByScript.get(script);
   if (!script.startsWith('{')) {
     return advent.find(effect => effect.script === script)
@@ -179,6 +315,7 @@ function statusEffect(text) {
       return { ...off, name: 'Effect stopped', detail: 'Choose an effect to try again.' };
     }
     if (data.script === 'stop') return off;
+    if (data.script === 'paint') return paintEffect;
     if (effectByKey.has(data.effect)) return effectByKey.get(data.effect);
     const known = effectByScript.get(data.script) || advent.find(effect => effect.script === data.script);
     if (known) return known;
@@ -195,6 +332,9 @@ function signOut() {
   password = null;
   online = false;
   supportsNewEffects = null;
+  frameEnabled = false;
+  frameGeneration++;
+  liveFrame = queuedInput = undefined;
   localStorage.removeItem('password');
   syncPlayback();
 }
@@ -217,6 +357,17 @@ async function connect(credential, form = false) {
     const response = await api('/status?format=json', credential);
     const status = response.trim().startsWith('{') ? JSON.parse(response) : null;
     supportsNewEffects = typeof status?.script === 'string';
+    const firstLiveConnection = status?.liveFrames === true && !frameEnabled;
+    frameEnabled = status?.liveFrames === true;
+    if (firstLiveConnection) {
+      inputPreview = undefined;
+      painter.reset();
+      requestApi('/layout', credential).then(result => result.json()).then(layout => {
+        if (password !== credential) return;
+        heroTree.setLayout(layout);
+        studioTree.setLayout(layout);
+      }).catch(() => {});
+    }
     current = statusEffect(response);
     if (current.script !== 'stop') {
       lastPlayed = current;
@@ -250,6 +401,8 @@ function playbackError(error) {
     showConnect('Enter the current tree password.');
   } else if (!error.status) {
     online = false;
+    liveFrame = undefined;
+    syncPlayback();
     toast('Could not reach the tree.');
   } else if (error.status === 404 || error.status === 503) {
     toast('This effect needs the updated Pi files.');
@@ -268,8 +421,12 @@ async function play(effect) {
     busy = true;
     syncPlayback();
     try {
+      await drainInput();
+      if (!password) return;
       await api(effect.path || effectPath(effect), password, effect.key || effect.script);
       online = true;
+      frameGeneration++;
+      liveFrame = undefined;
     } catch (error) {
       playbackError(error);
       return;
@@ -282,6 +439,10 @@ async function play(effect) {
     if (current.script !== 'stop') lastPlayed = current;
   } else {
     lastPlayed = effect;
+  }
+  if (effect.script !== 'paint') {
+    inputPreview = undefined;
+    painter.reset();
   }
   current = effect;
   syncPlayback();
@@ -320,57 +481,54 @@ function dayState(day) {
   return today.getMonth() === 11 && today.getDate() >= day ? 'ready' : 'locked';
 }
 
-function makeAdventRow(effect) {
-  const control = button('advent-row');
-  control.dataset.effectKey = effect.key;
-  control.append(node('span', 'day-number', String(effect.day).padStart(2, '0')),
-    node('span', 'effect-name', effect.name), node('span', 'effect-indicator'));
-  control.setAttribute('aria-label', 'Day ' + effect.day + ', ' + effect.name);
-  control.addEventListener('click', () => chooseEffect(effect));
-  return control;
-}
-
 function openCalendarDay(effect, control) {
   const state = dayState(effect.day);
   if (state === 'locked') {
     const forced = devMode && (dayOverrides[effect.day] || calendarMode) === 'locked';
-    showAction('Day ' + effect.day, forced ? 'This day is locked by developer mode.' : 'Opens December ' + effect.day + '.');
+    showAction('December ' + effect.day, forced ? 'This day is locked by developer mode.' : 'Opens December ' + effect.day + '.');
   } else if (state === 'opened') {
-    showAction(effect.name, effect.detail || 'Day ' + effect.day + ' of the Advent calendar.', 'Play effect', () => chooseEffect(effect));
+    showAction(effect.name, effect.detail || 'December ' + effect.day + ' effect.', 'Play effect', () => chooseEffect(effect));
   } else {
-    showAction('Day ' + effect.day, 'Open this day to reveal its effect.', 'Open gift', () => {
+    showAction('December ' + effect.day, 'Open this day to reveal its effect.', 'Open gift', () => {
       opened.add(effect.day);
-      localStorage.setItem('advent_opened', JSON.stringify([...opened]));
-      const day = control.textContent.trim();
+      localStorage.setItem(openedKey, JSON.stringify([...opened]));
       renderAdvent();
-      $('calendar').querySelector('[data-day="' + day + '"]')?.focus();
+      $('calendar').querySelector('[data-day="' + effect.day + '"]')?.focus();
       openCalendarDay(effect, control);
     });
   }
 }
 
 function renderAdvent() {
-  const archive = adventView === 'archive';
-  $('advent-list').hidden = !archive;
-  $('calendar').hidden = archive;
-  $('advent-count').textContent = archive ? advent.length + ' effects' :
-    advent.filter(effect => dayState(effect.day) === 'opened').length + ' of 25 opened';
+  $('advent-count').textContent = calendar.filter(effect => dayState(effect.day) === 'opened').length + ' of 25 opened';
+  $('calendar').replaceChildren(...calendar.map(effect => {
+    const state = dayState(effect.day);
+    const control = button('calendar-day', effect.day);
+    control.dataset.state = state;
+    control.dataset.day = effect.day;
+    control.setAttribute('aria-label', 'December ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
+    control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
+    control.addEventListener('click', () => openCalendarDay(effect, control));
+    return control;
+  }));
+  renderCountdown();
+}
 
-  if (archive) {
-    $('advent-list').replaceChildren(...advent.map(makeAdventRow));
-  } else {
-    $('calendar').replaceChildren(...advent.map(effect => {
-      const state = dayState(effect.day);
-      const control = button('calendar-day', effect.day);
-      control.dataset.state = state;
-      control.dataset.day = effect.day;
-      control.setAttribute('aria-label', 'Day ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
-      control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
-      control.addEventListener('click', () => openCalendarDay(effect, control));
-      return control;
-    }));
+function nextUnlock(now) {
+  for (const day of calendar) {
+    const mode = devMode ? dayOverrides[day.day] || calendarMode : 'schedule';
+    if (mode !== 'schedule' || dayState(day.day) !== 'locked') continue;
+    const date = new Date(now.getFullYear(), 11, day.day);
+    if (date > now) return date;
   }
-  syncSelection();
+  return null;
+}
+
+function renderCountdown() {
+  const now = new Date();
+  const [label, value] = countdown(countdownMode, now, nextUnlock(now));
+  $('countdown-label').textContent = label;
+  $('countdown-value').textContent = value;
 }
 
 async function loadAdvent() {
@@ -378,9 +536,11 @@ async function loadAdvent() {
     const response = await fetch('./adventContents.json');
     if (!response.ok) throw new Error('Advent unavailable');
     advent = (await response.json()).map(archiveEffect);
-    for (const effect of advent) effectByKey.set(effect.key, effect);
-    for (const effect of advent) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
+    calendar = calendarEffects(advent, effects);
+    for (const effect of [...advent, ...calendar]) effectByKey.set(effect.key, effect);
+    for (const effect of calendar) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
     renderAdvent();
+    renderEffects();
   } catch {
     $('advent-error').textContent = 'The Advent effects could not load. Reload to try again.';
   }
@@ -442,6 +602,7 @@ function renderSlots() {
       renderSlots();
       $('color-slots').children[index].focus();
       showColor();
+      if (!color) pickLiveColors();
     });
     return slot;
   }));
@@ -468,12 +629,30 @@ function initPicker() {
     color: '#' + (selectedColors[activeColor] || 'ffc377'),
     layout: [{ component: window.iro.ui.Wheel }]
   });
-  picker.on('input:change', color => setColor(color.hexString.slice(1), false));
+  picker.on('input:change', color => {
+    setColor(color.hexString.slice(1), false);
+    pickLiveColors();
+  });
   picker.on('input:end', () => renderSlots());
   new ResizeObserver(() => {
     if (mount.clientWidth) picker.resize(Math.round(mount.clientWidth));
   }).observe(mount);
   showColor();
+}
+
+function pickLiveColors(force = false) {
+  if (!selectedColors.length || busy || (!force && !$('live-colors').checked)) return;
+  if (password && (!frameEnabled || !online)) return;
+  const palette = [...selectedColors];
+  const rgb = palette.map(hex => parseColor(hex, .1));
+  const simulated = new Uint8Array(3000);
+  for (let id = 0; id < 1000; id++) simulated.set(rgb[id % rgb.length], id * 3);
+  inputPreview = simulated;
+  previewExpires = Date.now() + 450;
+  painter.reset();
+  current = lastPlayed = { script: 'set_colors', key: 'custom', name: 'Custom palette', palette, path: palettePath(palette) };
+  updateTreeViews();
+  queueInput('palette', { colors: palette });
 }
 
 function applyPalette() {
@@ -486,13 +665,20 @@ function applyPalette() {
   setColor(hex.toLowerCase());
   const palette = [...selectedColors];
   localStorage.setItem('tree_palette', JSON.stringify(palette));
-  play({ script: 'set_colors', key: 'custom', name: 'Custom palette', palette, path: palettePath(palette) });
+  if (online && frameEnabled) pickLiveColors(true);
+  else play({ script: 'set_colors', key: 'custom', name: 'Custom palette', palette, path: palettePath(palette) });
 }
 
 let pokemon;
 let pokemonLoading = false;
 let pokemonLimit = 30;
-let randomPokemon;
+function playPokemon(entry) {
+  const key = 'pokemon-' + entry.id;
+  play({ script: 'set_colors', key, name: entry.name, palette: entry.palette,
+    path: palettePath(entry.palette) + '&label=' + encodeURIComponent(entry.name) });
+}
+
+const openPokemonDraw = makePokemonDraw(playPokemon);
 
 async function loadPokemon() {
   if (pokemon || pokemonLoading) return;
@@ -508,7 +694,7 @@ async function loadPokemon() {
     pokemon = data.results.map(entry => {
       const id = Number(entry.url.split('/').filter(Boolean).pop());
       const name = entry.name.replace(/-/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase());
-      return { id, name, palette: palettes[id]?.map(color => color.slice(1)) };
+      return { id, name, slug: entry.name, palette: palettes[id]?.map(color => color.slice(1)) };
     }).filter(entry => entry.palette?.length);
     $('pokemon-random').disabled = pokemon.length === 0;
     renderPokemon();
@@ -522,7 +708,7 @@ async function loadPokemon() {
 function renderPokemon() {
   if (!pokemon) return;
   const query = $('pokemon-search').value.toLowerCase().trim().replace(/^#/, '');
-  const matches = randomPokemon ? [randomPokemon] : pokemon.filter(entry => entry.name.toLowerCase().includes(query) || String(entry.id) === query);
+  const matches = pokemon.filter(entry => entry.name.toLowerCase().includes(query) || String(entry.id) === query);
   $('pokemon-status').textContent = matches.length ? '' : 'No Pokémon found.';
   $('pokemon-more').hidden = matches.length <= pokemonLimit;
   $('pokemon-list').replaceChildren(...matches.slice(0, pokemonLimit).map(entry => {
@@ -530,7 +716,7 @@ function renderPokemon() {
     const control = button('pokemon-card');
     control.dataset.effectKey = key;
     const image = document.createElement('img');
-    image.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + entry.id + '.png';
+    image.src = pokemonSprite(entry);
     image.alt = '';
     image.loading = 'lazy';
     const palette = node('span', 'pokemon-palette');
@@ -540,8 +726,7 @@ function renderPokemon() {
       palette.append(swatch);
     }
     control.append(image, node('span', 'effect-name', entry.name), palette);
-    control.addEventListener('click', () => play({ script: 'set_colors', key, name: entry.name, palette: entry.palette,
-      path: palettePath(entry.palette) + '&label=' + encodeURIComponent(entry.name) }));
+    control.addEventListener('click', () => playPokemon(entry));
     return control;
   }));
   syncSelection();
@@ -556,12 +741,38 @@ for (const control of filters) control.addEventListener('click', () => {
   updateFilter(filters, control);
   renderEffects();
 });
-const adventTabs = [...document.querySelectorAll('[data-advent]')];
-for (const control of adventTabs) control.addEventListener('click', () => {
-  adventView = control.dataset.advent;
-  updateFilter(adventTabs, control);
-  renderAdvent();
+function setStudioTool(tool) {
+  const painting = tool === 'paint';
+  studioTree.setTool(tool);
+  $('studio-viewport').dataset.tool = tool;
+  $('orbit-tool').setAttribute('aria-pressed', String(!painting));
+  $('paint-tool').setAttribute('aria-pressed', String(painting));
+  $('paint-tools').hidden = !painting;
+  $('studio-hint').textContent = painting ? 'Paint this side. Rotate to reach the back.' : 'Drag to rotate · Pinch to zoom';
+}
+
+$('orbit-tool').addEventListener('click', () => setStudioTool('rotate'));
+$('paint-tool').addEventListener('click', () => {
+  if (password && !frameEnabled) {
+    toast('Painting needs the updated Pi software.');
+    return;
+  }
+  setStudioTool('paint');
 });
+$('reset-view').addEventListener('click', studioTree.resetView);
+
+$('countdown-next').closest('.countdown-banner').addEventListener('click', () => {
+  countdownMode = (countdownMode + 1) % 7;
+  renderCountdown();
+});
+setInterval(() => {
+  if (currentPage !== 'advent' || document.hidden) return;
+  const today = new Date().toDateString();
+  if (today !== scheduledDay) {
+    scheduledDay = today;
+    renderAdvent();
+  } else renderCountdown();
+}, 1000);
 
 $('connection').addEventListener('click', () => password ? connect(password) : showConnect());
 $('connect-form').addEventListener('submit', event => {
@@ -593,7 +804,7 @@ $('dev-day-state').addEventListener('change', event => {
 $('reset-advent').addEventListener('click', () => {
   showAction('Reset calendar progress?', 'This clears opened days and restores the December schedule on this device.', 'Reset calendar', () => {
     opened.clear();
-    localStorage.removeItem('advent_opened');
+    localStorage.removeItem(openedKey);
     setCalendarAccess('schedule', {});
     $('reset-advent').focus();
   });
@@ -607,12 +818,14 @@ $('color-hex').addEventListener('input', event => {
   picker?.color.set('#' + hex);
   setColor(hex.toLowerCase(), false);
   editingHex = false;
+  pickLiveColors();
 });
 $('brightness').addEventListener('input', event => {
   if (!picker) return;
   $('color-error').textContent = '';
   picker.color.set({ v: Number(event.target.value) });
   setColor(picker.color.hexString.slice(1), false);
+  pickLiveColors();
 });
 $('clear-colors').addEventListener('click', () => {
   selectedColors = [];
@@ -626,15 +839,9 @@ $('clear-colors').addEventListener('click', () => {
 $('apply-colors').addEventListener('click', applyPalette);
 $('pokemon-search').addEventListener('input', () => {
   pokemonLimit = 30;
-  randomPokemon = null;
   renderPokemon();
 });
-$('pokemon-random').addEventListener('click', () => {
-  randomPokemon = randomPokemon ? null : pokemon[Math.floor(Math.random() * pokemon.length)];
-  $('pokemon-search').value = '';
-  $('pokemon-random').lastChild.textContent = randomPokemon ? 'Show all' : 'Random';
-  renderPokemon();
-});
+$('pokemon-random').addEventListener('click', () => openPokemonDraw(pokemon));
 $('pokemon-more').addEventListener('click', () => {
   pokemonLimit += 30;
   renderPokemon();
@@ -655,6 +862,7 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
 window.addEventListener('online', () => { if (password && !online) connect(password); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  scheduleFrame();
   renderAdvent();
   if (password && !document.querySelector('dialog[open]')) connect(password);
 });
