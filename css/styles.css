@@ -174,10 +174,11 @@ input:not([type="range"]):not([type="checkbox"]):not([type="color"]), select { b
 .draw-ident strong, .draw-ident span { display: block; max-width: 100%; padding: 4px 6px; color: #173527; background: #fff5da; border: 1px solid #425b48; line-height: 1.1; box-shadow: 2px 2px 0 #24473766; overflow-wrap: anywhere; }
 .draw-ident strong { font-size: clamp(.84rem, 4vw, 1.25rem); font-weight: 400; }
 .draw-ident span { font-size: clamp(.62rem, 2.7vw, .78rem); background: color-mix(in srgb, var(--draw-accent), #fff5da 65%); }
-.draw-sprite { position: absolute; z-index: 1; inset: 0; display: grid; justify-items: center; align-items: end; padding-bottom: 6%; pointer-events: none; }
-.draw-sprite img { position: relative; width: min(54%, 215px); height: 91%; object-fit: contain; object-position: center bottom; image-rendering: pixelated; }
-.draw-shadow { position: absolute; bottom: 10%; width: 29%; height: 7%; background: #152e2974; clip-path: polygon(0 30%, 8% 30%, 8% 12%, 24% 12%, 24% 0, 76% 0, 76% 12%, 92% 12%, 92% 30%, 100% 30%, 100% 70%, 92% 70%, 92% 88%, 76% 88%, 76% 100%, 24% 100%, 24% 88%, 8% 88%, 8% 70%, 0 70%); }
-.draw-sprite.hopping img { animation: sprite-hop 425ms steps(4, end) both; transform-origin: center 80%; }
+.draw-sprite { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.draw-figure { position: absolute; left: 50%; bottom: max(14%, var(--sprite-bottom)); width: var(--sprite-width); height: var(--sprite-height); margin-left: calc(var(--sprite-width) * -.5); }
+.draw-sprite img { position: absolute; top: var(--image-top); left: var(--image-left); width: var(--image-width); height: auto; max-width: none; image-rendering: pixelated; }
+.draw-shadow { position: absolute; bottom: 10%; left: 35.5%; width: 29%; height: 7%; background: #152e2974; clip-path: polygon(0 30%, 8% 30%, 8% 12%, 24% 12%, 24% 0, 76% 0, 76% 12%, 92% 12%, 92% 30%, 100% 30%, 100% 70%, 92% 70%, 92% 88%, 76% 88%, 76% 100%, 24% 100%, 24% 88%, 8% 88%, 8% 70%, 0 70%); }
+.draw-sprite.hopping .draw-figure { animation: sprite-hop 425ms steps(4, end) both; transform-origin: center bottom; }
 .draw-sprite.hopping .draw-shadow { animation: shadow-hop 425ms steps(4, end) both; }
 .draw-palette { position: absolute; z-index: 2; right: 7px; bottom: 7px; display: flex; gap: 3px; padding: 3px; background: #fff5da; border: 1px solid #425b48; }
 .draw-palette span { width: 9px; height: 9px; background: var(--choice-color); border: 1px solid #28433430; }
@@ -193,9 +194,9 @@ input:not([type="range"]):not([type="checkbox"]):not([type="color"]), select { b
 .ball-symbol::before { content: ""; display: block; height: 53%; border-bottom: 3px solid var(--ball-edge); background: #cf5961; box-shadow: inset 3px 3px 0 #eb9292; }
 .ball-symbol::after { position: absolute; content: ""; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; background: #fff9ee; border: 2px solid var(--ball-edge); }
 @keyframes sprite-hop {
-  0% { transform: translate(var(--hop-from), 14px) scale(.62, .52); opacity: 0; }
-  18% { transform: translate(calc(var(--hop-from) * .79), 8px) scale(.71, .66); opacity: 1; }
-  47% { transform: translate(calc(var(--hop-from) * .28), -24px) scale(.91, .98); }
+  0% { transform: translate(var(--hop-from), 3cqw) scale(.62, .52); opacity: 0; }
+  18% { transform: translate(calc(var(--hop-from) * .79), 1.8cqw) scale(.71, .66); opacity: 1; }
+  47% { transform: translate(calc(var(--hop-from) * .28), -5cqw) scale(.91, .98); }
   76% { transform: translate(0, 2px) scale(1.07, .88); }
   100% { transform: none; }
 }

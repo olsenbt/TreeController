@@ -26,6 +26,56 @@ function revealSprites(entry) {
   return [...sources, sprites + 'other/showdown/' + entry.id + '.gif', still];
 }
 
+function visibleSpriteBounds(image) {
+  const width = image.naturalWidth, height = image.naturalHeight;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { x: 0, y: 0, width, height };
+  ctx.drawImage(image, 0, 0);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  let left = width, right = -1, top = height, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] <= 64) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return right >= left ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } :
+    { x: 0, y: 0, width, height };
+}
+
+function frameSprite(reveal, image, screenHeight) {
+  const { naturalWidth, naturalHeight } = image;
+  let bounds;
+  try {
+    bounds = visibleSpriteBounds(image);
+  } catch (error) {
+    if (error.name !== 'SecurityError') throw error;
+    bounds = { x: 0, y: 0, width: naturalWidth, height: naturalHeight };
+  }
+  let scale = Math.min(51 / bounds.width, 32 / bounds.height, .8);
+  let bottom = 0;
+  if (image.src.endsWith('.gif')) {
+    // Keep the full GIF canvas in frame as later frames can extend past the first.
+    const center = bounds.x + bounds.width / 2;
+    const feet = bounds.y + bounds.height;
+    scale = Math.min(scale, 32 / Math.max(center, naturalWidth - center),
+      (screenHeight * .86 - 7) / feet, (screenHeight - 12) / naturalHeight);
+    bottom = 3 + (naturalHeight - feet) * scale;
+  }
+  reveal.style.setProperty('--sprite-width', `${bounds.width * scale}cqw`);
+  reveal.style.setProperty('--sprite-height', `${bounds.height * scale}cqw`);
+  reveal.style.setProperty('--sprite-bottom', `${bottom}cqw`);
+  reveal.style.setProperty('--image-width', `${naturalWidth * scale}cqw`);
+  reveal.style.setProperty('--image-left', `${-bounds.x * scale}cqw`);
+  reveal.style.setProperty('--image-top', `${-bounds.y * scale}cqw`);
+}
+
 function rgb(hex) {
   return hex.match(/[a-f0-9]{2}/gi).map(channel => parseInt(channel, 16));
 }
@@ -193,6 +243,7 @@ export function makePokemonDraw(confirm) {
         continue;
       }
       if (drawNumber !== currentDraw || !dialog.open) return;
+      frameSprite(reveal, image, 100 * landscape.height / landscape.width);
       reveal.hidden = false;
       reveal.classList.remove('hopping');
       void reveal.offsetWidth;
@@ -232,6 +283,7 @@ export function makePokemonDraw(confirm) {
     setPhase(false);
     choices.replaceChildren(...drawn.map((entry, index) => {
       const sprite = new Image();
+      sprite.crossOrigin = 'anonymous';
       sprite.src = revealSprites(entry)[0];
       const details = typeFor(entry);
       cry.prepare(entry, details.species);
