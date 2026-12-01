@@ -4,6 +4,8 @@
 
 The app is a static site. In iPhone Safari, use **Share → Add to Home Screen** to open it as a standalone app. Select **Connect tree** to sign in. While disconnected, effects run in the on-screen preview.
 
+- **Olympia** is available at `https://api.bennettolsen.us/` with the regular tree password. The 1,000-LED Pi 0 is the only tree available to regular users.
+- **Developer access** uses a separate password that the controller verifies. On the home Wi-Fi, open `http://10.0.0.145:8000/` and choose either tree under **Settings → Tree**. Developer passwords are kept in memory for the open app session.
 - **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. **Effects → 2025 Advent** replays the 2025 collection.
@@ -15,6 +17,8 @@ Use the updated `tree24/tree24/app.py` as the API entry point. Copy `effect_runn
 
 Set `TREE_PASSWORD` to your controller password in the Pi service environment, or store it in a private `.tree_password` file (mode `600`) next to `app.py`. The environment variable takes precedence. The service needs the existing Flask, Flask-CORS, Blinka, and NeoPixel libraries in its Python environment. If needed, set `TREE_PYTHON` to the Python executable used for effects and `TREE_LED_POSITIONS` to the current 1,000-LED map. Running `app.py` directly uses the existing TLS paths and port 5000.
 
+The Pi 5 runs with `TREE_HARDWARE=teensy`, `TREE_PIXEL_COUNT=100`, the Teensy's persistent USB serial path in `TREE_SERIAL_PORT`, and a private `.tree_admin_password` file. It serves the local app on port 8000 and reads `led_positions_100.json`. Its one-time `TreeReceiver` firmware accepts successive RGB frames from Python. Stop the capture server before handing its serial port to the controller.
+
 The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. Tree Studio and Effects read those frames and use the Pi's configured positions. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs.
 
 The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
@@ -23,6 +27,16 @@ To inspect a generated RGB frame without GPIO, run this from the Pi code directo
 
 ```sh
 python3 spatial_effects.py aurora_curtain --positions captures_26/led_positions.json --preview-frame 3
+```
+
+### Scan the 100-LED tree
+
+The Pi 5 capture server listens on port 5000 and sends one LED at a time over USB to the Teensy running `TreeReceiver`. Run the camera and reconstruction scripts on the Mac. Use views 1 through 4 after repositioning the camera for each view.
+
+```sh
+python3 take_pic_26.py 1 --pi-ip 10.0.0.145 --led-count 100 --capture-dir captures_26_100
+python3 process_pics_26.py --led-count 100 --capture-dir captures_26_100 --output-dir captures_26_100
+scp captures_26_100/led_positions.json bennettolsen@10.0.0.145:Desktop/Xmas26/led_positions_100.json
 ```
 
 ### Demo Video

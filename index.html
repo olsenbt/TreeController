@@ -78,7 +78,7 @@
     </section>
 
     <section id="studio" class="inner-page" aria-labelledby="studio-heading" hidden>
-      <header class="page-heading studio-heading"><div><h1 id="studio-heading">Tree Studio</h1><p id="studio-status">3D preview · 1,000 mapped LEDs</p></div><a class="secondary-button" href="#effects">Done</a></header>
+      <header class="page-heading studio-heading"><div><h1 id="studio-heading">Tree Studio</h1><p id="studio-status">3D tree preview</p></div><a class="secondary-button" href="#effects">Done</a></header>
       <div class="studio-layout">
         <div class="studio-viewport" id="studio-viewport">
           <canvas id="studio-tree" tabindex="0" aria-label="3D LED tree. Drag to rotate, or use the arrow keys. Select Paint to draw on the visible side."></canvas>
@@ -175,7 +175,13 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-heading">
     <div class="dialog-heading"><h2 id="settings-heading">Settings</h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-    <label class="setting-row"><span><strong>Developer mode</strong><small>Experimental effects and calendar controls</small></span><input id="dev-mode" type="checkbox" role="switch"></label>
+    <div id="admin-settings" hidden>
+      <label class="field-label" for="tree-select">Tree</label>
+      <select id="tree-select"><option value="olympia">Olympia · 1,000 LEDs</option><option value="local">Local tree · 100 LEDs</option></select>
+      <p class="field-label" id="local-tree-note" hidden>The local tree requires your home Wi-Fi.</p>
+      <label class="setting-row"><span><strong>Developer mode</strong><small>Experimental effects and calendar controls</small></span><input id="dev-mode" type="checkbox" role="switch"></label>
+    </div>
+    <button class="secondary-button sign-out" id="developer-login" type="button">Developer sign-in</button>
     <section id="dev-controls" class="dev-controls" hidden>
       <h3>Advent calendar access</h3>
       <label for="calendar-mode" class="field-label">All days</label>

@@ -1,6 +1,5 @@
 import { swatches } from './effects.js';
 
-const PIXELS = 1000;
 const TAU = Math.PI * 2;
 const mapRequest = fetch('./assets/led-preview.json').then(response => {
   if (!response.ok) throw Error('LED map unavailable');
@@ -20,12 +19,14 @@ export function initTreePreview(canvas, callbacks = {}) {
   let yaw = -.24, pitch = .07, zoom = 1;
   let tool = 'rotate';
   let task = 0, lastDraw = 0;
-  let displayed = new Uint8Array(PIXELS * 3);
+  let pixelCount = 1000;
+  let layoutGeneration = 0;
+  let displayed = new Uint8Array(pixelCount * 3);
   let previous, gestureDistance, stroke = false;
   const pointers = new Map();
 
   function layout(data) {
-    if (!Array.isArray(data) || data.length !== PIXELS ||
+    if (!Array.isArray(data) || data.length !== pixelCount ||
       data.some(point => !Array.isArray(point) || point.length !== 3 || point.some(value => !Number.isFinite(value)))) return;
     const centerX = data.reduce((total, [x]) => total + x, 0) / data.length;
     const centerZ = data.reduce((total, [, , z]) => total + z, 0) / data.length;
@@ -38,6 +39,27 @@ export function initTreePreview(canvas, callbacks = {}) {
       return { id, x: dx, y: height - .5, z: dz, height, phase: Math.atan2(dz, dx) };
     });
     project();
+    refresh();
+  }
+
+  function setPixelCount(count) {
+    const generation = ++layoutGeneration;
+    pixelCount = count;
+    displayed = new Uint8Array(count * 3);
+    actual = undefined;
+    model = undefined;
+    projected = [];
+    if (count === 1000) {
+      mapRequest.then(data => { if (generation === layoutGeneration) layout(data); });
+    } else {
+      const points = Array.from({ length: count }, (_, index) => {
+        const height = index / Math.max(1, count - 1);
+        const radius = 29 + 340 * (1 - height);
+        const angle = index * TAU / 13;
+        return [radius * Math.cos(angle), height * 720, radius * Math.sin(angle)];
+      });
+      layout(points);
+    }
     refresh();
   }
 
@@ -229,13 +251,9 @@ export function initTreePreview(canvas, callbacks = {}) {
   new ResizeObserver(resize).observe(canvas);
   reduceMotion.addEventListener('change', refresh);
   document.addEventListener('visibilitychange', refresh);
-  let liveLayout = false;
-  mapRequest.then(data => {
-    if (!liveLayout) layout(data);
-  });
-
   return {
-    setLayout: data => { liveLayout = true; layout(data); },
+    setPixelCount,
+    setLayout: data => { layoutGeneration++; layout(data); },
     setEffect(next) {
       if (effect === next) return;
       effect = next;
