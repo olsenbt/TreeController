@@ -1,5 +1,28 @@
 # Christmas Tree Light Controller
 
+## Current controller
+
+The app is a static site. In iPhone Safari, use **Share → Add to Home Screen** to open it as a standalone app. Select **Connect tree** to sign in. While disconnected, effects run in the on-screen preview.
+
+- **Effects** has the original presets, Aurora Curtain, and Comet Trails. The preview uses the 1,000 positions from `tree24/tree24/captures_26/led_positions.json`.
+- **Colors** builds a palette of up to five colors. **Pokémon** applies a palette from `pokemonColors.json` and loads names and sprites through PokéAPI.
+- **Advent → Archive** plays all 25 entries from 2025. **Calendar** uses the device's December dates and remembers opened days locally.
+- **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
+
+### Raspberry Pi update
+
+Use the updated `tree24/tree24/app.py` as the API entry point. Copy `led_map.py`, `spatial_effects.py`, `set_colors.py`, `stop.py`, `gradient.py`, `rainbow_stripes.py`, and the `captures_26/led_positions.json` map alongside it. Keep the existing tree24 effect scripts there too. Copy the effect scripts from `XmasCode25` to the Pi's `Xmas25` directory. The controller checks for `Xmas25` next to the tree24 directory, or uses the absolute path in `TREE_2025_DIR`.
+
+Set `TREE_PASSWORD` to your controller password in the Pi service environment and restart the service. The service needs the existing Flask, Flask-CORS, Blinka, and NeoPixel libraries in its Python environment. If needed, set `TREE_PYTHON` to the Python executable used for effects and `TREE_LED_POSITIONS` to the current 1,000-LED map. Running `app.py` directly uses the existing TLS paths and port 5000.
+
+The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
+
+To inspect a generated RGB frame without GPIO, run this from the Pi code directory.
+
+```sh
+python3 spatial_effects.py aurora_curtain --positions captures_26/led_positions.json --preview-frame 3
+```
+
 ### Demo Video
 [![Christmas Tree Light Controller Demo](https://img.youtube.com/vi/4Ud3u6gmLVs/0.jpg)](https://www.youtube.com/watch?v=4Ud3u6gmLVs&ab_channel=BennettOlsen)
 

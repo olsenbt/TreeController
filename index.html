@@ -1,135 +1,171 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-
-    <!-- Prompt to Add to Home Screen -->
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="assets/icon.png">
-    <meta name="apple-mobile-web-app-title" content="Xmas Light Controller">
-    <meta name="theme-color" content="#ffffff">
-
-    <title>Xmas Light Controller</title>
-
-    <!-- JS and CSS -->
-    <script src="js/index.js?v=2"></script>
-    <link rel="stylesheet" type="text/css" href="css/styles.css">
-
-    <!-- Color Wheel -->
-    <script src="js/iro.js"></script>
-    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/iro.js@4.0.2/css/iro.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/iro.js@4.0.2/js/iro.min.js"></script>
-
-    <!-- Font Awesome -->
-    <script src="https://kit.fontawesome.com/b8f2621224.js" crossorigin="anonymous"></script>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091311">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tree Controller">
+  <meta name="description" content="Control your Christmas tree, mix palettes, and revisit the 2025 Advent effects.">
+  <title>Tree Controller</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <link rel="icon" href="./assets/icon.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script defer src="./js/iro.js"></script>
+  <script type="module" src="./js/index.js"></script>
 </head>
-
 <body>
-    <div id="topNav">
-        <input type="text" id="searchBar" placeholder="Search.." oninput="filterPokemon()">
-        <div id="powerDiv">
-            <span id="stopButton"></span>
-            <i id="powerButton" class="fas fa-power-off"></i>
-        </div>
-        
-        <p id="randomPokemon" onclick="chooseRandomPokemon()">❓</p>
+  <svg aria-hidden="true" class="icon-library" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="m12 2 4.5 6H14l5 6h-3l5 6H3l5-6H5l5-6H7.5L12 2Zm0 18v2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.3 3-.5 2.5-2 .9-2.3-.9-2 3.5 1.9 1.6v2.8l-1.9 1.6 2 3.5 2.3-.9 2 .9.5 2.5h5.4l.5-2.5 2-.9 2.3.9 2-3.5-1.9-1.6v-2.8l1.9-1.6-2-3.5-2.3.9-2-.9-.5-2.5z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9m4.8-6a8 8 0 1 1-9.6 0"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-effects" viewBox="0 0 24 24"><path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/></symbol>
+    <symbol id="i-colors" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><circle cx="8" cy="15" r="5"/><circle cx="16" cy="15" r="5"/></symbol>
+    <symbol id="i-pokemon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 8h18v5H3zM5 13v8h14v-8M12 8v13m0-13H8a2.5 2.5 0 1 1 2.3-3.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.3-3.5L12 8Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c4 0 7 12 11 12h4m-4-4 4 4-4 4M3 18h3c1 0 2-1 3-2m6-8c1-2 2-2 3-2h3m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></symbol>
+  </svg>
+
+  <header class="app-header shell">
+    <a class="brand" href="#effects" aria-label="Tree Controller home"><span class="brand-mark"><svg class="icon"><use href="#i-tree"/></svg></span>Tree Controller</a>
+    <div class="header-actions">
+      <button class="connection" id="connection" type="button"><span class="status-dot"></span><span id="connection-label">Connect tree</span></button>
+      <button class="icon-button" id="header-power" type="button" aria-label="Turn tree off" hidden><svg class="icon"><use href="#i-power"/></svg></button>
+      <button class="icon-button" id="settings-button" type="button" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
+  </header>
 
-    <div id="loginPage">
-        <h1 class="center">Login</h1>
-        <form id="login-form" class="center">
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
-            <button type="submit">Submit</button>
-        </form>
-        <p id="login-status" class="center" role="status"></p>
-    </div>
+  <main class="shell" id="main">
+    <section id="effects" aria-labelledby="effects-heading">
+      <div class="hero" id="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="hero-mode">Tree preview</p>
+          <h1 id="current-effect" aria-live="polite">Warm Glow</h1>
+          <p class="hero-description" id="current-detail">A steady, golden glow.</p>
+          <button class="power-button" id="power" type="button"><svg class="icon"><use href="#i-power"/></svg><span id="power-label">Turn off</span></button>
+        </div>
+        <figure class="hero-figure">
+          <canvas id="tree-preview" aria-hidden="true"></canvas>
+          <figcaption><span class="map-signal"></span>1,000 mapped LEDs</figcaption>
+        </figure>
+      </div>
 
-    <div id="colorSelectorPage">
-        <div id="colorControls">
-            <div id="colorWheel"></div>
-            <div id="darknessSlider"></div>
+      <div class="section-heading effects-heading">
+        <h2 id="effects-heading">Effects</h2>
+        <div class="segmented" aria-label="Filter effects">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="spatial" aria-pressed="false">Spatial</button>
+          <button type="button" data-filter="palette" aria-pressed="false">Palettes</button>
         </div>
-        <div id="multiColorControls">
-            <div id="colorSlots"></div>
-            <button id="clearColorsBtn">Clear Colors</button>
-        </div>
-    </div>
+      </div>
+      <div class="feature-grid" id="featured"></div>
+      <div class="effect-grid" id="effect-list"></div>
+      <a class="archive-link" href="#advent"><span class="archive-mark"><svg class="icon"><use href="#i-gift"/></svg></span><span><strong>2025 Advent</strong><small>Replay all 25 days</small></span><span class="archive-action">Browse</span></a>
+      <section class="section-block" id="experiments" hidden aria-labelledby="experiments-heading">
+        <div class="section-heading"><h2 id="experiments-heading">Experiments</h2></div>
+        <div class="effect-grid" id="experiment-list"></div>
+      </section>
+    </section>
 
-    <div id="buttonsPage">
-        <button onclick="runScript('red_green')" id="redgreenButton">Red Green ❤️💚</button>
-        <button onclick="runScript('rainbow')" id="rainbowButton">Rainbow 🌈</button>
-        <button onclick="runScript('huskies')" id="huskyButton">Huskies 🐾</button>
-        <button onclick="runScript('cougars')" id="cougarButton">Cougars 🐈</button>
-        <button onclick="runScript('warm')" id="warmButton">Warm 🕯️</button>
-        <button onclick="runScript('line')" id="verticalButton">Vertical ⬆️</button>
-        <button onclick="runScript('rainbowMove')" id="verticalRainbowButton">Rainbow Stripes 🏳️‍🌈</button>
-        <button onclick="runScript('seahawks')" id="seahawksButton">Seahawks 💚💙</button>
-        <button onclick="runScript('vikings')" id="vikingsButton">Vikings 💛💜</button>
-        <button onclick="runScript('rainbowSpin')" id="rainbowSpinButton">Rainbow Spin 🌈🛞</button>
-    </div>
+    <section id="colors" class="inner-page" aria-labelledby="colors-heading" hidden>
+      <header class="page-heading">
+        <h1 id="colors-heading">Colors</h1>
+        <p>Build a palette of up to five colors.</p>
+      </header>
+      <div class="color-layout">
+        <div class="panel picker-panel">
+          <div id="color-picker" aria-hidden="true"></div>
+          <label class="field-label" for="brightness">Brightness <output id="brightness-value">100%</output></label>
+          <input id="brightness" type="range" min="0" max="100" value="100">
+        </div>
+        <div class="panel palette-panel">
+          <h2>Your palette</h2>
+          <div class="color-slots" id="color-slots" aria-label="Palette colors"></div>
+          <label for="color-hex" class="field-label">Hex color</label>
+          <div class="hex-field"><span id="hex-swatch"></span><input id="color-hex" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="color-error"></div>
+          <p class="field-error" id="color-error" role="status"></p>
+          <div class="panel-actions"><button class="secondary-button" id="clear-colors" type="button">Clear</button><button class="primary-button" id="apply-colors" type="button">Apply palette</button></div>
+        </div>
+      </div>
+    </section>
 
-    <div id="pokemonPage">
-        <div id="pokedex" class="grid"></div>
-    </div>
+    <section id="pokemon" class="inner-page" aria-labelledby="pokemon-heading" hidden>
+      <header class="page-heading"><h1 id="pokemon-heading">Pokémon</h1><p>Light up the tree in your favorite Pokémon’s colors.</p></header>
+      <div class="pokemon-search">
+        <label class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="pokemon-search" placeholder="Search by name or number" aria-label="Search Pokémon by name or number"></label>
+        <button id="pokemon-random" class="secondary-button" type="button" disabled><svg class="icon"><use href="#i-shuffle"/></svg>Random</button>
+      </div>
+      <p id="pokemon-status" class="field-error" role="status"></p>
+      <div class="pokemon-grid" id="pokemon-list"></div>
+      <button class="secondary-button show-more" id="pokemon-more" type="button" hidden>Show more</button>
+    </section>
 
-    <div id="treePage">
-        <div id="tree" class="grid"></div>
-        <!-- Advent Calendar -->
-        <div id="adventCalendarContainer">
-            <h2 class="center">Advent Calendar</h2>
-            <div id="adventCalendar" class="advent-grid"></div>
+    <section id="advent" class="inner-page" aria-labelledby="advent-heading" hidden>
+      <header class="page-heading advent-heading">
+        <span class="page-mark"><svg class="icon"><use href="#i-gift"/></svg></span>
+        <h1 id="advent-heading">2025 Advent</h1>
+        <p>Twenty-five days of Christmas lights.</p>
+      </header>
+      <div class="section-heading advent-toolbar">
+        <div class="segmented" aria-label="Advent view">
+          <button type="button" data-advent="archive" aria-pressed="true">Archive</button>
+          <button type="button" data-advent="calendar" aria-pressed="false">Calendar</button>
         </div>
+        <p class="count-label" id="advent-count">25 effects</p>
+      </div>
+      <div class="advent-list" id="advent-list"></div>
+      <div class="calendar-grid" id="calendar" hidden></div>
+      <p id="advent-error" class="field-error" role="status"></p>
+    </section>
+  </main>
 
-        <!-- Advent modal -->
-        <div id="adventModal" class="advent-modal" style="display:none">
-            <div class="advent-modal-content">
-                <h3 id="adventModalTitle"></h3>
-                <p id="adventModalBody"></p>
-                <div class="advent-modal-actions">
-                    <button id="adventUnlockBtn">Unlock</button>
-                    <button id="adventCloseBtn">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
+  <nav class="dock" aria-label="Main navigation">
+    <a href="#effects" aria-current="page"><svg class="icon"><use href="#i-effects"/></svg><span>Effects</span></a>
+    <a href="#colors"><svg class="icon"><use href="#i-colors"/></svg><span>Colors</span></a>
+    <a href="#pokemon"><svg class="icon"><use href="#i-pokemon"/></svg><span>Pokémon</span></a>
+    <a href="#advent"><svg class="icon"><use href="#i-gift"/></svg><span>Advent</span></a>
+  </nav>
+  <p class="toast" id="toast" role="status"></p>
 
-    <div id="navbar">
-        <div class="nav-item active" data-page="buttonsPage">
-            <img src="assets/buttonsPageFull.svg">
-            <p>Effects</p>
-        </div>
-        <div class="nav-item" data-page="colorSelectorPage">
-            <img src="assets/colorSelectorPageEmpty.svg">
-            <p>Colors</p>
-        </div>
-        <div class="nav-item" data-page="pokemonPage">
-            <img src="assets/pokemonPageEmpty.svg">
-            <p>Pokemon</p>
-        </div>
+  <dialog id="connect-dialog" aria-labelledby="connect-heading">
+    <div class="dialog-heading"><h2 id="connect-heading">Connect to your tree</h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <form id="connect-form">
+      <label class="field-label" for="password">Tree password</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <p class="field-error" id="connect-status" role="status"></p>
+      <button class="primary-button" type="submit">Connect tree</button>
+    </form>
+  </dialog>
 
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <div class="dialog-heading"><h2 id="settings-heading">Settings</h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <label class="setting-row"><span><strong>Developer mode</strong><small>Experimental effects and calendar controls</small></span><input id="dev-mode" type="checkbox" role="switch"></label>
+    <section id="dev-controls" class="dev-controls" hidden>
+      <h3>Advent calendar access</h3>
+      <label for="calendar-mode" class="field-label">All days</label>
+      <select id="calendar-mode"><option value="schedule">Follow December dates</option><option value="unlocked">Unlock all days</option><option value="locked">Lock all days</option></select>
+      <div class="day-control">
+        <div><label class="field-label" for="dev-day">Day</label><select id="dev-day"></select></div>
+        <div><label class="field-label" for="dev-day-state">Day override</label><select id="dev-day-state"><option value="default">Use all-days setting</option><option value="unlocked">Unlocked</option><option value="locked">Locked</option></select></div>
+      </div>
+      <button class="secondary-button reset-button" id="reset-advent" type="button">Reset calendar progress</button>
+    </section>
+    <button class="secondary-button sign-out" id="sign-out" type="button" hidden>Disconnect tree</button>
+  </dialog>
 
-        
-        <div class="nav-item" data-page="treePage">
-            <img src="assets/treePageEmpty.svg">
-            <p>Tree</p>
-        </div>
-        <!-- Temp remove
-        <div class="nav-item" data-page="treePage">
-            <img src="assets/tree.png">
-            <p>Tree</p>
-        </div>
-        !-->
-    </div>
+  <dialog id="action-dialog" aria-labelledby="action-title">
+    <div class="dialog-heading"><h2 id="action-title"></h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <p id="action-detail"></p>
+    <div class="panel-actions"><button type="button" class="secondary-button close-dialog">Close</button><button type="button" class="primary-button" id="action-confirm"></button></div>
+  </dialog>
 </body>
-
 </html>
