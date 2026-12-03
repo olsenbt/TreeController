@@ -1,4 +1,8 @@
+import { alienEffects } from './omnitrix-aliens.js';
+
 export const effects = [
+  { script: 'snow_globe', name: 'Snow Globe', kind: 'spatial', requiresUpdatedPi: true,
+    colors: ['06193f', 'eaf8ff'], detail: 'Icy flurries swirl and fall through the branches.' },
   { script: 'koi_pond', name: 'Koi Pond', kind: 'spatial', requiresUpdatedPi: true,
     colors: ['030e17', '136f7b', 'ffad51', 'fff7d3'], detail: 'Two koi circle through turquoise ripples.' },
   { script: 'jellyfish', name: 'Jellyfish', kind: 'spatial', requiresUpdatedPi: true,
@@ -43,7 +47,7 @@ export const experiments = [
     detail: 'Check alignment with red X, green Y, and blue Z slices.' }
 ];
 
-export const effectByScript = new Map([...effects, ...experiments].map(effect => [effect.script, effect]));
+export const effectByScript = new Map([...effects, ...experiments, ...alienEffects].map(effect => [effect.script, effect]));
 export const warm = effectByScript.get('warm');
 export const off = { script: 'stop', name: 'Tree off', colors: [], detail: 'Choose an effect or turn the tree back on.' };
 

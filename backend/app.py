@@ -12,6 +12,7 @@ from threading import RLock
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 import tree_sessions
+from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
@@ -380,6 +381,8 @@ def run_script():
             return send_live_frame("paint", data)
     if script in PALETTES:
         return write_colors(script, PALETTES[script])
+    if script in ALIEN_EFFECTS:
+        return start_effect(script, ROOT / "alien_effects.py", (script, "--positions", "led_positions.json"))
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 

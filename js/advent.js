@@ -66,9 +66,11 @@ const additions = [
   { script: 'twinkle', name: 'Starlight', colors: ['d1ae78', 'fff0c4'] },
 ];
 
-export function calendarEffects(archive, originals) {
+export function calendarEffects(archive, originals, season) {
   const byScript = new Map([...archive, ...originals, ...additions].map(effect => [effect.script, effect]));
-  return [...adventEffects, ...order.map((script, index) => {
+  const opening = adventEffects.map(effect => season === 2026 && effect.day === 3
+    ? { day: 3, key: 'calendar-3', name: 'Omnitrix', activity: 'omnitrix' } : effect);
+  return [...opening, ...order.map((script, index) => {
     const day = index + adventEffects.length + 1;
     return { ...byScript.get(script), day, key: 'calendar-' + day };
   })];

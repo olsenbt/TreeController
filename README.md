@@ -9,8 +9,10 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Keep me signed in** saves a separate 30-day sign-in for each tree in the current browser. Private browsing can clear saved sign-ins when its session ends. Use **Sign out of this tree** to clear the selected tree's saved sign-in.
 - **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
-- **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. December 1–5 feature Disco, Spider-Man, Snow Globe, Gilded Ribbons, and Starburst on either tree. **Effects → 2025 Advent** replays the 2025 collection.
+- **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. In 2026, December 3 opens the Omnitrix. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
+
+The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and a [classic Omnitrix watch cue](https://www.myinstants.com/en/instant/omnitrix-transform-69060/) mixed with custom alien name callouts and effects.
 
 ### Raspberry Pi update
 
@@ -29,6 +31,7 @@ Olympia plays pre-rendered spatial and legacy loops to stay within the Pi Zero's
 ```sh
 python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir spatial_frames
 python3 bake_legacy.py --controller-dir /path/to/controller --positions /path/to/led_positions.json --bake-dir legacy_frames
+python3 alien_effects.py --positions captures_26/led_positions.json --bake-dir alien_frames
 ```
 
 To inspect a generated RGB frame without GPIO, run this from the Pi code directory.

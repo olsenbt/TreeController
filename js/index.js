@@ -4,6 +4,7 @@ import { makePainter } from './paint.js';
 import { adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 import { getStored, setStored } from './storage.js';
+import { makeOmnitrix } from './omnitrix.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
 const localHub = location.origin === LOCAL_APP;
@@ -19,6 +20,7 @@ let layoutRetry;
 let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
+const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const maxColors = 5;
 const adventByScript = new Map(adventEffects.map(effect => [effect.script, effect]));
 const effectByKey = new Map([
@@ -373,7 +375,7 @@ function statusEffect(text) {
     if (data.script === 'paint') return paintEffect;
     const keyed = effectByKey.get(data.effect);
     // Older installs may still be playing the previous effect assigned to this calendar day.
-    if (keyed && (!adventByScript.has(keyed.script) || keyed.script === data.script)) return keyed;
+    if (keyed?.script && (!adventByScript.has(keyed.script) || keyed.script === data.script)) return keyed;
     const known = effectByScript.get(data.script) || adventByScript.get(data.script) || advent.find(effect => effect.script === data.script);
     if (known) return known;
     if (Array.isArray(data.colors) && data.colors.every(color => /^[0-9a-f]{6}$/i.test(color))) {
@@ -608,6 +610,7 @@ function playbackError(error) {
 
 async function play(effect) {
   if (busy || checking) return;
+  const throughTree = Boolean(treeCredential);
   if (treeCredential) {
     if (effect.requiresUpdatedPi && supportsNewEffects === false) {
       toast('This effect needs the updated Pi files.');
@@ -642,6 +645,7 @@ async function play(effect) {
   current = effect;
   syncPlayback();
   if (currentPage !== 'effects') toast(treeCredential ? 'Playing ' + effect.name + '.' : 'Previewing ' + effect.name + '. Connect to play on the tree.');
+  return throughTree ? 'live' : 'preview';
 }
 
 function chooseEffect(effect) {
@@ -676,20 +680,27 @@ function dayState(day) {
   return today.getMonth() === 11 && today.getDate() >= day ? 'ready' : 'locked';
 }
 
-function openCalendarDay(effect, control) {
+function markDayOpened(day) {
+  opened.add(day);
+  setStored(openedKey, JSON.stringify([...opened]));
+  renderAdvent();
+  $('calendar').querySelector('[data-day="' + day + '"]')?.focus();
+}
+
+function openCalendarDay(effect) {
   const state = dayState(effect.day);
   if (state === 'locked') {
     const forced = devMode && (dayOverrides[effect.day] || calendarMode) === 'locked';
     showAction('December ' + effect.day, forced ? 'This day is locked by developer mode.' : 'Opens December ' + effect.day + '.');
+  } else if (effect.activity === 'omnitrix') {
+    if (state !== 'opened') markDayOpened(effect.day);
+    openOmnitrix();
   } else if (state === 'opened') {
     showAction(effect.name, effect.detail || 'December ' + effect.day + ' effect.', 'Play effect', () => chooseEffect(effect));
   } else {
     showAction('December ' + effect.day, 'Open this day to reveal its effect.', 'Open gift', () => {
-      opened.add(effect.day);
-      setStored(openedKey, JSON.stringify([...opened]));
-      renderAdvent();
-      $('calendar').querySelector('[data-day="' + effect.day + '"]')?.focus();
-      openCalendarDay(effect, control);
+      markDayOpened(effect.day);
+      openCalendarDay(effect);
     });
   }
 }
@@ -703,7 +714,7 @@ function renderAdvent() {
     control.dataset.day = effect.day;
     control.setAttribute('aria-label', 'December ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
     control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
-    control.addEventListener('click', () => openCalendarDay(effect, control));
+    control.addEventListener('click', () => openCalendarDay(effect));
     return control;
   }));
   renderCountdown();
@@ -731,7 +742,7 @@ async function loadAdvent() {
     const response = await fetch('./adventContents.json');
     if (!response.ok) throw new Error('Advent unavailable');
     advent = (await response.json()).map(archiveEffect);
-    calendar = calendarEffects(advent, effects);
+    calendar = calendarEffects(advent, effects, season);
     for (const effect of [...advent, ...calendar]) effectByKey.set(effect.key, effect);
     for (const effect of calendar) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
     renderAdvent();

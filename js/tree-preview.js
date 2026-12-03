@@ -1,6 +1,7 @@
 import { swatches } from './effects.js';
 import { adventPreviews } from './advent.js';
 import { spatialPreviews } from './spatial-previews.js';
+import { alienPreviews } from './omnitrix-aliens.js';
 
 const TAU = Math.PI * 2;
 const mapRequest = fetch('./assets/led-preview.json').then(response => {
@@ -265,7 +266,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     setEffect(next) {
       if (effect === next) return;
       effect = next;
-      customPreview = spatialPreviews.get(next.script) || adventPreviews.get(next.script);
+      customPreview = alienPreviews.get(next.script) || spatialPreviews.get(next.script) || adventPreviews.get(next.script);
       colors = swatches(next).map(color => parseColor(color));
       refresh();
     },

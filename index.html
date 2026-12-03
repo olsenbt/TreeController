@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="./assets/icon.png">
   <link rel="icon" href="./assets/icon.png">
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/omnitrix.css">
   <script defer src="./js/iro.js"></script>
   <script type="module" src="./js/index.js"></script>
 </head>
@@ -202,6 +203,43 @@
     <div class="dialog-heading"><h2 id="action-title"></h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <p id="action-detail"></p>
     <div class="panel-actions"><button type="button" class="secondary-button close-dialog">Close</button><button type="button" class="primary-button" id="action-confirm"></button></div>
+  </dialog>
+  <dialog id="omnitrix" aria-labelledby="omni-heading" data-phase="select">
+    <header class="omni-header">
+      <div><p class="omni-date">December 3 · Advent</p><h2 id="omni-heading">Omnitrix</h2></div>
+      <div class="omni-actions">
+        <button id="omni-sound" type="button" aria-pressed="true">Sound on</button>
+        <button type="button" class="close-dialog omni-close" aria-label="Close Omnitrix"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+    <div class="omni-layout">
+      <div class="omni-scene">
+        <div class="omni-flash" aria-hidden="true"></div>
+        <div class="omni-deck">
+          <div class="omni-watch">
+            <span class="omni-strap" aria-hidden="true"></span>
+            <span class="omni-housing" aria-hidden="true"></span>
+            <span class="omni-bezel" aria-hidden="true"></span>
+            <button id="omni-dial" type="button" aria-label="Transform"><span id="omni-carousel" class="omni-lens"></span></button>
+            <span class="omni-sensor omni-sensor-left" aria-hidden="true"></span><span class="omni-sensor omni-sensor-right" aria-hidden="true"></span>
+          </div>
+          <div class="omni-controls">
+            <button id="omni-previous" type="button" aria-label="Previous alien">‹</button>
+            <div><span id="omni-index"></span><strong id="omni-selected" aria-live="polite"></strong></div>
+            <button id="omni-next" type="button" aria-label="Next alien">›</button>
+          </div>
+        </div>
+        <figure id="omni-reveal" class="omni-reveal" hidden>
+          <div class="omni-art"><img id="omni-portrait" alt=""></div>
+          <figcaption>
+            <strong id="omni-name"></strong>
+            <p id="omni-effect"></p>
+            <button id="omni-return" type="button">Return to dial</button>
+          </figcaption>
+        </figure>
+        <p id="omni-status" class="omni-status" role="status"></p>
+      </div>
+    </div>
   </dialog>
   <dialog id="pokemon-draw" aria-labelledby="draw-heading">
     <div class="dialog-heading">
