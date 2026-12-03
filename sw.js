@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v8';
+const CACHE = 'tree-controller-v10';
 const APP_SHELL = [
   './', './index.html', './manifest.json', './css/styles.css', './js/index.js',
   './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js',

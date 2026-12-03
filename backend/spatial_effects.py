@@ -1,0 +1,467 @@
+"""Coordinate-driven effects for the configured LED strand."""
+
+import argparse
+import colorsys
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+import time
+
+from led_map import PIXEL_COUNT, read_positions
+
+FRAME_TIME = 1 / (22 if PIXEL_COUNT >= 750 else 30)
+BRIGHTNESS = bytes(int(channel * .28) for channel in range(256))
+FRAME_BYTES = PIXEL_COUNT * 3
+CLIP_DIR = Path(__file__).resolve().parent / "spatial_frames"
+CLIP_HEADER_BYTES = hashlib.sha256().digest_size
+AURORA_PERIOD = 20
+COMET_PERIOD = 4 / .19
+PRISM_PERIOD = 48
+SNOW_PERIOD = 12
+AURORA_COLORS = ((91, 255, 166), (153, 80, 255), (90, 167, 255))
+COMET_COLORS = ((255, 166, 65), (80, 164, 255))
+AXIS_COLORS = ((255, 50, 30), (25, 255, 70), (30, 120, 255))
+BLOOM_PALETTE = ((255, 112, 38), (255, 70, 160), (87, 225, 255),
+                 (180, 114, 255), (255, 173, 49), (100, 255, 171))
+
+
+def scale(color, strength):
+    return tuple(int(channel * strength) for channel in color)
+
+
+def blend(first, second, amount):
+    return tuple(int(a + (b - a) * amount) for a, b in zip(first, second))
+
+
+def normalize(points):
+    axes = list(zip(*points))
+    low = [min(axis) for axis in axes]
+    span = [max(axis) - minimum or 1 for axis, minimum in zip(axes, low)]
+    return [tuple((value - minimum) / width for value, minimum, width in zip(point, low, span)) for point in points]
+
+
+def aurora_curtain(points):
+    center_x = sum(x for x, _, _ in points) / len(points)
+    center_z = sum(z for _, _, z in points) / len(points)
+    height = max(y for _, y, _ in points)
+    phases = []
+    for x, y, z in points:
+        azimuth = math.atan2(z - center_z, x - center_x)
+        base = y / height
+        start = blend(AURORA_COLORS[0], AURORA_COLORS[2], base * .42)
+        end = blend(AURORA_COLORS[1], AURORA_COLORS[2], base * .42)
+        delta = tuple(b - a for a, b in zip(start, end))
+        phases.append((2 * azimuth + 11 * base, 5 * base - azimuth, start, delta))
+
+    def frame(elapsed):
+        turn = elapsed * math.tau / AURORA_PERIOD
+        lift = turn * 4
+        sway = turn * 3
+        for phase, fold, (red, green, blue), (dr, dg, db) in phases:
+            ridge = (.5 + .5 * math.cos(phase - lift + .75 * math.sin(fold + sway))) ** 4
+            silk = .5 + .5 * math.sin(fold + turn)
+            strength = .035 + ridge * (.54 + .37 * silk)
+            yield (int((red + silk * dr) * strength), int((green + silk * dg) * strength),
+                   int((blue + silk * db) * strength))
+    return frame
+
+
+def comet_trails(points):
+    center_x = sum(x for x, _, _ in points) / len(points)
+    center_z = sum(z for _, _, z in points) / len(points)
+    height = max(y for _, y, _ in points)
+    segments = []
+    for x, y, z in points:
+        rise = y / height
+        phase = math.atan2(z - center_z, x - center_x) - rise * 9.5
+        segments.append((rise, math.cos(phase), math.sin(phase)))
+
+    def frame(elapsed):
+        heads = []
+        for number, color in enumerate(COMET_COLORS):
+            cycle = (elapsed * .19 + number * .5) % 1
+            tip = 1.13 - 1.61 * cycle
+            turn = elapsed * 3 * math.tau / COMET_PERIOD + number * math.pi
+            heads.append((tip, math.cos(turn), math.sin(turn), color))
+        for rise, cos_phase, sin_phase in segments:
+            light = (1, 2, 7)
+            for tip, cos_turn, sin_turn, color in heads:
+                tail = rise - tip
+                if not -.05 < tail < .39:
+                    continue
+                alignment = cos_phase * cos_turn + sin_phase * sin_turn
+                if alignment < .68:
+                    continue
+                glow = (alignment - .68) / .32
+                intensity = glow * ((1 - tail / .39) ** 3 if tail >= 0 else 1 + tail / .05)
+                hot_core = max(0, 1 - abs(tail) / .09) * glow
+                light = scale(blend(color, (255, 247, 218), hot_core), intensity)
+                break
+            yield light
+    return frame
+
+
+def centered_volume(points):
+    xs, ys, zs = zip(*points)
+    x_min, x_max = min(xs), max(xs)
+    y_min, y_max = min(ys), max(ys)
+    z_min, z_max = min(zs), max(zs)
+    center_x, center_z = (x_min + x_max) / 2, (z_min + z_max) / 2
+    width = max(x_max - x_min, z_max - z_min) or 1
+    height = y_max - y_min or 1
+    return [((x - center_x) / width, (y - y_min) / height - .5, (z - center_z) / width)
+            for x, y, z in points]
+
+
+def prism_rift(points):
+    """Sweep a tilted plane through the volume and split its edges into color."""
+    volume = centered_volume(points)
+
+    def frame(elapsed):
+        cycle = elapsed * math.tau / PRISM_PERIOD
+        turn = cycle * 4
+        cosine, sine = math.cos(turn), math.sin(turn)
+        tilt = .83 * math.cos(cycle * 3)
+        offset = .36 * math.sin(cycle * 6)
+        for x, y, z in volume:
+            tangent = z * cosine - x * sine
+            distance = x * cosine + z * sine + tilt * y - offset
+            # Refraction widens along the plane's edge and ripples along its face.
+            split = .14 + .11 * abs(tangent + .6 * y)
+            distance += .045 * math.sin(13 * y + 11 * tangent - cycle * 21)
+            crest = .54 + .46 * math.cos(10 * tangent - 8 * y - cycle * 20) ** 2
+            core = max(0, 1 - abs(distance) / .097) ** 1.35 * crest
+            magenta = max(0, 1 - abs(distance + split) / .152) ** 1.6
+            cyan = max(0, 1 - abs(distance - split) / .152) ** 1.6
+            amber = max(0, 1 - abs(distance + 1.9 * split) / .085) ** 2 * crest
+            yield (int(min(255, 4 + 248 * core + 216 * magenta + 176 * amber)),
+                   int(min(255, 3 + 240 * core + 195 * cyan + 95 * amber)),
+                   int(min(255, 11 + 228 * core + 156 * magenta + 229 * cyan)))
+
+    return frame
+
+
+def lantern_bloom(points):
+    """Grow petaled shells from different points inside the tree."""
+    volume = centered_volume(points)
+    launches = []
+    cadence = 2.1
+    for index, height in enumerate((-.27, .04, -.12, .28, -.21, .14)):
+        angle = index * math.tau / len(BLOOM_PALETTE) * 2.5
+        origin_x, origin_z = .24 * math.cos(angle), .24 * math.sin(angle)
+        paths = []
+        for x, y, z in volume:
+            dx, dy, dz = x - origin_x, y - height, z - origin_z
+            radius = math.sqrt(dx * dx + dy * dy + dz * dz)
+            azimuth = math.atan2(dz, dx)
+            petals = .5 + .5 * math.cos(4 * azimuth + 9 * dy + angle)
+            paths.append((radius * (.88 + .22 * petals), .60 + .40 * petals))
+        launches.append(paths)
+
+    def frame(elapsed):
+        number = int(elapsed / cadence)
+        age = elapsed % cadence
+        shells = []
+        for index, life in ((number, age), (number - 1, age + cadence)):
+            if life >= 3.1:
+                continue
+            index %= len(launches)
+            radius = .46 * life - .042 * life * life
+            fade = min(1, life / .16, (3.1 - life) / 1.15)
+            shells.append((launches[index], BLOOM_PALETTE[index], radius, fade))
+
+        for index in range(len(volume)):
+            strongest = 0
+            light = (4, 1, 9)
+            for paths, color, radius, fade in shells:
+                target, petal = paths[index]
+                gap = radius - target
+                glow = max(0, 1 - abs(gap) / .12) ** 1.55
+                wake = max(0, 1 - abs(gap - .15) / .17) ** 2 * .31
+                strength = min(1, (glow + wake) * petal * fade)
+                if strength > strongest:
+                    strongest = strength
+                    light = scale(blend(color, (255, 248, 220), glow ** 3 * .78), strength)
+            yield light
+
+    return frame
+
+
+def map_sweep(points):
+    positions = normalize(points)
+
+    def frame(elapsed):
+        axis = int(elapsed / 3) % 3
+        plane = (elapsed % 3) / 3
+        for position in positions:
+            distance = abs(position[axis] - plane)
+            yield scale(AXIS_COLORS[axis], max(.012, 1 - distance * 14))
+    return frame
+
+
+def height_angles(points):
+    return [(y + .5, math.atan2(z, x)) for x, y, z in centered_volume(points)]
+
+
+def ramp(low, high):
+    return [blend(low, high, level / 63) for level in range(64)]
+
+
+def disco(points):
+    """Rotate mirrored color tiles with short, scattered white reflections."""
+    palette = ((254, 34, 146), (108, 59, 255), (28, 188, 255),
+               (48, 238, 128), (255, 188, 42), (255, 70, 34))
+    tiles = [ramp(scale(color, .20), color) for color in palette]
+    bulbs = [(angle * 2.3 + height * 5.6, int(height * 5) % 2, (index * 73) % 101)
+             for index, (height, angle) in enumerate(height_angles(points))]
+
+    def frame(elapsed):
+        turn = elapsed * 2
+        beat = elapsed * 2
+        reflection = int(beat % 24) * 29
+        shimmer = int(23 - 19 * math.cos(math.tau * beat))
+        for phase, row, glint in bulbs:
+            position = (phase + turn) % 12
+            tile = int(position)
+            facet = 1 - 2 * abs(position - tile - .5)
+            if (glint + reflection) % 101 < 6 and facet > .52 and shimmer > 33:
+                yield (255, 246, 240)
+            else:
+                yield tiles[(tile + row * 3) % len(tiles)][shimmer + int(facet * 21)]
+
+    return frame
+
+
+def spiderman_webs(points):
+    """Shoot forked white webs up both sides, then leave a luminous mesh behind."""
+    bulbs = height_angles(points)
+    red = ramp((198, 8, 24), (255, 255, 255))
+    blue = ramp((12, 40, 181), (255, 255, 255))
+    suit = [red if math.cos(2 * angle + 5 * height) > -.25 else blue
+            for height, angle in bulbs]
+    paths = []
+    for shot in range(6):
+        heading = shot * math.pi / 6
+        web = []
+        for (height, angle), color in zip(bulbs, suit):
+            offset = (angle - heading - .64 * height + math.pi / 2) % math.pi - math.pi / 2
+            fork = .16 + height * .54
+            strand = min(abs(offset), abs(abs(offset) - fork))
+            thread = max(0, 1 - strand / .33)
+            crossbar = max(0, 1 - abs((height * 5.5) % 1 - .5) * 5)
+            mesh = max(thread, crossbar * max(0, 1 - abs(offset) / (fork + .26)))
+            web.append((height, color, mesh))
+        paths.append(web)
+
+    def frame(elapsed):
+        cadence = 2.65
+        head = (elapsed % cadence) * .93 - .16
+        for height, color, mesh in paths[int(elapsed / cadence) % len(paths)]:
+            trail = head - height
+            if mesh and -.08 < trail < .62:
+                intensity = min(1, mesh * 2 * (1 - abs(trail) / (.08 if trail < 0 else .62)))
+                yield color[int(intensity * 63)]
+            else:
+                yield color[0]
+
+    return frame
+
+
+def snow_globe(points):
+    """Let cool flurries settle through the branches after a swirl of snow."""
+    ice = ramp((6, 25, 63), (234, 248, 255))
+    snow = [(height + .12 * math.sin(angle * 2), angle * 1.6, (index * 47 % 127) / 127)
+            for index, (height, angle) in enumerate(height_angles(points))]
+
+    def frame(elapsed):
+        cycle = elapsed / SNOW_PERIOD
+        turn = cycle * math.tau
+        gust = .5 + .5 * math.cos(turn)
+        for height, phase, scatter in snow:
+            falling = (height * 2.8 + .58 * scatter + cycle * (6 + int(scatter * 3))) % 1
+            flake = max(0, 1 - falling * 5.8)
+            swirl = .60 + .40 * math.cos(phase - turn * 3)
+            yield ice[int(3 * swirl + flake * swirl * (35 + gust * 25))]
+
+    return frame
+
+
+def gilded_ribbons(points):
+    """Wrap the tree in climbing gold and copper ribbons over evergreen light."""
+    gold = ramp((5, 42, 19), (255, 217, 112))
+    copper = ramp((5, 42, 19), (255, 111, 52))
+    phases = [angle - height * 10.5 for height, angle in height_angles(points)]
+
+    def frame(elapsed):
+        turn = elapsed * .95
+        for phase in phases:
+            crest = math.cos(phase + turn)
+            strength = max(0, (abs(crest) - .65) / .35)
+            ribbon = gold if crest > 0 else copper
+            yield ribbon[int(63 * strength * strength)]
+
+    return frame
+
+
+def starburst(points):
+    """Send expanding rings of jewel tones from three heights in the tree."""
+    volume = centered_volume(points)
+    colors = ((166, 77, 255), (48, 218, 255), (255, 69, 145))
+    bursts = []
+    for height, color in zip((.41, -.20, .12), colors):
+        distances = [math.sqrt(x * x + (y - height) ** 2 + z * z) for x, y, z in volume]
+        bursts.append((distances, ramp((9, 4, 20), color)[:48] + ramp(color, (255, 245, 216))[::4]))
+
+    def frame(elapsed):
+        cadence = 1.85
+        radius = (elapsed % cadence) * .68
+        distances, colors = bursts[int(elapsed / cadence) % len(bursts)]
+        for distance in distances:
+            gap = radius - distance
+            rim = max(0, 1 - abs(gap) * 10)
+            echo = max(0, 1 - abs(gap - .23) * 8) * .62
+            yield colors[int(63 * max(rim, echo))]
+
+    return frame
+
+
+def rainbow(_points):
+    wheel = [tuple(int(channel * 255) for channel in colorsys.hsv_to_rgb(hue / 256, .94, .7)) for hue in range(256)]
+
+    def frame(elapsed):
+        shift = int(elapsed * 41)
+        for index in range(PIXEL_COUNT):
+            color = wheel[(index + shift) % 256]
+            twinkle = (index * 73 + int(elapsed * 13) * 29) % 277
+            yield (255, 249, 221) if twinkle == 0 else color
+    return frame
+
+
+EFFECTS = {
+    "aurora_curtain": aurora_curtain,
+    "comet_trails": comet_trails,
+    "prism_rift": prism_rift,
+    "lantern_bloom": lantern_bloom,
+    "map_sweep": map_sweep,
+    "disco": disco,
+    "spiderman_webs": spiderman_webs,
+    "snow_globe": snow_globe,
+    "gilded_ribbons": gilded_ribbons,
+    "starburst": starburst,
+    "rainbow": rainbow,
+}
+
+PERIODS = {
+    "aurora_curtain": AURORA_PERIOD,
+    "comet_trails": COMET_PERIOD,
+    "prism_rift": PRISM_PERIOD,
+    "lantern_bloom": 6 * 2.1,
+    "map_sweep": 9,
+    "disco": 12,
+    "spiderman_webs": 6 * 2.65,
+    "snow_globe": SNOW_PERIOD,
+    "gilded_ribbons": math.tau / .95,
+    "starburst": 3 * 1.85,
+    "rainbow": 256 / 41,
+}
+
+
+def pack_frame(colors):
+    return b"".join(map(bytes, colors)).translate(BRIGHTNESS)
+
+
+def clip_key(effect, points):
+    """Tie packed frames to this renderer, frame rate, and the exact physical map."""
+    renderer = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    source = json.dumps((effect, PIXEL_COUNT, FRAME_TIME, points), separators=(",", ":"))
+    return hashlib.sha256(renderer + source.encode("utf-8")).digest()
+
+
+def bake_clip(effect, points, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    frame = EFFECTS[effect](points)
+    period = PERIODS[effect]
+    count = round(period / FRAME_TIME)
+    output = NamedTemporaryFile(dir=folder, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
+            output.write(clip_key(effect, points))
+            for index in range(count):
+                output.write(pack_frame(frame(index * period / count)))
+        temporary.replace(folder / (effect + ".rgb"))
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def open_clip(effect, points):
+    path = CLIP_DIR / (effect + ".rgb")
+    try:
+        clip = path.open("rb")
+    except FileNotFoundError:
+        return None
+    count = round(PERIODS[effect] / FRAME_TIME)
+    if (os.fstat(clip.fileno()).st_size == CLIP_HEADER_BYTES + count * FRAME_BYTES
+            and clip.read(CLIP_HEADER_BYTES) == clip_key(effect, points)):
+        return clip
+    clip.close()
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("effect", nargs="?", choices=EFFECTS)
+    parser.add_argument("--positions", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview-frame", type=float, metavar="SECONDS", help="Print one RGB frame as JSON without GPIO.")
+    mode.add_argument("--bake-dir", type=Path, help="Save packed frame loops for one effect or all effects without GPIO.")
+    args = parser.parse_args()
+    if not args.effect and not args.bake_dir:
+        parser.error("choose an effect or use --bake-dir to bake every effect")
+    points = read_positions(args.positions) if args.effect != "rainbow" else []
+    if args.bake_dir:
+        for name in (args.effect,) if args.effect else EFFECTS:
+            bake_clip(name, [] if name == "rainbow" else points, args.bake_dir)
+        return
+    if args.preview_frame is not None:
+        frame = EFFECTS[args.effect](points)
+        print(json.dumps(list(frame(args.preview_frame))))
+        return
+
+    import board
+    import neopixel
+
+    # The GPIO strand and Teensy frame receiver both accept the same packed RGB format.
+    pixels = neopixel.NeoPixel(
+        board.D18, PIXEL_COUNT, auto_write=False, pixel_order=neopixel.RGB,
+    )
+    clip = open_clip(args.effect, points)
+    frame = None if clip else EFFECTS[args.effect](points)
+    clip_count = round(PERIODS[args.effect] / FRAME_TIME)
+    start = time.monotonic()
+    try:
+        while True:
+            now = time.monotonic()
+            # Both drivers accept packed wire-order RGB here. The runner still samples
+            # these transmissions for the browser, and the strand brightness stays at 28%.
+            elapsed = now - start
+            if clip:
+                index = int(elapsed / FRAME_TIME) % clip_count
+                clip.seek(CLIP_HEADER_BYTES + index * FRAME_BYTES)
+                packed = bytearray(clip.read(FRAME_BYTES))
+            else:
+                packed = bytearray(pack_frame(frame(elapsed)))
+            pixels._transmit(packed)
+            time.sleep(max(0, FRAME_TIME - (time.monotonic() - now)))
+    except KeyboardInterrupt:
+        pixels._transmit(bytearray(FRAME_BYTES))
+    finally:
+        if clip:
+            clip.close()
+
+
+if __name__ == "__main__":
+    main()

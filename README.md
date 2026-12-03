@@ -8,20 +8,26 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Developer access** uses a separate password that the controller verifies. On the home Wi-Fi, open `http://10.0.0.145:8000/` and choose either tree under **Settings → Tree**. Developer passwords are kept in memory for the open app session.
 - **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
-- **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. **Effects → 2025 Advent** replays the 2025 collection.
+- **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. December 1–5 feature Disco, Spider-Man, Snow Globe, Gilded Ribbons, and Starburst on either tree. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
 ### Raspberry Pi update
 
-Use the updated `tree24/tree24/app.py` as the API entry point. Copy `effect_runner.py`, `frame_output.py`, `live_input.py`, `led_map.py`, `spatial_effects.py`, `set_colors.py`, `stop.py`, `gradient.py`, `rainbow_stripes.py`, and the `captures_26/led_positions.json` map alongside it. Keep the existing tree24 effect scripts there too. Copy the effect scripts from `XmasCode25` into an `Xmas25` subdirectory of the Pi's controller directory. Existing sibling `Xmas25` directories and the `TREE_2025_DIR` override are also supported.
+Copy the files in `backend/` over the corresponding files in the existing Pi controller directory. For a fresh install, also copy `effect_runner.py`, `frame_output.py`, `live_input.py`, `set_colors.py`, `stop.py`, `gradient.py`, `rainbow_stripes.py`, and the existing effect scripts from `tree24/tree24`. On Olympia, keep `captures_26/led_positions.json` in the controller directory. Copy the effect scripts from `XmasCode25` into an `Xmas25` subdirectory of the Pi's controller directory. Existing sibling `Xmas25` directories and the `TREE_2025_DIR` override are also supported.
 
 Set `TREE_PASSWORD` to your controller password in the Pi service environment, or store it in a private `.tree_password` file (mode `600`) next to `app.py`. The environment variable takes precedence. The service needs the existing Flask, Flask-CORS, Blinka, and NeoPixel libraries in its Python environment. If needed, set `TREE_PYTHON` to the Python executable used for effects and `TREE_LED_POSITIONS` to the current 1,000-LED map. Running `app.py` directly uses the existing TLS paths and port 5000.
 
-The Pi 5 runs with `TREE_HARDWARE=teensy`, `TREE_PIXEL_COUNT=100`, the Teensy's persistent USB serial path in `TREE_SERIAL_PORT`, and a private `.tree_admin_password` file. It serves the local app on port 8000 and reads `led_positions_100.json`. Its one-time `TreeReceiver` firmware accepts successive RGB frames from Python. Stop the capture server before handing its serial port to the controller.
+The Pi 5 runs with `TREE_HARDWARE=teensy`, `TREE_PIXEL_COUNT=100`, the Teensy's persistent USB serial path in `TREE_SERIAL_PORT`, and a private `.tree_admin_password` file. It serves the local app on port 8000 and reads `led_positions_100.json`. Keep `teensy_strip.py` next to the API entry point. The `TreeReceiver` firmware accepts successive RGB frames from Python. Stop the capture server before handing its serial port to the controller.
 
-The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. Tree Studio and Effects read those frames and use the Pi's configured positions. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs.
+The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. Sign-in returns the current effect and configured LED positions together, so Tree Studio can place the live pixels on the right layout. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs. The spatial renderer targets 22 FPS on the long Olympia strand and 30 FPS on the Seattle strand.
 
 The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
+
+Olympia plays pre-rendered spatial loops to stay within the Pi Zero's frame budget. Generate the loops on a computer using Olympia's current scan, then copy the resulting `spatial_frames/` directory next to `spatial_effects.py` on the Pi. Repeat after changing the scan or the renderer. The renderer can also generate frames live for newly scanned trees.
+
+```sh
+python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir spatial_frames
+```
 
 To inspect a generated RGB frame without GPIO, run this from the Pi code directory.
 

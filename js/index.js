@@ -1,7 +1,7 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
 import { initTreePreview, parseColor } from './tree-preview.js';
 import { makePainter } from './paint.js';
-import { calendarEffects, countdown } from './advent.js';
+import { adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
@@ -13,10 +13,17 @@ const trees = {
 let selectedTree = localHub && new URLSearchParams(location.search).get('tree') === 'local' ? 'local' : 'olympia';
 let pixelCount = trees[selectedTree].pixelCount;
 let layoutKind;
+let layoutReady = false;
+let layoutRetry;
+let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
 const maxColors = 5;
-const effectByKey = new Map([...effects, ...experiments].map(effect => [effect.script, effect]));
+const adventByScript = new Map(adventEffects.map(effect => [effect.script, effect]));
+const effectByKey = new Map([
+  ...[...effects, ...experiments].map(effect => [effect.script, effect]),
+  ...adventEffects.map(effect => [effect.key, effect]),
+]);
 const heroTree = initTreePreview($('tree-preview'));
 const pages = [...document.querySelectorAll('main > section')];
 const nav = [...document.querySelectorAll('.dock a')];
@@ -42,7 +49,7 @@ let previewExpires = 0;
 let frameTimer;
 let frameRequest;
 let frameGeneration = 0;
-let frameDelay = 105;
+let frameDelay = 0;
 let lastStatusCheck = 0;
 let queuedInput;
 let outgoingInput;
@@ -71,6 +78,7 @@ for (const view of [heroTree, studioTree]) view.setPixelCount(pixelCount);
 function setTreeSize(count) {
   if (!Number.isInteger(count) || count < 1 || count > 1000 || count === pixelCount) return;
   pixelCount = count;
+  layoutReady = false;
   liveFrame = inputPreview = undefined;
   painter.reset();
   for (const view of [heroTree, studioTree]) view.setPixelCount(count);
@@ -138,9 +146,13 @@ function updateTreeViews() {
     view.setEffect(current);
     view.setFrame(frame);
   }
-  const detail = layoutKind === 'estimated' ? ' · estimated positions' : '';
+  let detail = '';
+  if (!layoutReady && (checking || frameEnabled)) detail = ' · loading LED positions';
+  else if (!layoutReady && selectedTree === 'local') detail = ' · sign in for LED positions';
+  else if (layoutKind === 'estimated') detail = ' · estimated positions';
   $('studio-status').textContent = trees[selectedTree].name + (online && liveFrame ? ' · live · ' : ' · preview · ') +
     pixelCount.toLocaleString() + ' LEDs' + detail;
+  $('paint-tool').disabled = checking || (frameEnabled && !layoutReady);
   $('live-colors').disabled = Boolean(password && !frameEnabled && online);
   $('live-color-hint').textContent = $('live-colors').disabled
     ? 'Live updates need the new Pi software.' : 'Changes apply as you pick.';
@@ -242,19 +254,21 @@ async function api(path, credential, effectKey) {
 }
 
 function scheduleFrame() {
-  if (frameTimer || frameRequest || !frameEnabled || !online || document.hidden ||
+  if (frameTimer || frameRequest || !frameEnabled || !layoutReady || !online || document.hidden ||
       !['effects', 'studio'].includes(currentPage)) return;
   frameTimer = setTimeout(readLiveFrame, frameDelay);
 }
 
 async function readLiveFrame() {
   frameTimer = undefined;
-  if (!frameEnabled || !online || document.hidden || !['effects', 'studio'].includes(currentPage)) return;
+  if (!frameEnabled || !layoutReady || !online || document.hidden || !['effects', 'studio'].includes(currentPage)) return;
   const generation = frameGeneration;
+  const started = performance.now();
   frameRequest = requestApi('/frame', password);
   try {
     const response = await frameRequest;
-    frameDelay = 105;
+    if (generation !== frameGeneration) return;
+    frameDelay = Math.max(0, 100 - (performance.now() - started));
     if (response.status === 204) return;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (generation !== frameGeneration || bytes.length !== pixelCount * 3) return;
@@ -326,7 +340,8 @@ function statusEffect(text) {
   const script = text.trim();
   if (script === 'stop') return off;
   if (script === 'paint') return paintEffect;
-  if (effectByScript.has(script)) return effectByScript.get(script);
+  const builtIn = effectByScript.get(script) || adventByScript.get(script);
+  if (builtIn) return builtIn;
   if (!script.startsWith('{')) {
     return advent.find(effect => effect.script === script)
       || { script, name: script === 'set_colors' || script === 'set_lights' || script === 'set_gradient' ? 'Custom palette' : 'Tree effect' };
@@ -338,8 +353,10 @@ function statusEffect(text) {
     }
     if (data.script === 'stop') return off;
     if (data.script === 'paint') return paintEffect;
-    if (effectByKey.has(data.effect)) return effectByKey.get(data.effect);
-    const known = effectByScript.get(data.script) || advent.find(effect => effect.script === data.script);
+    const keyed = effectByKey.get(data.effect);
+    // Older installs may still be playing the previous effect assigned to this calendar day.
+    if (keyed && (!adventByScript.has(keyed.script) || keyed.script === data.script)) return keyed;
+    const known = effectByScript.get(data.script) || adventByScript.get(data.script) || advent.find(effect => effect.script === data.script);
     if (known) return known;
     if (Array.isArray(data.colors) && data.colors.every(color => /^[0-9a-f]{6}$/i.test(color))) {
       return { script: data.script, name: data.label || 'Custom palette', key: data.effect, palette: data.colors, path: palettePath(data.colors) };
@@ -351,15 +368,20 @@ function statusEffect(text) {
 }
 
 function resetPlayback() {
+  connectionGeneration++;
+  clearTimeout(layoutRetry);
   clearTimeout(frameTimer);
   frameTimer = undefined;
   online = false;
   supportsNewEffects = null;
   frameEnabled = false;
   frameGeneration++;
+  frameDelay = 0;
   liveFrame = queuedInput = inputPreview = undefined;
   lastStatusCheck = 0;
   layoutKind = undefined;
+  if (layoutReady) for (const view of [heroTree, studioTree]) view.setPixelCount(pixelCount);
+  layoutReady = false;
   current = lastPlayed = warm;
   painter.reset();
   setStudioTool('rotate');
@@ -416,14 +438,45 @@ function showConnect(message = '') {
   if (!$('connect-dialog').open) $('connect-dialog').showModal();
 }
 
+function applyLayout(positions) {
+  if (!heroTree.setLayout(positions)) return false;
+  studioTree.setLayout(positions);
+  layoutReady = true;
+  frameDelay = 0;
+  return true;
+}
+
+async function loadTreeLayout(generation) {
+  if (generation !== connectionGeneration || !online || !frameEnabled || layoutReady) return;
+  try {
+    const response = await requestApi('/layout', password);
+    const positions = await response.json();
+    if (generation !== connectionGeneration) return;
+    if (applyLayout(positions)) {
+      updateTreeViews();
+      return;
+    }
+  } catch (error) {
+    if (generation !== connectionGeneration) return;
+    if (error.status === 401) {
+      playbackError(error);
+      return;
+    }
+  }
+  layoutRetry = setTimeout(() => loadTreeLayout(generation), 1800);
+}
+
 async function connect(credential, form = false) {
   if (checking || busy) return;
+  const generation = ++connectionGeneration;
+  clearTimeout(layoutRetry);
   checking = true;
   const submit = $('connect-form').querySelector('button');
   submit.disabled = true;
   syncPlayback();
   try {
-    const auth = JSON.parse(await api('/verify?format=json', credential));
+    const auth = JSON.parse(await api('/verify?format=json&connect=1', credential));
+    if (generation !== connectionGeneration) return;
     if (auth.role !== 'admin' && auth.role !== 'viewer') throw Error('Unsupported login response');
     role = auth.role;
     devMode = role === 'admin' && localStorage.getItem('tree_dev_mode') !== 'false';
@@ -432,20 +485,23 @@ async function connect(credential, form = false) {
     else localStorage.removeItem('password');
     setTreeSize(auth.pixelCount);
     layoutKind = auth.layout;
-    const response = await api('/status?format=json', credential);
-    const status = response.trim().startsWith('{') ? JSON.parse(response) : null;
+    if (auth.positions) applyLayout(auth.positions);
+    const response = auth.playback ? JSON.stringify(auth.playback) : await api('/status?format=json', credential);
+    if (generation !== connectionGeneration) return;
+    const status = auth.playback || (response.trim().startsWith('{') ? JSON.parse(response) : null);
     supportsNewEffects = typeof status?.script === 'string';
-    const firstLiveConnection = status?.liveFrames === true && !frameEnabled;
-    frameEnabled = status?.liveFrames === true;
-    if (firstLiveConnection) {
+    const hasFrames = (auth.liveFrames ?? status?.liveFrames) === true;
+    if (hasFrames && !frameEnabled) {
       inputPreview = undefined;
       painter.reset();
-      const targetTree = selectedTree;
-      requestApi('/layout', credential).then(result => result.json()).then(layout => {
-        if (password !== credential || selectedTree !== targetTree) return;
-        heroTree.setLayout(layout);
-        studioTree.setLayout(layout);
-      }).catch(() => {});
+      setStudioTool('rotate');
+    }
+    frameEnabled = hasFrames;
+    const waitingForCalendar = [status?.effect, status?.resume?.effect].some(key =>
+      key && !effectByKey.has(key) && /^(advent|calendar)-/.test(key));
+    if (!auth.playback || waitingForCalendar) {
+      await adventReady;
+      if (generation !== connectionGeneration) return;
     }
     current = statusEffect(response);
     if (current.script !== 'stop') {
@@ -454,11 +510,13 @@ async function connect(credential, form = false) {
       lastPlayed = statusEffect(JSON.stringify(status.resume));
     }
     online = true;
+    if (!layoutReady && frameEnabled) loadTreeLayout(generation);
     renderDev();
     $('password').value = '';
     if ($('connect-dialog').open) $('connect-dialog').close();
     if (form) toast('Tree connected.');
   } catch (error) {
+    if (generation !== connectionGeneration) return;
     online = false;
     if (error.status === 401) {
       if (!form) signOut();
@@ -840,6 +898,7 @@ function setStudioTool(tool) {
 
 $('orbit-tool').addEventListener('click', () => setStudioTool('rotate'));
 $('paint-tool').addEventListener('click', () => {
+  if (checking || (password && frameEnabled && !layoutReady)) return;
   if (password && !frameEnabled) {
     toast('Painting needs the updated Pi software.');
     return;
@@ -965,7 +1024,8 @@ renderSlots();
 showColor();
 switchPage();
 syncPlayback();
-loadAdvent().then(() => { if (password) connect(password); });
+const adventReady = loadAdvent();
+if (password) connect(password);
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
