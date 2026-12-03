@@ -11,6 +11,7 @@ from threading import RLock
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
+import tree_sessions
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
@@ -25,6 +26,7 @@ if HARDWARE == "gpio":
 ROOT = Path(__file__).resolve().parent
 PASSWORD_FILE = ROOT / ".tree_password"
 ADMIN_PASSWORD_FILE = ROOT / ".tree_admin_password"
+SESSION_KEY_FILE = ROOT / ".tree_session_key"
 WEB_ROOT = ROOT / "web"
 
 
@@ -40,6 +42,7 @@ def load_password(variable="TREE_PASSWORD", path=PASSWORD_FILE):
 
 PASSWORD = load_password()
 ADMIN_PASSWORD = load_password("TREE_ADMIN_PASSWORD", ADMIN_PASSWORD_FILE)
+PASSWORDS = {"admin": ADMIN_PASSWORD, "viewer": PASSWORD if HARDWARE != "teensy" else None}
 SPATIAL_EFFECTS = EFFECTS.keys() - {"rainbow"}
 ADMIN_EFFECTS = {"map_sweep"}
 PALETTES = {
@@ -78,14 +81,27 @@ def runtime_dir():
     return runtime_path
 
 
-def current_role():
+def bearer_credential():
     header = request.headers.get("Authorization", "")
-    supplied = header.removeprefix("Bearer ") if header.startswith("Bearer ") else ""
-    supplied = (supplied or request.args.get("password", "")).encode("utf-8")
-    if ADMIN_PASSWORD and compare_digest(supplied, ADMIN_PASSWORD.encode("utf-8")):
-        return "admin"
-    if HARDWARE != "teensy" and PASSWORD and compare_digest(supplied, PASSWORD.encode("utf-8")):
-        return "viewer"
+    return header.removeprefix("Bearer ") if header.startswith("Bearer ") else ""
+
+
+def password_role(supplied):
+    encoded = supplied.encode("utf-8")
+    for role, expected in PASSWORDS.items():
+        if expected and compare_digest(encoded, expected.encode("utf-8")):
+            return role
+
+
+def current_role():
+    bearer = bearer_credential()
+    role = password_role(bearer or request.args.get("password", ""))
+    if role or not bearer:
+        return role
+    try:
+        return tree_sessions.read(SESSION_KEY_FILE, bearer, PASSWORDS)
+    except (OSError, ValueError):
+        app.logger.exception("Could not verify the remembered tree sign-in")
 
 
 def require_auth():
@@ -212,6 +228,11 @@ def verify_script():
     role = require_auth()
     if request.args.get("format") == "json":
         info = dict(role=role, **tree_info())
+        if request.args.get("remember") == "1" and password_role(bearer_credential()) == role:
+            try:
+                info["session"] = tree_sessions.issue(SESSION_KEY_FILE, role, PASSWORDS[role])
+            except (OSError, ValueError):
+                app.logger.exception("Could not save the remembered tree sign-in")
         if request.args.get("connect") == "1":
             with lock:
                 info.update(playback=playback_state(), liveFrames=True)

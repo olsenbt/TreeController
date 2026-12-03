@@ -1,7 +1,7 @@
-const CACHE = 'tree-controller-v11';
+const CACHE = 'tree-controller-v12';
 const APP_SHELL = [
   './', './index.html', './manifest.json', './css/styles.css', './js/index.js',
-  './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js',
+  './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js', './js/storage.js',
   './js/advent.js', './js/spatial-previews.js', './js/pokemon-draw.js', './js/pokemon-cry.js', './adventContents.json',
   './pokemonColors.json', './assets/icon.png', './assets/icon-512.png', './assets/led-preview.json',
   './assets/lilita-one.ttf', './assets/silkscreen.ttf'

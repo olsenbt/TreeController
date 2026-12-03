@@ -1,3 +1,5 @@
+import { getStored, setStored } from './storage.js';
+
 const cries = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/';
 const showdownCries = 'https://play.pokemonshowdown.com/audio/cries/';
 const lastBlackWhitePokemon = 649;
@@ -5,7 +7,7 @@ const lastBlackWhitePokemon = 649;
 export function makeCryPlayer(toggle) {
   const storageKey = 'tree_pokemon_audio';
   const prepared = new Map();
-  let enabled = localStorage.getItem(storageKey) !== 'muted';
+  let enabled = getStored(storageKey) !== 'muted';
   let active;
 
   function prepare(entry, species = entry.slug) {
@@ -67,7 +69,7 @@ export function makeCryPlayer(toggle) {
   updateToggle();
   toggle.addEventListener('click', () => {
     enabled = !enabled;
-    localStorage.setItem(storageKey, enabled ? 'on' : 'muted');
+    setStored(storageKey, enabled ? 'on' : 'muted');
     if (!enabled) reset();
     updateToggle();
   });

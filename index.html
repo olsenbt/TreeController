@@ -165,9 +165,10 @@
 
   <dialog id="connect-dialog" aria-labelledby="connect-heading">
     <div class="dialog-heading"><h2 id="connect-heading">Connect to your tree</h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-    <form id="connect-form">
+    <form id="connect-form" method="post">
       <label class="field-label" for="password">Tree password</label>
-      <input type="password" id="password" autocomplete="current-password" required>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <label class="remember-sign-in"><input id="remember-sign-in" type="checkbox" checked> Keep me signed in on this browser</label>
       <p class="field-error" id="connect-status" role="status"></p>
       <button class="primary-button" type="submit">Connect tree</button>
     </form>
@@ -175,10 +176,12 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-heading">
     <div class="dialog-heading"><h2 id="settings-heading">Settings</h2><button class="icon-button close-dialog" type="button" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-    <div id="admin-settings" hidden>
+    <div id="tree-settings" hidden>
       <label class="field-label" for="tree-select">Tree</label>
-      <select id="tree-select"><option value="olympia">Olympia · 1,000 LEDs</option><option value="local">Local tree · 100 LEDs</option></select>
-      <p class="field-label" id="local-tree-note" hidden>The local tree requires your home Wi-Fi.</p>
+      <select id="tree-select"><option value="olympia">Olympia · 1,000 LEDs</option><option value="local">Seattle · 100 LEDs</option></select>
+      <p class="field-label" id="local-tree-note" hidden>Seattle requires your home Wi-Fi.</p>
+    </div>
+    <div id="admin-settings" hidden>
       <label class="setting-row"><span><strong>Developer mode</strong><small>Experimental effects and calendar controls</small></span><input id="dev-mode" type="checkbox" role="switch"></label>
     </div>
     <button class="secondary-button sign-out" id="developer-login" type="button">Developer sign-in</button>
@@ -192,7 +195,7 @@
       </div>
       <button class="secondary-button reset-button" id="reset-advent" type="button">Reset calendar progress</button>
     </section>
-    <button class="secondary-button sign-out" id="sign-out" type="button" hidden>Disconnect tree</button>
+    <button class="secondary-button sign-out" id="sign-out" type="button" hidden>Sign out of this tree</button>
   </dialog>
 
   <dialog id="action-dialog" aria-labelledby="action-title">
