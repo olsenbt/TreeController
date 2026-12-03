@@ -1,7 +1,6 @@
 """Run one effect at a time on the tree's Raspberry Pi."""
 
 from hmac import compare_digest
-import json
 import os
 from pathlib import Path
 import re
@@ -12,8 +11,9 @@ from threading import RLock
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
-from led_map import PIXEL_COUNT, positions_path, read_positions
+from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
+from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from spatial_effects import EFFECTS
 
 app = Flask(__name__)
@@ -40,15 +40,6 @@ def load_password(variable="TREE_PASSWORD", path=PASSWORD_FILE):
 
 PASSWORD = load_password()
 ADMIN_PASSWORD = load_password("TREE_ADMIN_PASSWORD", ADMIN_PASSWORD_FILE)
-ARCHIVE_EFFECTS = {
-    "stripes", "lavalamp", "sparkle", "rain", "spin", "rainbowSpiral",
-    "galaxy", "spotlight", "xmasflip", "rainbowflip", "rainbowwheel",
-    "rainbowSpin", "fire", "twinkle", "waterfall",
-}
-LEGACY_EFFECTS = {
-    "fairy", "shimmer", "rainbowLine", "sparkleWaves", "strobe", "line", "rainbow_ring",
-    "rainbow", "rainbowMove", "vertical", "verticalRainbow", "snow", "valentine", "candycane",
-}
 SPATIAL_EFFECTS = EFFECTS.keys() - {"rainbow"}
 ADMIN_EFFECTS = {"map_sweep"}
 PALETTES = {
@@ -75,13 +66,6 @@ positions = None
 controller = Path(os.environ.get("TREE_PYTHON", sys.executable))
 
 
-def archive_dirs():
-    folder = os.environ.get("TREE_2025_DIR")
-    if folder:
-        return [Path(folder).expanduser().resolve()]
-    return [ROOT / "Xmas25", ROOT.parent / "Xmas25", ROOT.parent.parent / "XmasCode25"]
-
-
 def runtime_dir():
     """Make the current map available in the formats used by the archive scripts."""
     global positions
@@ -89,15 +73,7 @@ def runtime_dir():
         return runtime_path
 
     points = read_positions()
-    center_x = sum(x for x, _, _ in points) / PIXEL_COUNT
-    center_z = sum(z for _, _, z in points) / PIXEL_COUNT
-
-    def indexed(coords):
-        return {index: {"x": x, "y": y, "z": z} for index, (x, y, z) in enumerate(coords)}
-
-    (runtime_path / "led_positions.json").write_text(json.dumps(indexed(points)), encoding="utf-8")
-    centered = ((x - center_x, y, z - center_z) for x, y, z in points)
-    (runtime_path / "led_positions_centered.json").write_text(json.dumps(indexed(centered)), encoding="utf-8")
+    write_legacy_maps(points, runtime_path)
     positions = points
     return runtime_path
 
@@ -148,7 +124,7 @@ def stop_process():
     process = None
 
 
-def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None):
+def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None, legacy=False):
     global process, playback
     if not path.is_file():
         abort(404, "Effect file is missing on the Pi.")
@@ -173,6 +149,10 @@ def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=Tru
             return "LED map unavailable", 503
 
         try:
+            if legacy and PIXEL_COUNT >= 750:
+                clip = cached_loop(script, ROOT, path, positions)
+                if clip:
+                    path, args = ROOT / "frame_clips.py", clip
             stop_process()
             process = subprocess.Popen(
                 [str(controller), str(ROOT / "effect_runner.py"), str(frame_path), str(path), *args],
@@ -382,25 +362,14 @@ def run_script():
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 
-    archive = archive_dirs()
-    if script in ARCHIVE_EFFECTS:
-        directories = [*archive, ROOT]
-    elif script in LEGACY_EFFECTS:
-        directories = [ROOT, *archive]
-    else:
+    if script not in LEGACY_SCRIPTS:
         abort(404, "Unknown effect.")
 
-    for directory in directories:
-        candidate = directory / (script + ".py")
-        if candidate.is_file():
-            return start_effect(script, candidate)
-
+    program = find_program(script, ROOT)
+    if program:
+        return start_effect(script, program, legacy=True)
     if script == "rainbow":
         return start_effect(script, ROOT / "spatial_effects.py", ("rainbow",), mapped=False)
-    if script in {"rainbowMove", "verticalRainbow"}:
-        return start_effect(script, ROOT / "rainbow_stripes.py")
-    if script == "vertical":
-        return start_effect(script, ROOT / "line.py")
     abort(404, "Effect file is missing on the Pi.")
 
 

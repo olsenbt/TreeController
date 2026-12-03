@@ -1,5 +1,6 @@
 import { swatches } from './effects.js';
 import { adventPreviews } from './advent.js';
+import { spatialPreviews } from './spatial-previews.js';
 
 const TAU = Math.PI * 2;
 const mapRequest = fetch('./assets/led-preview.json').then(response => {
@@ -16,7 +17,7 @@ export function initTreePreview(canvas, callbacks = {}) {
   const ctx = canvas.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let w = 0, h = 0;
-  let model, projected = [], effect, colors = [], actual, adventPreview;
+  let model, projected = [], effect, colors = [], actual, customPreview;
   let yaw = -.24, pitch = .07, zoom = 1;
   let tool = 'rotate';
   let task = 0, lastDraw = 0;
@@ -83,7 +84,7 @@ export function initTreePreview(canvas, callbacks = {}) {
 
   function simulate(point, t) {
     if (!colors.length || !effect || effect.script === 'stop' || effect.script === 'paint') return [0, 0, 0];
-    if (adventPreview) return adventPreview(point, t, colors);
+    if (customPreview) return customPreview(point, t, colors);
     const { id, phase, height } = point;
     let color = id % colors.length;
     let level = .39;
@@ -264,7 +265,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     setEffect(next) {
       if (effect === next) return;
       effect = next;
-      adventPreview = adventPreviews.get(next.script);
+      customPreview = spatialPreviews.get(next.script) || adventPreviews.get(next.script);
       colors = swatches(next).map(color => parseColor(color));
       refresh();
     },

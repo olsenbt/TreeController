@@ -67,3 +67,15 @@ def read_positions(path=None):
     if max(y for _, y, _ in points) == base:
         raise ValueError("The LED map must have a nonzero height.")
     return [(x, y - base, z) for x, y, z in points]
+
+
+def write_legacy_maps(points, destination):
+    center_x = sum(x for x, _, _ in points) / len(points)
+    center_z = sum(z for _, _, z in points) / len(points)
+
+    def save(name, coords):
+        indexed = {index: {"x": x, "y": y, "z": z} for index, (x, y, z) in enumerate(coords)}
+        (destination / name).write_text(json.dumps(indexed), encoding="utf-8")
+
+    save("led_positions.json", points)
+    save("led_positions_centered.json", ((x - center_x, y, z - center_z) for x, y, z in points))

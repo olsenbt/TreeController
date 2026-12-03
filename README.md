@@ -23,10 +23,11 @@ The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. 
 
 The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
 
-Olympia plays pre-rendered spatial loops to stay within the Pi Zero's frame budget. Generate the loops on a computer using Olympia's current scan, then copy the resulting `spatial_frames/` directory next to `spatial_effects.py` on the Pi. Repeat after changing the scan or the renderer. The renderer can also generate frames live for newly scanned trees.
+Olympia plays pre-rendered spatial and legacy loops to stay within the Pi Zero's frame budget. Generate spatial loops on a computer using the installation's scan and `TREE_PIXEL_COUNT`, then copy `spatial_frames/` next to `spatial_effects.py`. For legacy loops, use the original controller and archive scripts from the Pi and copy the resulting `legacy_frames/` directory to the controller. The recorder preserves the original palettes, interpolates between frames, and fades across each loop's seam. Repeat after changing the scan, effect source, or renderer. The controller can play the original effect when its loop is unavailable or out of date.
 
 ```sh
 python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir spatial_frames
+python3 bake_legacy.py --controller-dir /path/to/controller --positions /path/to/led_positions.json --bake-dir legacy_frames
 ```
 
 To inspect a generated RGB frame without GPIO, run this from the Pi code directory.

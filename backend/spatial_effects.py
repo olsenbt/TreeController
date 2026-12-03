@@ -5,18 +5,13 @@ import colorsys
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile
-import time
 
+from frame_clips import FRAME_TIME, open_clip, play, write_clip
 from led_map import PIXEL_COUNT, read_positions
 
-FRAME_TIME = 1 / (22 if PIXEL_COUNT >= 750 else 30)
 BRIGHTNESS = bytes(int(channel * .28) for channel in range(256))
-FRAME_BYTES = PIXEL_COUNT * 3
 CLIP_DIR = Path(__file__).resolve().parent / "spatial_frames"
-CLIP_HEADER_BYTES = hashlib.sha256().digest_size
 AURORA_PERIOD = 20
 COMET_PERIOD = 4 / .19
 PRISM_PERIOD = 48
@@ -328,6 +323,179 @@ def starburst(points):
     return frame
 
 
+def koi_pond(points):
+    """Two koi circle the branches above turquoise ripples."""
+    bulbs = height_angles(points)
+    pond = ramp((3, 14, 23), (19, 111, 123))
+    koi = (ramp((69, 24, 4), (255, 173, 81)), ramp((170, 52, 21), (255, 247, 211)))
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 12
+        fish = [(turn, .53 + .24 * math.sin(turn), koi[0]),
+                (math.pi - turn, .51 + .25 * math.cos(turn), koi[1])]
+        for height, angle in bulbs:
+            water = (.5 + .5 * math.cos(height * 20 + 3 * angle - 3 * turn)) ** 3
+            light = pond[int(63 * water)]
+            for heading, depth, colors in fish:
+                tail = (angle - heading + math.pi) % math.tau - math.pi
+                bend = height - depth - .10 * math.sin(tail * 3 + turn)
+                body = 1 - (tail / .67) ** 2 - (bend / .18) ** 2
+                if body > 0:
+                    light = colors[int(63 * body)]
+            yield light
+
+    return frame
+
+
+def jellyfish(points):
+    """Translucent bells rise while separate tentacles trail below."""
+    bulbs = height_angles(points)
+    bell_colors = ramp((11, 60, 103), (177, 255, 252))
+    tentacle_colors = ramp((18, 9, 56), (180, 84, 255))
+
+    def frame(elapsed):
+        cycle = elapsed / 10
+        jelly = []
+        for offset in (0, .5):
+            age = (cycle + offset) % 1
+            height = .22 + age * .81
+            heading = math.tau * (offset + .14 * math.sin(math.tau * (age + offset)))
+            jelly.append((height, heading, min(1, age * 7, (1 - age) * 6)))
+        for height, angle in bulbs:
+            bell = tentacle = 0
+            for head, heading, fade in jelly:
+                across = (angle - heading + math.pi) % math.tau - math.pi
+                below = head - height
+                dome = abs(below - .20 * (across / .82) ** 2)
+                bell = max(bell, fade * max(0, 1 - dome * 8) * max(0, 1 - abs(across) / .82))
+                if .06 < below < .53:
+                    wave = across + .19 * math.sin(below * 15 + cycle * math.tau * 3)
+                    if abs(wave) < .66:
+                        strand = max(0, 1 - abs((wave + .20) % .40 - .20) * 6)
+                        tentacle = max(tentacle, fade * strand * (1 - below / .55))
+            if bell > .04:
+                yield bell_colors[int(63 * bell)]
+            elif tentacle > .04:
+                yield tentacle_colors[int(63 * tentacle)]
+            else:
+                yield (3, 5, 22)
+
+    return frame
+
+
+def solar_eclipse(points):
+    """An amber corona follows a dark disc crossing a field of blue."""
+    volume = centered_volume(points)
+    corona = ramp((15, 17, 45), (255, 190, 61))
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 14
+        sine, cosine = math.sin(turn), math.cos(turn)
+        center = .66 * cosine
+        for x, y, z in volume:
+            across = x * cosine + z * sine - center
+            vertical = y - .15 - .11 * sine
+            radius = math.hypot(across, vertical)
+            edge = .21 + .024 * math.cos(5 * math.atan2(vertical, across) + turn * 2)
+            if radius < edge - .04:
+                yield (1, 2, 10)
+            else:
+                rim = max(0, 1 - abs(radius - edge) / .125) ** 2
+                yield corona[int(63 * rim)]
+
+    return frame
+
+
+def pinball(points):
+    """Candy-colored lights bounce from branch to branch with short trails."""
+    volume = centered_volume(points)
+    balls = (ramp((10, 3, 19), (255, 65, 144)), ramp((3, 8, 25), (44, 225, 255)))
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 8
+        locations = []
+        for offset, colors in zip((0, math.pi), balls):
+            for delay, strength in ((0, 1), (.28, .57), (.57, .28)):
+                phase = turn + offset - delay
+                locations.append((.32 * math.cos(phase * 2), -.39 + .78 * abs(math.cos(phase * 1.5)),
+                                  .31 * math.sin(phase * 2), strength, colors))
+        for x, y, z in volume:
+            strongest, light = 0, (5, 3, 14)
+            for px, py, pz, strength, colors in locations:
+                reach = max(0, 1 - ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) / .073)
+                strength *= reach * reach
+                if strength > strongest:
+                    strongest, light = strength, colors[int(63 * strength)]
+            yield light
+
+    return frame
+
+
+def gingerbread_village(points):
+    """Warm windows flicker under snowy rooflines around the tree."""
+    windows = ramp((54, 14, 8), (255, 193, 72))
+    villages = []
+    for height, angle in height_angles(points):
+        row = min(2, int(height * 3))
+        sector = (angle / math.tau * 6 + .5 * row) % 6
+        x, y = (sector % 1 - .5) * 2, height * 3 - row
+        roof = abs(y - (.84 - .28 * abs(x))) < .105
+        window = .17 < abs(x) < .76 and .20 < y < .59
+        villages.append((roof, window, int(sector) + row * 6, y))
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 9
+        for roof, window, house, height in villages:
+            if roof:
+                yield (159, 179, 210)
+            elif window:
+                flicker = .68 + .24 * math.sin(turn * (3 + house % 3) + house * 1.74)
+                yield windows[int(63 * flicker)]
+            else:
+                yield (int(38 + height * 22), 9, 5)
+
+    return frame
+
+
+def lighthouse(points):
+    """A warm searchlight sweeps through blue fog and catches the treetop."""
+    bulbs = height_angles(points)
+    fog = ramp((3, 12, 37), (34, 104, 155))
+    beam = ramp((50, 59, 93), (255, 234, 126))
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 8
+        for height, angle in bulbs:
+            mist = .5 + .5 * math.sin(3 * angle + height * 18 + turn * 2)
+            beam_direction = angle - turn + .37 * (height - .5)
+            focus = max(0, (math.cos(beam_direction) - .75) * 4) ** 2
+            strength = max(focus, max(0, (height - .83) / .17) * (.5 + .5 * mist))
+            yield beam[min(63, int(63 * strength))] if strength > .09 else fog[int(63 * mist)]
+
+    return frame
+
+
+def neon_equalizer(points):
+    """Eight meter bars dance to a repeating rhythm around the tree."""
+    palette = ((38, 220, 255), (53, 246, 114), (124, 82, 255), (255, 70, 169))
+    meters = [(height, int((angle / math.tau * 8) % 8)) for height, angle in height_angles(points)]
+
+    def frame(elapsed):
+        turn = math.tau * elapsed / 8
+        levels = [.14 + .76 * (.5 + .5 * math.sin(turn * 4 + bar * 1.3)) ** 2
+                  * (.60 + .40 * math.cos(turn + bar * .66) ** 2) for bar in range(8)]
+        for height, bar in meters:
+            gap = levels[bar] - height
+            if -.045 < gap < .065:
+                yield (236, 250, 255)
+            elif gap >= .065:
+                yield scale(palette[bar % 4], .83 if height % .16 < .125 else .21)
+            else:
+                yield (6, 4, 24)
+
+    return frame
+
+
 def rainbow(_points):
     wheel = [tuple(int(channel * 255) for channel in colorsys.hsv_to_rgb(hue / 256, .94, .7)) for hue in range(256)]
 
@@ -351,6 +519,13 @@ EFFECTS = {
     "snow_globe": snow_globe,
     "gilded_ribbons": gilded_ribbons,
     "starburst": starburst,
+    "koi_pond": koi_pond,
+    "jellyfish": jellyfish,
+    "solar_eclipse": solar_eclipse,
+    "pinball": pinball,
+    "gingerbread_village": gingerbread_village,
+    "lighthouse": lighthouse,
+    "neon_equalizer": neon_equalizer,
     "rainbow": rainbow,
 }
 
@@ -365,6 +540,13 @@ PERIODS = {
     "snow_globe": SNOW_PERIOD,
     "gilded_ribbons": math.tau / .95,
     "starburst": 3 * 1.85,
+    "koi_pond": 12,
+    "jellyfish": 10,
+    "solar_eclipse": 14,
+    "pinball": 8,
+    "gingerbread_village": 9,
+    "lighthouse": 8,
+    "neon_equalizer": 8,
     "rainbow": 256 / 41,
 }
 
@@ -381,34 +563,11 @@ def clip_key(effect, points):
 
 
 def bake_clip(effect, points, folder):
-    folder.mkdir(parents=True, exist_ok=True)
     frame = EFFECTS[effect](points)
     period = PERIODS[effect]
     count = round(period / FRAME_TIME)
-    output = NamedTemporaryFile(dir=folder, delete=False)
-    temporary = Path(output.name)
-    try:
-        with output:
-            output.write(clip_key(effect, points))
-            for index in range(count):
-                output.write(pack_frame(frame(index * period / count)))
-        temporary.replace(folder / (effect + ".rgb"))
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-def open_clip(effect, points):
-    path = CLIP_DIR / (effect + ".rgb")
-    try:
-        clip = path.open("rb")
-    except FileNotFoundError:
-        return None
-    count = round(PERIODS[effect] / FRAME_TIME)
-    if (os.fstat(clip.fileno()).st_size == CLIP_HEADER_BYTES + count * FRAME_BYTES
-            and clip.read(CLIP_HEADER_BYTES) == clip_key(effect, points)):
-        return clip
-    clip.close()
-    return None
+    frames = (pack_frame(frame(index * period / count)) for index in range(count))
+    write_clip(folder / (effect + ".rgb"), clip_key(effect, points), frames)
 
 
 def main():
@@ -431,36 +590,13 @@ def main():
         print(json.dumps(list(frame(args.preview_frame))))
         return
 
-    import board
-    import neopixel
-
-    # The GPIO strand and Teensy frame receiver both accept the same packed RGB format.
-    pixels = neopixel.NeoPixel(
-        board.D18, PIXEL_COUNT, auto_write=False, pixel_order=neopixel.RGB,
-    )
-    clip = open_clip(args.effect, points)
-    frame = None if clip else EFFECTS[args.effect](points)
-    clip_count = round(PERIODS[args.effect] / FRAME_TIME)
-    start = time.monotonic()
-    try:
-        while True:
-            now = time.monotonic()
-            # Both drivers accept packed wire-order RGB here. The runner still samples
-            # these transmissions for the browser, and the strand brightness stays at 28%.
-            elapsed = now - start
-            if clip:
-                index = int(elapsed / FRAME_TIME) % clip_count
-                clip.seek(CLIP_HEADER_BYTES + index * FRAME_BYTES)
-                packed = bytearray(clip.read(FRAME_BYTES))
-            else:
-                packed = bytearray(pack_frame(frame(elapsed)))
-            pixels._transmit(packed)
-            time.sleep(max(0, FRAME_TIME - (time.monotonic() - now)))
-    except KeyboardInterrupt:
-        pixels._transmit(bytearray(FRAME_BYTES))
-    finally:
-        if clip:
-            clip.close()
+    clip = open_clip(CLIP_DIR / (args.effect + ".rgb"), clip_key(args.effect, points))
+    if clip:
+        with clip[0]:
+            play(clip=clip)
+    else:
+        frame = EFFECTS[args.effect](points)
+        play(render=lambda elapsed: pack_frame(frame(elapsed)))
 
 
 if __name__ == "__main__":
