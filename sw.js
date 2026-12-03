@@ -1,8 +1,8 @@
-const CACHE = 'tree-controller-v14';
+const CACHE = 'tree-controller-v15';
 const OMNITRIX_MEDIA = [
   'heatblast', 'wildmutt', 'diamondhead', 'xlr8', 'grey_matter',
   'four_arms', 'stinkfly', 'ripjaws', 'upgrade', 'ghostfreak',
-].flatMap(alien => ['-silhouette.webp', '.webp', '.mp3'].map(suffix => './assets/omnitrix/' + alien + suffix));
+].flatMap(alien => ['-silhouette.webp', '.webp', '-show.mp3'].map(suffix => './assets/omnitrix/' + alien + suffix));
 const APP_SHELL = [
   './', './index.html', './manifest.json', './css/styles.css', './css/omnitrix.css', './js/index.js',
   './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js', './js/storage.js',

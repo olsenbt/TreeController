@@ -97,7 +97,7 @@ export function makeOmnitrix(dialog, play) {
     byId('omni-effect').textContent = alien.detail;
     if (!muted) {
       stopAudio();
-      audio = new Audio(media(alien, '.mp3'));
+      audio = new Audio(media(alien, '-show.mp3'));
       audio.volume = .72;
       audio.play().catch(() => {});
     }

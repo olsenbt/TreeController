@@ -12,7 +12,7 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. In 2026, December 3 opens the Omnitrix. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
-The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and a [classic Omnitrix watch cue](https://www.myinstants.com/en/instant/omnitrix-transform-69060/) mixed with custom alien name callouts and effects.
+The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and short excerpts from the original TV transformations. [Transformation audio sources](https://www.dailymotion.com/user/ben10club)
 
 ### Raspberry Pi update
 
