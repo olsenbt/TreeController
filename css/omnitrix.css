@@ -1,3 +1,13 @@
+.omnitrix-card { color: #eaffcd; background: #202d1f; border-color: #536b44; }
+.omnitrix-card-dial {
+  display: grid; place-items: center; width: 24px; aspect-ratio: 1; flex: 0 0 auto;
+  border: 2px solid #849184; border-radius: 50%; background: #111811;
+}
+.omnitrix-card-dial::before {
+  content: ""; width: 11px; height: 13px; background: #a5f232;
+  clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%, 38% 50%);
+}
+
 #omnitrix {
   --omni-green: #a5f232;
   --alien-accent: #ff670a;

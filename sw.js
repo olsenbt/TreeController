@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v15';
+const CACHE = 'tree-controller-v16';
 const OMNITRIX_MEDIA = [
   'heatblast', 'wildmutt', 'diamondhead', 'xlr8', 'grey_matter',
   'four_arms', 'stinkfly', 'ripjaws', 'upgrade', 'ghostfreak',

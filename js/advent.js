@@ -52,7 +52,7 @@ export const adventEffects = [
     detail: 'Gold and copper ribbons wind up an evergreen tree.' },
   { script: 'starburst', name: 'Starburst', colors: ['a64dff', '30daff', 'ff4591', 'fff5d8'],
     detail: 'Jewel-colored bursts expand from different heights and leave glowing rings.' },
-].map((effect, index) => ({ ...effect, day: index + 1, key: 'calendar-' + (index + 1), requiresUpdatedPi: true }));
+].map((effect, index) => ({ ...effect, day: index + 1, key: 'calendar-' + (index + 1), kind: 'spatial', requiresUpdatedPi: true }));
 
 const order = [
   'rainbowMove',

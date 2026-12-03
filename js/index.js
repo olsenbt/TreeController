@@ -201,8 +201,10 @@ function syncPlayback() {
 }
 
 function syncSelection() {
+  const currentKey = current.key || current.script;
   for (const card of document.querySelectorAll('[data-effect-key]')) {
-    const selected = card.dataset.effectKey === (current.key || current.script);
+    const key = card.dataset.effectKey;
+    const selected = key === currentKey || (!current.key && key.startsWith('calendar-') && card.dataset.effect === current.script);
     card.setAttribute('aria-pressed', String(selected));
     card.disabled = busy || checking;
     const indicator = card.querySelector('.effect-indicator');
@@ -229,10 +231,27 @@ function makeCard(effect) {
   return control;
 }
 
+function makeOmnitrixCard(effect) {
+  const control = button('effect-card omnitrix-card');
+  const dial = node('span', 'omnitrix-card-dial');
+  dial.setAttribute('aria-hidden', 'true');
+  control.append(dial, node('span', 'effect-name', effect.name));
+  control.setAttribute('aria-haspopup', 'dialog');
+  control.setAttribute('aria-controls', 'omnitrix');
+  control.addEventListener('click', openOmnitrix);
+  return control;
+}
+
 function renderEffects() {
   const archive = effectFilter === 'archive';
-  const list = archive ? advent : effects.filter(effect => effectFilter === 'all' || effect.kind === effectFilter);
-  $('effect-list').replaceChildren(...list.map(makeCard));
+  const unlocked = calendar.filter(effect => dayState(effect.day) === 'opened');
+  const unlockedScripts = new Set(unlocked.map(effect => effect.script));
+  const list = archive ? advent : [
+    ...unlocked,
+    ...effects.filter(effect => !unlockedScripts.has(effect.script)),
+  ].filter(effect => effectFilter === 'all' || (effect.kind || (effect.palette && 'palette')) === effectFilter);
+  $('effect-list').replaceChildren(...list.map(effect =>
+    effect.activity === 'omnitrix' ? makeOmnitrixCard(effect) : makeCard(effect)));
   $('advent-error').hidden = !archive;
   $('experiments').hidden = !devMode || archive;
   $('experiment-list').replaceChildren(...(devMode ? experiments.map(makeCard) : []));
@@ -684,6 +703,7 @@ function markDayOpened(day) {
   opened.add(day);
   setStored(openedKey, JSON.stringify([...opened]));
   renderAdvent();
+  renderEffects();
   $('calendar').querySelector('[data-day="' + day + '"]')?.focus();
 }
 
