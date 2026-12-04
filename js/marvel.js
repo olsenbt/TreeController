@@ -4,6 +4,8 @@ import { createMarvelAudio } from './marvel-audio.js';
 
 import { advanceRecovery, archive, assembly, control, dossier, element, isRestricted, recovery } from './marvel-views.js';
 
+const discoveryKey = 'marvel_restricted_2026';
+
 function delay(seconds, signal) {
   if (signal.aborted) return Promise.resolve(false);
   return new Promise(resolve => {
@@ -48,6 +50,17 @@ export function makeMarvel(dialog, { play, clear, current }) {
   let muted = getStored('marvel_muted') === 'true';
   let catalog, session, sequence, view, scroll, active, signalMessage;
   let queue = Promise.resolve();
+  let discoveries = new Set();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(discoveryKey));
+    if (Array.isArray(saved)) discoveries = new Set(saved);
+  } catch {}
+
+  function saveDiscoveries() {
+    try {
+      sessionStorage.setItem(discoveryKey, JSON.stringify([...discoveries]));
+    } catch {}
+  }
 
   function updateSound() {
     sound.setAttribute('aria-pressed', String(!muted));
@@ -194,6 +207,7 @@ export function makeMarvel(dialog, { play, clear, current }) {
     session.unlocked.add(id);
     session.folders.add(5);
     if (id === 'hydra') session.unlocked.add('red-skull');
+    saveDiscoveries();
     if (id === 'deadpool') session.warning = 'ADMIN OVERRIDDEN / Wade says hi.';
     changeScreen(id === 'hydra' ? 'red-skull' : id);
   }
@@ -386,6 +400,7 @@ export function makeMarvel(dialog, { play, clear, current }) {
     }
     const signal = begin();
     session.unlocked.add('wolverine');
+    saveDiscoveries();
     const logan = catalog.byId.get('wolverine');
     changeScreen('wolverine');
     dialog.classList.remove('shield-hijacked');
@@ -399,7 +414,8 @@ export function makeMarvel(dialog, { play, clear, current }) {
   function newSession() {
     return {
       scope: Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join(''),
-      missing: new Set(), unlocked: new Set(), folders: new Set(), clearTo: null, stoneCount: 0, warning: '',
+      missing: new Set(), unlocked: discoveries, folders: new Set(), clearTo: null, stoneCount: 0,
+      warning: discoveries.has('deadpool') ? 'ADMIN OVERRIDDEN / Wade says hi.' : '',
     };
   }
 
@@ -420,6 +436,8 @@ export function makeMarvel(dialog, { play, clear, current }) {
   function reset() {
     stopSequence();
     cleanup(session);
+    discoveries.clear();
+    saveDiscoveries();
     session = newSession();
     active = undefined;
     scroll = 0;
