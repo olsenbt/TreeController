@@ -8,9 +8,12 @@
     "Restricted Records"
   ],
   "assembly": ["iron-man", "captain-america", "thor", "hulk", "black-widow", "hawkeye"],
-  "beat": 1.66,
-  "assemblyImpact": 1.68,
-  "assemblyRelease": 2.25,
+  "beat": 3,
+  "assemblyImpact": 4.8,
+  "assemblyRelease": 3.4,
+  "assemblyLoop": 36,
+  "jarvisOpening": 16.3,
+  "jarvisMusicAt": 1.75,
   "stoneBeat": 0.65,
   "stones": [["Space", "438bff"], ["Mind", "ffe169"], ["Reality", "ff4346"], ["Power", "bb67ff"], ["Time", "40ff87"], ["Soul", "ff9d4d"]],
   "subjects": [
@@ -53,6 +56,10 @@
     ["kang", "Kang the Conqueror", "Nathaniel Richards · Identity unconfirmed in this record", 4, "Human variant · Future timeline", "CRITICAL", "An exiled multiversal conqueror used advanced technology to dominate parts of the Quantum Realm. Other variants remain known to exist.", "Closely spaced blue time planes reverse direction in succession, interspersed with displaced violet repetitions.", ["582993", "4686f0", "9cfbff"], "time", "Kang the Conqueror"],
     ["galactus", "Galactus", "Galactus", 4, "Cosmic entity · Earth-828 records", "CRITICAL", "The Devourer of Worlds consumes planetary energy. The Fantastic Four confronted him after the arrival of his herald.", "A broad violet gravitational well draws surrounding matter into two converging ultraviolet horns and a dark central void.", ["344088", "9557ed", "ffb3f4"], "consume", "Galactus"],
     ["deadpool", "Deadpool", "Wade Wilson", 5, "Human, technically · Earth-10005", "Mostly to the user interface", "This record has been edited 47 times by the subject. Regeneration, katanas and a total disregard for database integrity have been independently confirmed.", "Watch the red blade trails collide with my tasteful hot pink reinforcements. Yes, I broke into your Christmas tree.", ["443036", "ef2552", "ff96d8"], "hijack", "Deadpool"],
-    ["wolverine", "Wolverine", "James “Logan” Howlett", 5, "Mutant · Alternate reality, designation unconfirmed", "EXTREME", "The Logan variant brought to Earth-10005 by Wade Wilson exhibits a healing factor and retractable adamantium-coated claws.", "Three parallel silver slashes cut through an amber field. The long trails separate and cool at different rates.", ["215b84", "efb31c", "ecf8ff"], "claws", "Wolverine"]
+    ["wolverine", "Wolverine", "James “Logan” Howlett", 5, "Mutant · Alternate reality, designation unconfirmed", "EXTREME", "The Logan variant brought to Earth-10005 by Wade Wilson exhibits a healing factor and retractable adamantium-coated claws.", "Three parallel silver slashes cut through an amber field. The long trails separate and cool at different rates.", ["215b84", "efb31c", "ecf8ff"], "claws", "Wolverine"],
+    ["jarvis", "J.A.R.V.I.S.", "Just A Rather Very Intelligent System", 5, "Artificial intelligence · Stark Industries", "HIGH", "Recovered from a Stark workshop continuity log. The console retained Stark’s return from the Expo and the optical diagnostics that ran during his exchange with J.A.R.V.I.S.", "Cold-white workshop circuits wake in sequence. Cyan rings and amber pulse fronts follow the recording before the workshop settles into its normal scan.", ["102b5a", "37c4ef", "edfbff"], "jarvis"],
+    ["pegasus", "Project P.E.G.A.S.U.S.", "Light-speed engine test", 5, "Recovered telemetry · NASA / S.H.I.E.L.D.", "HIGH", "The joint project used a Tesseract-derived prototype in an experimental aircraft piloted by Carol Danvers. Tracking continued briefly after impact.", "A concentrated blue-white core climbs in stacked pulses. Gold exhaust breaks into angled fragments as the drive field loses containment.", ["224685", "47c4fa", "fff1a7"], "pegasus"],
+    ["hydra", "HYDRA intercept", "Triskelion relay capture", 5, "Compromised communications · Earth-616", "CRITICAL", "The original HYDRA cipher resurfaced in the Triskelion’s communications network. Rogers’s broadcast and the relay activity were recovered from the same terminal.", "Crimson packets move through six channels. A narrow copper sweep traces each packet as the frequencies converge.", ["370f19", "ef2436", "ffb369"], "hydra"],
+    ["herbie", "H.E.R.B.I.E.", "Baxter Building service unit", 5, "Autonomous assistant · Earth-828", "HIGH", "The Fantastic Four’s service robot logs medical scans, assists with instrumentation and records deep-space transmissions. This file was recovered from its own maintenance queue.", "Pale jade scan bars travel between paired optical points. An amber calibration pulse expands outward once per cycle.", ["25453b", "91e7a6", "ffdc95"], "herbie"]
   ]
 }

@@ -2,7 +2,7 @@ import { getStored, setStored } from './storage.js';
 import { loadMarvel, marvelCommand, media } from './marvel-data.js';
 import { createMarvelAudio } from './marvel-audio.js';
 
-import { archive, assembly, control, dossier, element } from './marvel-views.js';
+import { advanceRecovery, archive, assembly, control, dossier, element, isRestricted, recovery } from './marvel-views.js';
 
 function delay(seconds, signal) {
   if (signal.aborted) return Promise.resolve(false);
@@ -31,6 +31,12 @@ function shuffle(records) {
 export function makeMarvel(dialog, { play, clear, current }) {
   const viewport = dialog.querySelector('#marvel-viewport');
   const sound = dialog.querySelector('#marvel-sound');
+  const brand = dialog.querySelector('.shield-brand img');
+  const brandTitle = dialog.querySelector('#marvel-heading');
+  const brandDivision = dialog.querySelector('.shield-brand p');
+  const brandImage = brand.getAttribute('src');
+  const brandLabel = brandTitle.textContent;
+  const brandSubheading = brandDivision.textContent;
   const audio = createMarvelAudio(id => {
     const recording = viewport.querySelector('.shield-recording-control');
     if (!recording) return;
@@ -69,8 +75,8 @@ export function makeMarvel(dialog, { play, clear, current }) {
     return sequence.signal;
   }
 
-  function cue(id) {
-    if (!muted && (catalog?.recordings[id] || id === 'snap')) audio.cue(id);
+  function cue(id, options) {
+    if (!muted && (catalog?.recordings[id] || id === 'snap')) audio.cue(id, options);
   }
 
   async function replay(subject) {
@@ -117,6 +123,13 @@ export function makeMarvel(dialog, { play, clear, current }) {
     const previous = view;
     if (view === 'roster') scroll = viewport.scrollTop;
     view = next;
+    const operation = next === 'recovery' ? session.recovery.id : next;
+    const hydra = ['hydra', 'red-skull'].includes(operation);
+    dialog.dataset.mantle = hydra ? 'hydra' : operation === 'deadpool' ? 'wade' : '';
+    if (operation !== 'deadpool') dialog.classList.remove('shield-hijacked');
+    brandTitle.textContent = hydra ? 'HYDRA' : operation === 'deadpool' ? 'Wade’s archive' : brandLabel;
+    brandDivision.textContent = hydra ? 'Schmidt intelligence network' : operation === 'deadpool' ? 'Acting administrator' : brandSubheading;
+    brand.setAttribute('src', hydra ? media('hydra') : brandImage);
     render();
     if (!muted && catalog.recordings[next]) audio.preload(next);
     viewport.scrollTop = next === 'roster' ? scroll : 0;
@@ -131,30 +144,73 @@ export function makeMarvel(dialog, { play, clear, current }) {
 
   function available() {
     return catalog.subjects.filter(subject => !session.missing.has(subject.id) &&
-      (subject.group !== 5 || session.unlocked.has(subject.id)));
+      (!isRestricted(subject) || session.unlocked.has(subject.id)));
   }
 
   function render() {
     if (view === 'roster') {
       viewport.replaceChildren(archive(catalog, session, active, {
-        open: changeScreen, random, assemble, restore: () => restore(), recover: unlockDeadpool, reset,
+        open: changeScreen, random, assemble, restore: () => restore(), recover: recoverFile, inspect: inspectCorrupt, reset,
       }));
     } else if (view === 'assembly') {
       viewport.replaceChildren(assembly(catalog, session, signalMessage, { back: exitAssembly }));
+    } else if (view === 'recovery') {
+      const { id, back } = session.recovery;
+      viewport.replaceChildren(recovery(id, 0, () => {
+        stopSequence();
+        changeScreen(back);
+      }));
     } else if (catalog.byId.has(view)) {
       const subject = catalog.byId.get(view);
       viewport.replaceChildren(dossier(subject, catalog, session, active === view, {
-        activate: () => activate(subject), recording: () => replay(subject), back: () => changeScreen('roster'), logan: unlockWolverine,
+        activate: () => activate(subject), recording: () => replay(subject), back: () => changeScreen('roster'),
+        recoverFile, logan: unlockWolverine,
       }));
     }
+  }
+
+  function inspectCorrupt() {
+    session.deadpoolPrompt = true;
+    session.folders.add(5);
+    render();
+    viewport.querySelector('.shield-wade-prompt button').focus();
+  }
+
+  async function recoverFile(id) {
+    if (session.unlocked.has(id)) {
+      changeScreen(id);
+      return;
+    }
+    const signal = begin();
+    session.recovery = { id, back: view };
+    changeScreen('recovery');
+    if (id === 'deadpool' || id === 'hydra') cue(id);
+    const page = viewport.querySelector('.shield-recovery');
+    for (const step of [1, 2]) {
+      if (!await delay(reduceMotion.matches ? .4 : .86, signal)) return;
+      advanceRecovery(page, id, step);
+    }
+    if (!await delay(reduceMotion.matches ? .4 : .86, signal)) return;
+    session.unlocked.add(id);
+    session.folders.add(5);
+    if (id === 'hydra') session.unlocked.add('red-skull');
+    if (id === 'deadpool') session.warning = 'ADMIN OVERRIDDEN / Wade says hi.';
+    changeScreen(id === 'hydra' ? 'red-skull' : id);
   }
 
   async function ordinary(subject, signal) {
     signalMessage = 'AUTHENTICATING SIGNATURE…';
     setControls();
-    cue(subject.id);
+    const synchronized = subject.id === 'jarvis';
+    const starting = performance.now();
+    if (!synchronized) cue(subject.id);
     const masked = session.missing.size > 0;
-    return command(subject, signal, { masked, clean: masked ? subject : null });
+    const result = await command(subject, signal, { masked, clean: masked ? subject : null });
+    if (synchronized && result && !signal.aborted) {
+      const offset = result === 'live' ? Math.min(.35, (performance.now() - starting) / 1000) : 0;
+      cue(subject.id, { offset });
+    }
+    return result;
   }
 
   async function activate(subject, signal = begin()) {
@@ -258,6 +314,7 @@ export function makeMarvel(dialog, { play, clear, current }) {
     if (!muted) {
       audio.preload('assembly');
       audio.preload('assembly-bed');
+      for (const subject of catalog.team) audio.preload(subject.id);
     }
     changeScreen('assembly');
     if (session.missing.size || session.snapPending) {
@@ -276,23 +333,29 @@ export function makeMarvel(dialog, { play, clear, current }) {
     const result = await command(catalog.assembly, signal);
     if (signal.aborted) return;
     if (result) {
-      cue('assembly-bed');
+      const lead = result === 'live' ? .35 : 0;
+      const start = performance.now() - lead * 1000;
+      const at = seconds => delay(Math.max(0, seconds - (performance.now() - start) / 1000), signal);
+      cue('assembly-bed', { channel: 'bed', offset: lead });
       for (const index of catalog.team.keys()) {
-        if (index && !await delay(catalog.beat - (index === 1 && result === 'live' ? .35 : 0), signal)) return;
+        if (index && !await at(catalog.beat * index)) return;
         session.assembled = index + 1;
         signalMessage = '';
+        cue(catalog.team[index].id, { limit: catalog.beat - .18 });
         const item = viewport.querySelectorAll('.shield-assembly-team li')[index];
         item.dataset.linked = 'true';
         item.querySelector('.shield-team-status').textContent = 'Online';
         viewport.querySelector('.shield-link-count').textContent = session.assembled + ' / ' + catalog.team.length + ' signatures linked';
         setControls();
       }
-      if (!await delay(catalog.beat, signal)) return;
-      signalMessage = 'HOLD FOR COMMAND';
+      const linked = catalog.beat * catalog.team.length;
+      if (!await at(linked)) return;
+      signalMessage = 'CONVERGING ON THE ARC REACTOR';
       setControls();
       viewport.querySelector('.shield-assembly').classList.add('shield-converging');
       cue('assembly');
-      if (!await delay(catalog.assemblyImpact, signal)) return;
+      audio.stop('bed', .55);
+      if (!await at(linked + catalog.assemblyImpact)) return;
       signalMessage = 'ALL SYSTEMS SYNCHRONIZED';
     }
     session.assemblyRunning = false;
@@ -316,21 +379,6 @@ export function makeMarvel(dialog, { play, clear, current }) {
     changeScreen('roster');
   }
 
-  async function unlockDeadpool() {
-    if (session.unlocked.has('deadpool')) return;
-    const readout = viewport.querySelector('.shield-scan-readout');
-    session.accessAttempts++;
-    readout.textContent = ['ACCESS DENIED / RECORD INTEGRITY 4%', 'ACCESS DENIED / …WADE WAS HERE', 'UNAUTHORIZED USER DETECTED'][session.accessAttempts - 1] || 'UNAUTHORIZED USER DETECTED';
-    if (session.accessAttempts < 3) return;
-    const signal = begin();
-    dialog.classList.add('shield-hijacked');
-    cue('deadpool');
-    if (!await delay(.54, signal)) return;
-    session.unlocked.add('deadpool');
-    session.warning = 'ADMIN OVERRIDDEN / Wade says hi.';
-    changeScreen('deadpool');
-  }
-
   async function unlockWolverine() {
     if (session.unlocked.has('wolverine')) {
       changeScreen('wolverine');
@@ -351,7 +399,7 @@ export function makeMarvel(dialog, { play, clear, current }) {
   function newSession() {
     return {
       scope: Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join(''),
-      missing: new Set(), unlocked: new Set(), clearTo: null, stoneCount: 0, warning: '', accessAttempts: 0, search: '', collection: -1,
+      missing: new Set(), unlocked: new Set(), folders: new Set(), clearTo: null, stoneCount: 0, warning: '',
     };
   }
 
@@ -383,12 +431,15 @@ export function makeMarvel(dialog, { play, clear, current }) {
   async function boot(signal) {
     const page = element('section', 'shield-boot');
     const frame = element('div', 'shield-boot-frame');
+    const scanner = element('div', 'shield-boot-scanner');
     const emblem = element('img', 'shield-boot-emblem');
     emblem.src = media('shield');
     emblem.alt = '';
+    scanner.setAttribute('aria-hidden', 'true');
+    scanner.append(emblem, element('span', 'shield-boot-sweep'));
     const heading = element('h3', '', 'Secure archive');
     const steps = element('ol', 'shield-boot-steps');
-    const labels = ['Establish command link', 'Verify access key', 'Mount intelligence archive', 'Access granted'];
+    const labels = ['Receive Triskelion broadcast', 'Verify access key', 'Decrypt intelligence archive', 'Access granted'];
     for (const label of labels) {
       const item = element('li', '', label);
       item.append(element('span', 'shield-code', 'Queued'));
@@ -402,7 +453,7 @@ export function makeMarvel(dialog, { play, clear, current }) {
       stopSequence();
       changeScreen('roster');
     });
-    frame.append(emblem, heading, meter, steps, skip);
+    frame.append(scanner, heading, meter, steps, skip);
     page.append(frame);
     viewport.replaceChildren(page);
     skip.focus();
@@ -410,11 +461,12 @@ export function makeMarvel(dialog, { play, clear, current }) {
     for (const item of steps.children) {
       item.dataset.phase = 'working';
       item.lastElementChild.textContent = 'Working';
-      if (!await delay(reduceMotion.matches ? .5 : .77, signal)) return;
+      if (!await delay(reduceMotion.matches ? .56 : .88, signal)) return;
       item.dataset.phase = 'ready';
       item.lastElementChild.textContent = 'Verified';
       meter.value++;
     }
+    scanner.dataset.verified = 'true';
     if (await delay(.45, signal)) changeScreen('roster');
   }
 
@@ -444,6 +496,10 @@ export function makeMarvel(dialog, { play, clear, current }) {
     active = current().id || current().script;
     view = undefined;
     dialog.className = '';
+    dialog.dataset.mantle = '';
+    brandTitle.textContent = brandLabel;
+    brandDivision.textContent = brandSubheading;
+    brand.setAttribute('src', brandImage);
     viewport.replaceChildren(element('p', 'shield-loading', 'Decrypting intelligence records…'));
     dialog.showModal();
     const signal = begin();

@@ -58,7 +58,7 @@ function pill(label, kind) {
 
 const threatTones = { HIGH: 'neutral', EXTREME: 'amber', CRITICAL: 'red' };
 
-function fileRow(subject, lost, active, onOpen) {
+function fileRow(subject, lost, active, onOpen, file = subject.file) {
   const row = lost ? element('div', 'shield-file shield-redacted') : control('', onOpen, 'shield-file');
   if (lost) row.setAttribute('aria-label', subject.name + ', signal lost');
   else row.dataset.subject = subject.id;
@@ -67,112 +67,155 @@ function fileRow(subject, lost, active, onOpen) {
   const info = element('span', 'shield-file-subject');
   info.append(portrait(subject, true), identity);
   const threat = threatTones[subject.threat] ? subject.threat : 'Unrated';
-  row.append(element('span', 'shield-file-id', subject.file), info, element('span', 'shield-file-group', groups[subject.group]),
+  row.append(element('span', 'shield-file-id', file), info, element('span', 'shield-file-group', groups[subject.group]),
     pill(active ? 'Live' : lost ? 'Lost' : threat, active ? 'live' : lost ? 'red' : threatTones[threat]),
     element('span', 'shield-file-arrow', lost ? '—' : '›'));
   return row;
 }
 
-const intercepted = {
-  'hail hydra': {
-    id: 'red-skull', file: 'INT–019', name: 'HYDRA transmission',
-    detail: 'A cipher recorded inside a compromised S.H.I.E.L.D. relay matches Johann Schmidt’s wartime network. The original transmission remains sealed.',
-  },
-  'project pegasus': {
-    id: 'captain-marvel', file: 'ARC–089', name: 'Project P.E.G.A.S.U.S.',
-    detail: 'Recovered flight recorder from Dr. Wendy Lawson’s test aircraft. The energy spike matches the first documented photon event involving Carol Danvers.',
-  },
+const evidence = {
+  'iron-man': ['jarvis', 'Workshop continuity log', 'The workshop console retained an after-hours recording and the corresponding light test.', 'Power up console'],
+  'captain-marvel': ['pegasus', 'Test flight recovery report', 'Dr. Lawson’s flight recorder picked up a second energy signature before the crash.', 'Decode flight recorder'],
+  'captain-america': ['hydra', 'Quarantined Triskelion attachment', 'An unsigned attachment was intercepted on the internal relay during the Triskelion breach.', 'Inspect attachment'],
+  'mister-fantastic': ['herbie', 'Baxter Building maintenance ticket', 'A service unit filed its own diagnostic between deep-space transmissions.', 'Run maintenance check'],
 };
+
+const restricted = [
+  ['deadpool', 'Corrupted record'], ['wolverine', 'Attachment missing'], ['hydra', 'Relay quarantined'],
+  ['red-skull', 'Identity sealed'], ['pegasus', 'Flight data classified'], ['jarvis', 'Console offline'],
+  ['herbie', 'Service report encrypted'],
+];
+
+export function isRestricted(subject) {
+  return restricted.some(([id]) => id === subject.id);
+}
+
+function sealedRecord(id, label, file, actions) {
+  const corrupt = id === 'deadpool';
+  const row = corrupt ? control('', actions.inspect, 'shield-file shield-corrupt') : element('div', 'shield-file shield-sealed');
+  const identity = element('span', 'shield-file-identity');
+  const bar = element('span', 'shield-redaction');
+  bar.setAttribute('aria-hidden', 'true');
+  identity.append(bar, element('small', '', label));
+  row.append(element('span', 'shield-file-id', file), identity,
+    element('span', 'shield-file-group', 'Restricted'), pill(corrupt ? 'Error' : 'Sealed', corrupt ? 'red' : 'neutral'),
+    element('span', 'shield-file-arrow', corrupt ? '›' : '—'));
+  return row;
+}
+
+function fileFolder(name, index, subjects, catalog, session, activeId, actions) {
+  const folder = element('details', 'shield-folder');
+  if (index === 5) folder.classList.add('shield-restricted');
+  folder.dataset.collection = String(index);
+  folder.open = session.folders.has(index);
+  folder.addEventListener('toggle', () => {
+    if (folder.open) session.folders.add(index);
+    else session.folders.delete(index);
+  });
+  const summary = element('summary', 'shield-folder-summary');
+  const count = index === 5 ? restricted.length : subjects.length;
+  summary.append(icon('folder'), element('b', '', name), element('span', 'shield-count', count + (count === 1 ? ' file' : ' files')),
+    element('span', 'shield-folder-chevron', '›'));
+  const rows = element('div', 'shield-folder-files');
+  const columns = element('div', 'shield-file shield-table-heading');
+  for (const label of ['File', 'Subject', 'Classification', 'Threat', '']) columns.append(element('span', '', label));
+  const record = (subject, file) => fileRow(subject, session.missing.has(subject.id), subject.id === activeId, () => actions.open(subject.id), file);
+  rows.append(columns);
+  if (index === 5) {
+    for (const [slot, [id, label]] of restricted.entries()) {
+      const file = 'RES–0' + (slot + 1);
+      rows.append(session.unlocked.has(id) ? record(catalog.byId.get(id), file) : sealedRecord(id, label, file, actions));
+      if (id === 'deadpool' && session.deadpoolPrompt && !session.unlocked.has(id)) {
+        const prompt = element('div', 'shield-wade-prompt');
+        prompt.append(element('p', '', 'They marked me for deletion. You’re going to press it, aren’t you?'),
+          control('Purge corrupted record', () => actions.recover('deadpool'), 'shield-button shield-danger'));
+        rows.append(prompt);
+      }
+    }
+  } else rows.append(...subjects.map(subject => record(subject)));
+  folder.append(summary, rows);
+  return folder;
+}
 
 export function archive(catalog, session, activeId, actions) {
   const page = element('section', 'shield-archive');
-  const rail = element('aside', 'shield-rail');
-  const main = element('div', 'shield-index');
-  const heading = title('h3', 'Intelligence archive');
-  const summary = element('div', 'shield-archive-intro');
+  const header = element('header', 'shield-archive-intro');
+  const identity = element('div');
+  identity.append(title('h3', 'Intelligence archive'), element('p', '', 'Enhanced individuals, affiliations and field recordings.'));
   const active = catalog.byId.get(activeId)?.name || (activeId === catalog.assembly.script ? 'Avengers' : '');
-  summary.append(heading, element('p', '', 'Enhanced individuals, affiliations and field recordings.'));
-  const collection = element('nav', 'shield-collections');
-  collection.setAttribute('aria-label', 'Record collections');
-  const operations = element('div', 'shield-operations');
-  const dispatch = control('Avengers Assemble', actions.assemble, 'shield-button shield-primary');
-  dispatch.prepend(icon('effects'));
-  const random = control('Random dossier', actions.random);
-  random.prepend(icon('shuffle'));
-  operations.append(dispatch, random);
-  if (session.missing.size || session.snapPending) {
-    operations.append(control('Gamma recovery', actions.restore, 'shield-button shield-danger'));
-  }
   const status = element('div', 'shield-archive-status');
   status.append(element('span', 'shield-status-dot'),
     element('span', '', session.missing.size ? session.missing.size + ' records offline' : active ? active + ' active' : 'Archive online'));
   status.dataset.tone = session.missing.size ? 'red' : active ? 'live' : 'neutral';
-  rail.append(element('h4', '', 'Collections'), collection, element('h4', '', 'Operations'), operations, status,
-    control('Reset session', actions.reset, 'shield-button shield-text-button'));
-  const tools = element('div', 'shield-index-tools');
-  const search = element('label', 'shield-search');
-  const input = element('input');
-  input.type = 'search';
-  input.placeholder = 'Search by name, alias or file ID';
-  input.setAttribute('aria-label', 'Search archive');
-  input.value = session.search;
-  search.append(icon('search'), input);
-  const total = element('span', 'shield-count');
-  total.setAttribute('aria-live', 'polite');
-  tools.append(search, total);
+  header.append(identity, status);
+
+  const dispatch = control('', actions.assemble, 'shield-dispatch');
+  const emblem = element('img');
+  emblem.src = media('avengers-emblem', '.svg');
+  emblem.alt = '';
+  const directive = element('span', 'shield-dispatch-copy');
+  directive.append(element('span', 'shield-code', 'Priority one operation'), element('b', '', 'Avengers Assemble'));
+  dispatch.append(emblem, directive, element('span', 'shield-dispatch-run', 'Launch ›'));
+  const tools = element('div', 'shield-archive-tools');
+  const random = control('Random file', actions.random);
+  random.prepend(icon('shuffle'));
+  tools.append(random);
+  if (session.missing.size || session.snapPending) {
+    tools.append(control('Gamma recovery', actions.restore, 'shield-button shield-danger'));
+  }
+  tools.append(control('Reset session', actions.reset, 'shield-button shield-text-button'));
   const readout = element('p', 'shield-scan-readout', session.warning);
   readout.setAttribute('role', 'status');
-  const grid = element('div', 'shield-index-rows');
-  main.append(summary, tools, readout, grid);
-  page.append(rail, main);
-
-  const visible = catalog.subjects.filter(subject => subject.group !== 5 || session.unlocked.has(subject.id));
-  const choices = ['All records', ...groups];
-  const selectors = choices.map((label, index) => {
-    const count = index === 0 ? visible.length : index === 6 && !session.unlocked.has('deadpool')
-      ? 1 : visible.filter(subject => subject.group === index - 1).length;
-    const button = control('', () => {
-      session.collection = index - 1;
-      update();
-    }, 'shield-collection');
-    button.append(element('span', '', label), element('b', '', count));
-    collection.append(button);
-    return button;
-  });
-
-  function update() {
-    const term = session.search.trim().toLowerCase();
-    const evidence = intercepted[term];
-    const rows = visible.filter(subject => (session.collection < 0 || session.collection === subject.group) &&
-      [subject.name, subject.identity, subject.origin, subject.file, groups[subject.group]].some(value => value.toLowerCase().includes(term)));
-    selectors.forEach((button, index) => button.setAttribute('aria-pressed', String(index === session.collection + 1)));
-    const columns = element('div', 'shield-file shield-table-heading');
-    for (const label of ['File', 'Subject', 'Classification', 'Threat', '']) columns.append(element('span', '', label));
-    total.textContent = evidence ? '01 intercept' : String(rows.length).padStart(2, '0') + ' records';
-    if (evidence) {
-      const record = element('article', 'shield-intercept');
-      const button = control('Open linked dossier', () => actions.open(evidence.id));
-      button.disabled = session.missing.has(evidence.id);
-      record.append(element('span', 'shield-code', evidence.file), element('h4', '', evidence.name), element('p', '', evidence.detail), button);
-      grid.replaceChildren(record);
-      return;
-    }
-    const corrupted = session.collection === 5 && !term && !session.unlocked.has('deadpool');
-    grid.replaceChildren(columns, ...rows.map(subject =>
-      fileRow(subject, session.missing.has(subject.id), subject.id === activeId, () => actions.open(subject.id))));
-    if (corrupted) {
-      const record = control('', actions.recover, 'shield-file shield-corrupt');
-      record.append(element('span', 'shield-file-id', 'ERR–███'), element('b', '', 'Corrupted record'), element('span', 'shield-file-group', 'Restricted'),
-        pill('Error', 'red'), element('span', 'shield-file-arrow', '›'));
-      grid.append(record);
-    } else if (!rows.length) grid.append(element('p', 'shield-empty', 'No records match this search.'));
-  }
-  input.addEventListener('input', () => {
-    session.search = input.value;
-    update();
-  });
-  update();
+  const visible = catalog.subjects.filter(subject => !isRestricted(subject));
+  const collections = element('div', 'shield-folder-list');
+  collections.append(...groups.map((name, index) => fileFolder(name, index, visible.filter(subject => subject.group === index), catalog, session, activeId, actions)));
+  page.append(header, dispatch, tools, readout, collections);
   return page;
+}
+
+function relatedEvidence(subject, session, recover) {
+  const entry = evidence[subject.id];
+  if (!entry) return;
+  const [id, label, description, action] = entry;
+  const disclosure = element('details', 'shield-evidence');
+  const summary = element('summary', '', label);
+  summary.prepend(icon('folder'));
+  const body = element('div');
+  const button = control(session.unlocked.has(id) ? 'Open archived file' : action, () => recover(id));
+  body.append(element('p', '', description), button);
+  disclosure.append(summary, body);
+  return disclosure;
+}
+
+const operations = {
+  deadpool: ['Override', 'Hi. This is my app now.', 'You hit purge. Adorable.', 'I changed the admin password.', 'ADMIN OVERRIDDEN / Wade says hi.'],
+  hydra: ['Triskelion relay', 'S.H.I.E.L.D. session intercepted', 'Internal credentials accepted', 'HYDRA protocol active', 'Schmidt dossier decrypted'],
+  pegasus: ['Flight recorder', 'Light-speed test flight', 'Locate Lawson’s recorder', 'Reconstruct the flight path', 'Energy core identified'],
+  jarvis: ['Stark workshop', 'Console coming online', 'Verify Stark credentials', 'Restore the workshop lighting bus', 'Workshop recording available'],
+  herbie: ['Baxter Building', 'Maintenance uplink', 'Connect to service unit', 'Cycle optical and motor diagnostics', 'H.E.R.B.I.E. service log recovered'],
+};
+
+export function recovery(id, step, cancel) {
+  const [label, name, ...steps] = operations[id];
+  const page = element('section', 'shield-recovery');
+  page.dataset.operation = id;
+  page.style.setProperty('--recovery-progress', (step + 1) / steps.length);
+  const graphic = element('div', 'shield-recovery-graphic');
+  graphic.setAttribute('aria-hidden', 'true');
+  graphic.append(element('i'), element('i'), element('i'));
+  const text = element('div', 'shield-recovery-details');
+  const status = element('p', 'shield-signal-status', steps[step]);
+  status.setAttribute('role', 'status');
+  text.append(element('span', 'shield-code', label), title('h3', name), status,
+    control('← Return', cancel, 'shield-button shield-text-button'));
+  page.append(graphic, text);
+  return page;
+}
+
+export function advanceRecovery(page, id, step) {
+  const steps = operations[id].slice(2);
+  page.querySelector('.shield-signal-status').textContent = steps[step];
+  page.style.setProperty('--recovery-progress', (step + 1) / steps.length);
 }
 
 function metadata(subject, group) {
@@ -231,6 +274,8 @@ export function dossier(subject, catalog, session, active, actions) {
   }
   body.append(visual, ledger);
   page.append(toolbar, body, telemetry(subject, subject.signature));
+  const attachment = relatedEvidence(subject, session, actions.recoverFile);
+  if (attachment) page.append(attachment);
 
   if (subject.id === 'thanos') {
     const panel = element('section', 'shield-stone-panel');
@@ -249,7 +294,8 @@ export function dossier(subject, catalog, session, active, actions) {
   }
   if (subject.id === 'deadpool') {
     const note = element('aside', 'shield-field-note');
-    note.append(pill('Annotation rejected', 'red'), element('p', '', 'They left the Canadian out of the archive. I left you a copy.'),
+    note.append(pill('Annotation rejected', 'red'), element('strong', '', 'ADMIN OVERRIDDEN / Wade says hi.'),
+      element('p', '', 'They left the Canadian out of the archive. I left you a copy.'),
       control('Open attached file', actions.logan));
     page.append(note);
   }
@@ -262,6 +308,7 @@ export function assembly(catalog, session, message, actions) {
   toolbar.append(control(session.assemblyRunning ? '← Abort operation' : '← Intelligence archive', actions.back, 'shield-button shield-text-button'),
     element('span', 'shield-code', 'OPERATIONS / AVENGERS INITIATIVE'));
   const banner = element('div', 'shield-assembly-banner');
+  banner.style.setProperty('--assembly-impact', catalog.assemblyImpact + 's');
   const branding = element('div');
   branding.append(pill('Priority one', 'amber'), title('h3', 'Avengers Assemble'),
     element('p', 'shield-link-count', session.assembled + ' / ' + catalog.team.length + ' signatures linked'));

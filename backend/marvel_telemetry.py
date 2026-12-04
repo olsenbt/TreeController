@@ -41,10 +41,10 @@ def main():
     }
     (output / "telemetry-layout.json").write_text(json.dumps(layout, separators=(",", ":")) + "\n", encoding="utf-8")
     for name in sorted(SUBJECTS):
-        render, _, duration = animation(name, samples)
+        render, intro, duration = animation(name, samples)
         with (output / (name + ".telemetry")).open("wb") as file:
             for tick in range(round(duration * frame_rate)):
-                file.write(pack_frame(render(tick / frame_rate)))
+                file.write(pack_frame(render(intro + tick / frame_rate)))
 
 
 if __name__ == "__main__":

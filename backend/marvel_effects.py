@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from math import atan2, cos, floor, hypot, pi, sin, sqrt, tau
 from pathlib import Path
+from random import Random
 
 from frame_clips import FRAME_BYTES, FRAME_TIME, HEADER_BYTES, open_clip, play, write_clip
 from led_map import read_positions
@@ -22,6 +23,9 @@ EFFECTS = SUBJECTS.keys() | SPECIAL if SUBJECTS else set()
 BEAT = REGISTRY.get("beat", 1.45)
 ASSEMBLY_IMPACT = REGISTRY.get("assemblyImpact", 1.68)
 ASSEMBLY_RELEASE = REGISTRY.get("assemblyRelease", 2.25)
+ASSEMBLY_LOOP = REGISTRY.get("assemblyLoop", 36)
+JARVIS_OPENING = REGISTRY.get("jarvisOpening", 17)
+JARVIS_MUSIC_AT = REGISTRY.get("jarvisMusicAt", .6)
 STONE_BEAT = REGISTRY.get("stoneBeat", .65)
 SNAP_AT = STONE_BEAT * 6 + .35
 RESTORE_AT = 1.95
@@ -349,6 +353,35 @@ def claws(p, t):
     return soft(slant, .31, .38) * .55, cuts * soft(p.y, .48 - .25 * cos(t), .50)
 
 
+def jarvis(p, t):
+    orbital = wave(p.angle * 3 - t * 2 + p.y * 7) ** 7
+    ring = soft(p.y, .50 + .30 * sin(t), .104)
+    probe = soft(p.x * cos(t) + p.z * sin(t), 0, .13) * soft(p.y, .66, .34)
+    return max(orbital * .6, ring), max(probe * .68, orbital * ring)
+
+
+def pegasus(p, t):
+    core = soft(p.radius, .14 + .13 * wave(t), .23)
+    pulse = soft(p.y, .15 + .71 * ((t * 2 % tau) / tau), .24)
+    exhaust = wave(p.angle * 5 - p.y * 21 + t * 4) ** 6
+    return max(core * pulse, exhaust * (1 - p.y) * .62), max(core * pulse * .92, exhaust * pulse * .6)
+
+
+def hydra(p, t):
+    direction = wave(p.angle * 6 + p.y * 12 + 1.7 * sin(p.y * 7 - t))
+    relay = soft(p.z * cos(t) - p.x * sin(t), 0, .14)
+    packet = soft(p.y, .50 + .34 * sin(t * 2 + p.angle * 2), .18)
+    return direction ** 6 * (.48 + .52 * wave(t * 2)), relay * packet * wave(t * 3) ** 2
+
+
+def herbie(p, t):
+    turn = (t % tau) / tau
+    sweep = soft(p.y, .14 + .67 * wave(t * 2), .13)
+    eyes = soft(p.y, .56, .16) * max(wave(p.angle * 2 - t) ** 12, wave(p.angle * 2 - t + 1.1) ** 12)
+    ping = soft(p.core, .54 * turn, .17) * (1 - turn)
+    return max(sweep, eyes * .88), max(eyes * (.42 + wave(t * 3) * .5), ping * .56)
+
+
 FIELDS = {
     "reactor": reactor, "shield": shield, "lightning": lightning, "impact": impact, "stealth": stealth,
     "arrows": arrows, "hex": hex_field, "phase": phase, "tracers": tracers, "web": web, "portal": portal, "kinetic": kinetic,
@@ -357,6 +390,7 @@ FIELDS = {
     "elastic": elastic, "cloak": cloak, "flame": flame, "tectonic": tectonic, "stones": stones,
     "network": network, "mirage": mirage, "spires": spires, "vortex": vortex, "illusion": illusion,
     "predator": predator, "drain": drain, "time": time_planes, "consume": consume, "hijack": hijack, "claws": claws,
+    "jarvis": jarvis, "pegasus": pegasus, "hydra": hydra, "herbie": herbie,
 }
 
 
@@ -377,41 +411,114 @@ def frame_source(script, volume):
 
 
 def assemble(volume):
-    team = [frame_source("marvel_" + subject.replace("-", "_"), volume) for subject in REGISTRY["assembly"]]
-    section = BEAT * len(team)
+    team = [SUBJECTS["marvel_" + name.replace("-", "_")] for name in REGISTRY["assembly"]]
+    fields = [FIELDS[row[9]] for row in team]
+    palettes = [tuple(map(rgb, row[8])) for row in team]
+    section = BEAT * len(fields)
     impact = section + ASSEMBLY_IMPACT
     intro = impact + ASSEMBLY_RELEASE
 
-    def recording(index, phase, elapsed):
-        lead = team[index](phase + .33)
-        previous = team[(index - 1) % len(team)](elapsed)
-        flank = team[(index + 2) % len(team)](elapsed + .8)
-        for p, foreground, echo, support in zip(volume, lead, previous, flank):
-            wavefront = soft(p.y, .15 + phase / BEAT, .27)
-            anticipation = .59 + .3 * wavefront
-            yield tuple(min(255, int(a * anticipation + b * (.42 - .25 * wavefront) + c * .13))
-                        for a, b, c in zip(foreground, echo, support))
+    # Staggered, repeatable event schedules are baked into Olympia's loop.
+    random = Random(2019)
+    schedules = []
+    for index, (gap, burst) in enumerate(((4.5, 1.5), (5.4, 2.4), (7.1, 1.2), (6.5, 2.0), (5.9, 1.1), (5.2, 1.7))):
+        cursor = .35 + index * 1.05
+        events = []
+        while cursor < ASSEMBLY_LOOP:
+            events.append((cursor, burst))
+            cursor += gap + random.uniform(-.8, 1.3)
+        schedules.append(events)
+
+    rates = (4, 5, 4, 5, 6, 7)
+    anchors = [(.57 * cos(index * tau / 6), .16 + .14 * index, .57 * sin(index * tau / 6)) for index in range(6)]
+    center = (0, .49, 0)
+
+    def layer_strengths(t, joined):
+        if joined:
+            values = []
+            for index in range(len(fields)):
+                age = t - index * BEAT
+                strength = 0 if age <= 0 else limit(age * 2.6) * (.52 + .48 * band(age, .94, 1.20))
+                values.append((strength, (age + .15) * .86))
+            return values
+        values = []
+        for index, events in enumerate(schedules):
+            hit = max(soft((t - start) % ASSEMBLY_LOOP, span * .40, span * .60) for start, span in events)
+            phase = t * tau * rates[index] / ASSEMBLY_LOOP + index * .91
+            values.append((.42 + .58 * hit, phase))
+        return values
+
+    def combined(layers):
+        for point in volume:
+            red = green = blue = 0
+            max_red = max_green = max_blue = 0
+            for index, (weight, phase) in enumerate(layers):
+                if weight <= 0:
+                    continue
+                glow, highlight = fields[index](point, phase)
+                ambient = .045 + .61 * limit(glow)
+                flare = limit(highlight) * .98
+                shadow, base, peak = palettes[index]
+                # Keep each character's footprint legible where volumes intersect.
+                r = (shadow[0] * .032 + base[0] * ambient * (1 - flare) + peak[0] * flare) * weight
+                g = (shadow[1] * .032 + base[1] * ambient * (1 - flare) + peak[1] * flare) * weight
+                b = (shadow[2] * .032 + base[2] * ambient * (1 - flare) + peak[2] * flare) * weight
+                red, green, blue = red + r, green + g, blue + b
+                max_red, max_green, max_blue = max(max_red, r), max(max_green, g), max(max_blue, b)
+            yield (min(255, int(max_red * .83 + red * .23)),
+                   min(255, int(max_green * .83 + green * .23)),
+                   min(255, int(max_blue * .83 + blue * .23)))
 
     def frame(elapsed):
         if elapsed < section:
-            yield from recording(int(elapsed / BEAT), elapsed % BEAT, elapsed)
+            yield from combined(layer_strengths(elapsed, True))
         elif elapsed < impact:
             progress = (elapsed - section) / ASSEMBLY_IMPACT
-            for point in volume:
-                converge = soft(point.core, .91 * (1 - progress), .21)
-                orbit = wave(point.angle * 6 + point.y * 6 - progress * 6) ** 6
-                yield lerp((8, 17, 42), (255, 203, 103), (converge * (.6 + orbit * .4)))
+            pull = progress * progress * (3 - 2 * progress)
+            positions = [lerp_point(anchor, center, pull) for anchor in anchors]
+            trails = [lerp_point(anchor, center, max(0, pull - .24)) for anchor in anchors]
+            for point, base in zip(volume, combined(layer_strengths(elapsed, True))):
+                color = lerp((3, 7, 18), base, .56 * (1 - pull))
+                for index, node in enumerate(positions):
+                    spark = soft(hypot(point.x-node[0], point.y-node[1], point.z-node[2]), 0, .28)
+                    spark = max(spark, .40 * line(point, trails[index], node, .18))
+                    color = lerp(color, palettes[index][1], spark * (1 - pull * .53))
+                kernel = soft(point.core, 0, .18 + .13 * pull) * pull ** 2
+                yield lerp(color, (211, 246, 255), kernel)
         elif elapsed < intro:
             progress = (elapsed - impact) / ASSEMBLY_RELEASE
-            for point, support in zip(volume, recording(0, .3 + progress, elapsed)):
-                front = soft(point.core, 1.12 * progress, .22) * (1 - .33 * progress)
-                trails = soft(point.base, .82 * progress, .21) * wave(point.angle * 8 - progress * 12) ** 3
-                undertow = lerp(support, (82, 171, 243), trails * .62)
-                yield lerp(undertow, (255, 231, 162), front)
+            for point, battle in zip(volume, combined(layer_strengths(0, False))):
+                front = soft(point.core, 1.12 * progress, .24) * (1 - .28 * progress)
+                afterglow = soft(point.core, max(0, 1.06 * progress - .18), .27) * progress
+                reveal = limit((1.37 * progress - point.core + .16) * 3.5)
+                ground = lerp((3, 8, 19), battle, reveal)
+                wake = lerp(ground, palettes[int((point.angle + pi) * 6 / tau) % 6][1], afterglow * .38)
+                yield lerp(wake, (211, 244, 255), front)
         else:
-            turn = elapsed - intro
-            yield from recording(int(turn / BEAT) % len(team), turn % BEAT, turn)
-    return frame, intro, BEAT * len(team)
+            yield from combined(layer_strengths(elapsed - intro, False))
+    return frame, intro, ASSEMBLY_LOOP
+
+
+def jarvis_frames(volume, normal):
+    def frame(elapsed):
+        if elapsed >= JARVIS_OPENING:
+            yield from normal(elapsed - JARVIS_OPENING)
+            return
+        music = max(0, elapsed - JARVIS_MUSIC_AT)
+        beat = (music / .53) % 1
+        phrase = (music / 2.12) % 1
+        reveal = limit(elapsed / 1.5)
+        handoff = limit((JARVIS_OPENING - elapsed) * 1.3)
+        for point, idle in zip(volume, normal(elapsed - JARVIS_OPENING)):
+            ignition = soft(point.y, min(1, reveal * 1.2), .22) * (1 - reveal)
+            rotation = wave(point.angle * 3 + point.y * 9 - music * 4) ** 6
+            ripple = soft(point.core, phrase * 1.13, .22) * (1 - phrase * .48)
+            drive = (.16 + .8 * (1 - beat) ** 2) * rotation * reveal
+            color = lerp((4, 10, 28), (33, 176, 235), drive)
+            color = lerp(color, (255, 154, 56), .65 * ripple * wave(point.angle + music * 2))
+            color = lerp(color, (212, 246, 255), max(ignition, ripple * .68))
+            yield lerp(idle, color, handoff * limit(elapsed * 3))
+    return frame
 
 
 def snap_frames(volume, normal):
@@ -459,6 +566,8 @@ def animation(script, volume):
         return snap_frames(volume, frame_source("marvel_thanos", volume)), SNAP_AT + 1.4, PERIOD
     if script == "marvel_restore":
         return restore_frames(volume, frame_source("marvel_hulk", volume)), RESTORE_AT + 1.4, PERIOD
+    if script == "marvel_jarvis":
+        return jarvis_frames(volume, frame_source(script, volume)), JARVIS_OPENING, PERIOD
     return frame_source(script, volume), 0, PERIOD
 
 
@@ -476,11 +585,13 @@ def frame_index(elapsed, first, loop):
 
 def clip_lengths(script):
     if script == "marvel_assemble":
-        return BEAT * 6 + ASSEMBLY_IMPACT + ASSEMBLY_RELEASE, BEAT * 6
+        return BEAT * 6 + ASSEMBLY_IMPACT + ASSEMBLY_RELEASE, ASSEMBLY_LOOP
     if script == "marvel_snap":
         return SNAP_AT + 1.4, PERIOD
     if script == "marvel_restore":
         return RESTORE_AT + 1.4, PERIOD
+    if script == "marvel_jarvis":
+        return JARVIS_OPENING, PERIOD
     return 0, PERIOD
 
 

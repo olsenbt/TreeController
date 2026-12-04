@@ -94,49 +94,8 @@
 #marvel .shield-text-button:hover { color: var(--ink); background: transparent; }
 #marvel-viewport { overflow: auto; overscroll-behavior: contain; scrollbar-color: #3a5662 #0d1921; }
 
-.shield-archive {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  min-height: 100%;
-}
-.shield-rail {
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  align-self: start;
-  padding: 27px 16px 20px;
-  gap: 10px;
-  min-width: 0;
-}
-.shield-rail h4 { margin: 0 8px; color: var(--muted); font: .65rem var(--mono); text-transform: uppercase; letter-spacing: .105em; }
-.shield-rail h4:not(:first-child) { margin-top: 20px; }
-.shield-collections { display: grid; gap: 3px; }
-.shield-collection {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 39px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  text-align: left;
-  font: 520 .85rem/1.25 "IBM Plex Sans", sans-serif;
-}
-.shield-collection b { color: var(--muted); font: .68rem var(--mono); }
-#marvel .shield-collection[aria-pressed="true"] { color: var(--signal); border-color: #395966; background: #152c36; }
-.shield-collection:hover { background: var(--panel); }
-.shield-operations { display: grid; gap: 6px; }
-.shield-operations .shield-button { justify-content: flex-start; }
-.shield-archive-status { display: flex; gap: 8px; align-items: center; margin: 11px 8px 0; color: var(--muted); font-size: .77rem; }
-.shield-status-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: #7898a8; }
-.shield-archive-status[data-tone="live"] .shield-status-dot { background: var(--signal); }
-.shield-archive-status[data-tone="red"] .shield-status-dot { background: #f98479; }
-.shield-rail > .shield-text-button { align-self: flex-start; margin-left: 8px; font-size: .77rem; }
-.shield-index { min-width: 0; background: #0d1921; border-left: 1px solid var(--line); padding: 28px 30px 34px; }
-.shield-archive-intro { margin: 0 0 21px; }
+.shield-archive { max-width: 980px; min-height: 100%; margin: 0 auto; padding: 27px 30px 36px; }
+.shield-archive-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 0 0 19px; }
 .shield-archive h3, .shield-dossier h3, .shield-assembly h3, .shield-boot h3 {
   font-size: clamp(1.9rem, 4.5vw, 3rem);
   line-height: 1;
@@ -144,26 +103,43 @@
   letter-spacing: -.045em;
 }
 .shield-archive-intro p, .shield-assembly-banner p { margin-top: 8px; color: var(--muted); font-size: .92rem; }
-.shield-index-tools { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
-.shield-search {
-  display: flex;
-  flex: 1;
-  max-width: 480px;
-  gap: 8px;
-  align-items: center;
-  border: 1px solid #3b5662;
-  border-radius: 4px;
-  background: #0b171e;
-  color: var(--muted);
-  padding-inline: 10px;
+.shield-archive-status { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .77rem; white-space: nowrap; padding: 6px 0; }
+.shield-status-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: #7898a8; }
+.shield-archive-status[data-tone="live"] .shield-status-dot { background: var(--signal); }
+.shield-archive-status[data-tone="red"] .shield-status-dot { background: #f98479; }
+.shield-dispatch {
+  display: grid; grid-template-columns: 49px minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  width: 100%; min-height: 92px; padding: 12px 20px; border: 1px solid #61868b; border-radius: 5px;
+  text-align: left; background: linear-gradient(90deg, #1e4149, #10242de8 64%, #0d1c23b0),
+    url("../assets/marvel/assemble.webp") right 49% / cover;
+  transition: border-color .18s, background-color .18s;
 }
-.shield-search:focus-within { border-color: var(--signal); }
-#marvel .shield-search input { width: 100%; min-height: 39px; padding: 0; border: 0; border-radius: 0; outline: none; background: transparent; color: var(--ink); font-size: .90rem; }
-.shield-search input::placeholder { color: #849aa4; }
-.shield-count { white-space: nowrap; }
+.shield-dispatch:hover { border-color: #c2f5ef; }
+.shield-dispatch img { width: 43px; height: 51px; object-fit: contain; filter: invert(1) drop-shadow(0 0 10px #a9efe799); }
+.shield-dispatch-copy { display: grid; gap: 3px; }
+.shield-dispatch-copy .shield-code { color: #ade0dd; }
+.shield-dispatch-copy b { font-size: clamp(1.28rem, 3vw, 1.88rem); letter-spacing: -.035em; font-weight: 630; line-height: 1.04; }
+.shield-dispatch-run { color: #c6f5f0; font: .71rem var(--mono); text-transform: uppercase; }
+.shield-archive-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.shield-archive-tools > .shield-text-button:last-child { margin-left: auto; }
 .shield-scan-readout, .shield-cosmic-status, .shield-signal-status { color: var(--signal); font: .7rem/1.4 var(--mono); padding: 5px 0; }
 .shield-scan-readout:empty, .shield-cosmic-status:empty, .shield-signal-status:empty { display: none; }
-.shield-index-rows { margin-top: 12px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.shield-folder-list { display: grid; gap: 7px; }
+.shield-folder { border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.shield-folder[open] { border-color: #44636d; }
+.shield-folder-summary {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 14px; align-items: center;
+  gap: 10px; min-height: 49px; padding: 5px 13px; background: #14252e; cursor: pointer; list-style: none; font-size: .94rem;
+}
+.shield-folder-summary::-webkit-details-marker, .shield-evidence summary::-webkit-details-marker { display: none; }
+.shield-folder-summary:hover { background: #1a323d; }
+.shield-folder-summary:focus-visible, .shield-evidence summary:focus-visible { outline: 2px solid var(--signal); outline-offset: -3px; }
+.shield-folder-summary b { font-weight: 580; }
+#marvel .shield-folder-summary .icon { color: #9bd4d8; width: 19px; height: 19px; }
+#marvel .shield-restricted .shield-folder-summary .icon { color: #d7b681; }
+.shield-folder-chevron { color: var(--muted); font-size: 1.2rem; justify-self: center; transition: transform .17s; }
+.shield-folder[open] .shield-folder-chevron { transform: rotate(90deg); }
+.shield-folder-files { border-top: 1px solid #395461; }
 .shield-file {
   display: grid;
   grid-template-columns: 66px minmax(0, 1.7fr) minmax(0, 1fr) 81px 14px;
@@ -212,11 +188,6 @@
 .shield-redacted .shield-file-identity b { color: #c39286; }
 .shield-restored .shield-file:not(.shield-redacted) img { animation: shield-resolve .65s ease-out both; }
 @keyframes shield-resolve { from { opacity: .25; filter: saturate(.15); } }
-.shield-empty, .shield-intercept { padding: 17px; color: var(--muted); font-size: .88rem; }
-.shield-intercept h4 { font-size: 1.35rem; color: var(--ink); margin-top: 4px; }
-.shield-intercept p { margin: 8px 0 13px; max-width: 62ch; line-height: 1.5; }
-.shield-intercept .shield-code { color: var(--signal); }
-
 .shield-dossier, .shield-assembly { padding: 0 30px 32px; max-width: 1040px; margin: 0 auto; }
 .shield-dossier-bar {
   display: flex;
@@ -353,7 +324,7 @@
 }
 .shield-assembly-banner h3 { margin-top: 8px; }
 .shield-assembly-emblem { width: clamp(62px, 14vw, 120px); height: auto; filter: invert(1) drop-shadow(0 0 15px #7bdbec79); opacity: .57; }
-.shield-converging .shield-assembly-emblem { animation: shield-rally 1.68s ease-in both; }
+.shield-converging .shield-assembly-emblem { animation: shield-rally var(--assembly-impact, 4.8s) ease-in both; }
 @keyframes shield-rally {
   from { opacity: .46; transform: scale(.92); }
   83% { opacity: .8; }
@@ -371,8 +342,6 @@
 .shield-assembly .shield-signal-status { min-height: 34px; padding: 10px 0 0; }
 
 @media (max-width: 820px) {
-  .shield-archive { grid-template-columns: 184px minmax(0, 1fr); }
-  .shield-index { padding: 21px 17px 24px; }
   .shield-file { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) 68px 11px; gap: 7px; padding-inline: 6px; }
   .shield-file-id, .shield-table-heading span:first-child { display: none; }
   .shield-assembly-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -384,25 +353,16 @@
   .shield-brand img { width: 33px; height: 33px; }
   .shield-brand p { font-size: .58rem; }
   .shield-controls button { min-height: 36px; min-width: 36px; padding-inline: 7px; font-size: .79rem; }
-  .shield-archive { display: flex; flex-direction: column; }
-  .shield-rail { position: static; align-self: stretch; padding: 11px 12px; gap: 5px; border-bottom: 1px solid var(--line); }
-  .shield-rail h4 { margin: 0; }
-  .shield-rail h4:not(:first-child) { display: none; }
-  .shield-collections {
-    display: flex;
-    gap: 5px;
-    overflow-x: auto;
-    padding: 2px 2px 4px;
-    scrollbar-width: thin;
-  }
-  .shield-collection { gap: 4px; flex: none; min-height: 33px; border-color: var(--line); font-size: .77rem; }
-  .shield-operations { display: flex; flex-wrap: wrap; gap: 5px; }
-  .shield-operations .shield-button { min-height: 33px; font-size: .76rem; padding-inline: 8px; }
-  .shield-archive-status { margin: 3px 0 0; }
-  .shield-rail > .shield-text-button { min-height: 23px; margin: 0; }
-  .shield-index { border-left: 0; padding: 16px 12px 24px; }
-  .shield-archive-intro { margin-bottom: 12px; }
+  .shield-archive { padding: 14px 12px 24px; }
+  .shield-archive-intro { margin-bottom: 13px; }
   .shield-archive-intro p { margin-top: 4px; font-size: .81rem; }
+  .shield-archive-status { font-size: .65rem; white-space: normal; }
+  .shield-dispatch { min-height: 79px; grid-template-columns: 32px minmax(0, 1fr) auto; padding: 9px 11px; gap: 9px; }
+  .shield-dispatch img { width: 29px; height: 37px; }
+  .shield-dispatch-run { font-size: .64rem; }
+  .shield-archive-tools { gap: 5px; margin: 9px 0; }
+  .shield-archive-tools .shield-button { min-height: 34px; padding-inline: 6px; font-size: .77rem; }
+  .shield-folder-summary { padding-inline: 8px; gap: 6px; font-size: .83rem; }
   .shield-file { grid-template-columns: minmax(0, 1fr) 67px 10px; min-height: 58px; }
   .shield-file-group, .shield-table-heading span:nth-child(3) { display: none; }
   .shield-file-identity b { font-size: .86rem; }
@@ -423,6 +383,119 @@
   .shield-telemetry, .shield-field-note, .shield-stone-panel { padding: 9px; }
   .shield-assembly-team li b { font-size: .76rem; }
   .shield-team-status { display: none; }
+}
+
+.shield-file.shield-sealed { color: var(--faint); }
+.shield-redaction {
+  display: block;
+  width: clamp(64px, 13vw, 120px);
+  height: 8px;
+  margin-bottom: 7px;
+  background: repeating-linear-gradient(115deg, #364650 0 4px, #21303a 4px 8px);
+  border-radius: 2px;
+}
+.shield-wade-prompt, .shield-evidence {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.shield-wade-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.shield-wade-prompt p { color: #ffc2c7; }
+.shield-evidence { margin-top: 16px; border-radius: 4px; }
+.shield-evidence summary { display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 550; }
+.shield-evidence summary::-webkit-details-marker { display: none; }
+.shield-evidence summary::after { content: '›'; margin-left: auto; color: var(--signal); }
+.shield-evidence[open] summary::after { transform: rotate(90deg); }
+.shield-evidence p { margin: 12px 0; color: var(--muted); }
+
+#marvel[data-mantle="hydra"] {
+  --ink: #f5dedc;
+  --muted: #d2aaa7;
+  --faint: #b58d8b;
+  --line: #53302e;
+  --line-bright: #84403b;
+  --base: #190e11;
+  --panel: #291419;
+  --raised: #34191e;
+  --signal: #ff786b;
+}
+#marvel[data-mantle="hydra"] .shield-brand img { filter: drop-shadow(0 0 9px #f04b4277); object-fit: contain; }
+#marvel[data-mantle="hydra"] .shield-primary { color: #220508; background: #f89a90; border-color: #f89a90; }
+#marvel[data-mantle="wade"] { --signal: #f699a2; --line-bright: #875661; }
+.shield-field-note strong { display: block; margin-top: 9px; color: #ffb9c0; font-family: var(--mono); }
+
+.shield-recovery {
+  --operation: #7ce4ed;
+  display: grid;
+  grid-template-columns: minmax(110px, 220px) minmax(0, 380px);
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(18px, 5vw, 60px);
+  min-height: 100%;
+  padding: 28px;
+  background: radial-gradient(ellipse at 33% 50%, color-mix(in srgb, var(--operation) 12%, transparent), transparent 56%);
+}
+.shield-recovery-graphic {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--operation) 62%, transparent);
+  border-radius: 50%;
+  background: conic-gradient(from 230deg, var(--operation) calc(345deg * var(--recovery-progress)), transparent 0);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--operation) 24%, transparent);
+}
+.shield-recovery-graphic i { position: absolute; inset: 8%; border: 1px solid var(--operation); border-radius: inherit; background: var(--base); }
+.shield-recovery-graphic i:nth-child(2) { inset: 19%; border-style: dashed; animation: shield-orbit 10s linear infinite; }
+.shield-recovery-graphic i:nth-child(3) { inset: 33%; background: var(--operation); opacity: .65; animation: shield-acquire 1.7s ease-in-out infinite alternate; }
+.shield-recovery[data-operation="hydra"] { --operation: #f05b53; }
+.shield-recovery[data-operation="hydra"] .shield-recovery-graphic i:nth-child(3) {
+  inset: 24%; border: 0; background: url("../assets/marvel/hydra.webp") center / contain no-repeat;
+}
+.shield-recovery[data-operation="pegasus"] { --operation: #72caff; }
+.shield-recovery[data-operation="pegasus"] .shield-recovery-graphic { transform: perspective(300px) rotateY(-26deg) rotate(-25deg); }
+.shield-recovery[data-operation="pegasus"] .shield-recovery-graphic i:nth-child(2) { inset: 12% 27%; border-style: solid; }
+.shield-recovery[data-operation="jarvis"] { --operation: #8cf9fd; }
+.shield-recovery[data-operation="jarvis"] .shield-recovery-graphic i:nth-child(3) { inset: 28%; background: repeating-radial-gradient(circle, #123548 0 6px, var(--operation) 7px 9px); }
+.shield-recovery[data-operation="herbie"] { --operation: #a0f3c7; }
+.shield-recovery[data-operation="herbie"] .shield-recovery-graphic { border-radius: 22%; }
+.shield-recovery[data-operation="herbie"] .shield-recovery-graphic i:nth-child(3) { inset: 38% 23%; background: repeating-linear-gradient(90deg, #162e28 0 5px, var(--operation) 6px 9px); }
+.shield-recovery[data-operation="deadpool"] { --operation: #ff728a; }
+.shield-recovery[data-operation="deadpool"] .shield-recovery-graphic { border-radius: 22%; transform: rotate(-10deg); }
+.shield-recovery[data-operation="deadpool"] .shield-recovery-graphic i:nth-child(3) { inset: 22%; border: 0; background: url("../assets/marvel/deadpool-tile.webp") center / cover; }
+.shield-recovery-details h3 { font-size: clamp(1.45rem, 3.5vw, 2.65rem); line-height: 1.05; margin: 8px 0 14px; }
+.shield-recovery-details .shield-code { color: var(--operation); }
+.shield-recovery-details .shield-signal-status { min-height: 2.8em; color: var(--ink); }
+@keyframes shield-orbit { to { transform: rotate(360deg); } }
+@keyframes shield-acquire { from { opacity: .36; } to { opacity: 1; } }
+
+.shield-boot-scanner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(44vw, 148px);
+  aspect-ratio: 1;
+  margin-bottom: 18px;
+  overflow: hidden;
+  border: 1px solid #4e7a89;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 16%, #1f3b49 17% 17.5%, transparent 19% 27%);
+  box-shadow: 0 0 48px #4eabb229, inset 0 0 35px #08151c;
+}
+.shield-boot-scanner .shield-boot-emblem { width: 56%; margin: 0; }
+.shield-boot-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from 45deg, transparent 60%, #183b4a3d 82%, #80effb66 99%, #bbffffc2 100%);
+  animation: shield-orbit 1.8s linear infinite;
+  transition: opacity .35s;
+}
+.shield-boot-scanner[data-verified="true"] { border-color: var(--signal); box-shadow: 0 0 42px #8de3ea59; }
+.shield-boot-scanner[data-verified="true"] .shield-boot-sweep { opacity: 0; }
+
+@media (max-width: 540px) {
+  .shield-recovery { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 30px; }
+  .shield-recovery-graphic { width: 122px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -48,6 +48,10 @@ const samples = {
   time: (h, a, r, t) => [wave(h * 22 + r * Math.sin(a) * 6 + Math.sin(t) * 4) ** 6, wave(h * 11 - r * Math.cos(a) * 9 - Math.sin(t) * 4) ** 8],
   consume: (h, a, r, t) => [band(Math.hypot(r, h - .5), .38 + .10 * wave(t), .23), band(Math.abs(r * Math.cos(a)), .16 + .48 * Math.max(0, h - .48), .15) * band(h, .72, .34)],
   hijack: (h, a, r, t) => [wave(h * 27 + a * 7 + t * 5) ** 8, wave(a * 6 - h * 17 + t * 7) ** 8],
+  jarvis: (h, a, r, t) => [wave(a * 2 - t + h * 9) ** 3, band(h, wave(t * 1.5), .17)],
+  pegasus: (h, a, r, t) => [wave(h * 22 - a * 3 - t * 4) ** 6, band(Math.hypot(r, h - .5), wave(t) * .64, .11)],
+  hydra: (h, a, r, t) => [wave(a * 3 + h * 14 + t * 2) ** 6, band(h, 1 - (t % Math.PI) / Math.PI, .12)],
+  herbie: (h, a, r, t) => [wave(a * 2 - t * 3) ** 5 * band(h, .32, .35), band(h, .55 + .21 * Math.sin(t), .12) * wave(a - t) ** 4],
   claws: (h, a, r, t) => {
     const slant = r * Math.cos(a) + h * .86 - .67 * Math.sin(t);
     return [band(slant, .31, .38), Math.max(band(slant, .13, .08), band(slant, .30, .08), band(slant, .47, .08))];
@@ -93,6 +97,8 @@ export function loadMarvel() {
     }));
     const byId = new Map(subjects.map(subject => [subject.id, subject]));
     const team = data.assembly.map(id => byId.get(id));
+    const teamPalettes = team.map(subject => subject.colors.map(color =>
+      [0, 2, 4].map(index => parseInt(color.slice(index, index + 2), 16))));
     const snapAt = data.stoneBeat * 6 + .35;
     const restoreAt = 1.95;
     const thanos = byId.get('thanos');
@@ -122,10 +128,25 @@ export function loadMarvel() {
     const assembly = {
       ...effect('Avengers Assemble', 'marvel_assemble', ['162149', '467ed9', 'eafaff'], 'reactor', 'Six signatures moving in formation.'),
       preview(point, time, palette) {
-        const index = Math.floor(time / data.beat) % team.length;
-        const [body, peak] = samples[team[index].style](...coordinates(point), time * tau / seconds);
-        const [second] = samples[team[(index + 5) % team.length].style](...coordinates(point), time * tau / seconds);
-        return colorField(palette, Math.min(1, body * .8 + second * .35), peak);
+        const linked = data.beat * team.length;
+        const release = time - linked - data.assemblyImpact;
+        const distance = Math.hypot(point.x, point.z, point.height - .49);
+        const scale = (value, duration) => Math.min(1, Math.max(0, value / duration));
+        const collapse = time < linked ? 0 : (1 - scale(release, 1.6)) * scale(time - linked, data.assemblyImpact);
+        const shell = release < 0 ? 0 : band(distance, release * .44, .18);
+        const core = band(distance, .51 * (1 - collapse), .13) * collapse;
+        const result = palette[2].map(color => color * (.55 * shell + .64 * core));
+        for (const [index, subject] of team.entries()) {
+          const age = time - index * data.beat;
+          const pulse = release < data.assemblyRelease ? Math.max(.18, 1 - age / data.beat) :
+            .16 + .53 * wave(release * (.85 + index * .17) + index * 2.4) ** 7;
+          const strength = scale(age, .42) * pulse * (1 - collapse * .83);
+          const colors = subject.preview(point, Math.max(0, age), teamPalettes[index]);
+          colors.forEach((value, channel) => {
+            result[channel] = Math.min(255, result[channel] + strength * value);
+          });
+        }
+        return result;
       },
     };
     return { ...data, subjects, byId, team, assembly, snap, restore, snapAt, restoreAt, recordings };

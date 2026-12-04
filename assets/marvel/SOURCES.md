@@ -51,3 +51,9 @@ The full portraits and tiles use the MCU production artwork listed below, hosted
 - [Galactus](https://marvelcinematicuniverse.fandom.com/wiki/Galactus)
 - [Deadpool](https://marvelcinematicuniverse.fandom.com/wiki/Deadpool)
 - [Wolverine](https://marvelcinematicuniverse.fandom.com/wiki/Wolverine)
+- [J.A.R.V.I.S.](https://marvelcinematicuniverse.fandom.com/wiki/J.A.R.V.I.S.)
+- [HYDRA](https://marvelcinematicuniverse.fandom.com/wiki/HYDRA)
+- [Project P.E.G.A.S.U.S.](https://marvelcinematicuniverse.fandom.com/wiki/Project_P.E.G.A.S.U.S.)
+- [H.E.R.B.I.E.](https://marvelcinematicuniverse.fandom.com/wiki/H.E.R.B.I.E.)
+
+The J.A.R.V.I.S. opening uses the film’s [workshop recording](https://clip.cafe/iron-man-2-2010/wake-up-s108/), including The Clash on the original soundtrack. It cuts to Tony Stark’s [“Mute” command from another scene in the same film](https://clip.cafe/iron-man-2-2010/mute-no/).

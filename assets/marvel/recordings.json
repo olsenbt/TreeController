@@ -12,12 +12,12 @@
   "assembly": {
     "source": "https://www.myinstants.com/en/instant/portals-avengers-assemble-13270/",
     "production": "Avengers: Endgame",
-    "duration": 3.6
+    "duration": 28.0
   },
   "assembly-bed": {
-    "source": "https://www.myinstants.com/en/instant/portals-avengers-assemble-13270/",
-    "production": "Avengers: Endgame",
-    "duration": 10.0
+    "source": "https://www.youtube.com/watch?v=gTyE3geyRmk",
+    "production": "Avengers: Endgame · Alan Silvestri, Portals",
+    "duration": 19.0
   },
   "black-panther": {
     "source": "https://www.101soundboards.com/sounds/9497315-in-english-wakanda-forever",
@@ -30,9 +30,9 @@
     "duration": 4.7
   },
   "boot": {
-    "source": "https://clip.cafe/iron-man-2008/jarvis-s1/",
-    "production": "Iron Man",
-    "duration": 1.8
+    "source": "https://clip.cafe/captain-america-the-winter-soldier-2014/absolute-control/",
+    "production": "Captain America: The Winter Soldier",
+    "duration": 3.8
   },
   "captain-america": {
     "source": "https://www.myinstants.com/en/instant/i-can-do-this-all-day-captain-america-58322/",
@@ -84,6 +84,11 @@
     "production": "Thor: Ragnarok",
     "duration": 3.3
   },
+  "herbie": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/h-e-r-b-i-e/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 7.0
+  },
   "hulk": {
     "source": "https://clip.cafe/the-avengers-2012/dr-banner-now-might-be-a-really-good-time-for-you-to-get-angry-thats-my-secret-captain-im-always/",
     "production": "The Avengers",
@@ -94,6 +99,11 @@
     "production": "The Fantastic Four: First Steps",
     "duration": 3.0
   },
+  "hydra": {
+    "source": "https://clip.cafe/captain-america-the-winter-soldier-2014/absolute-control/",
+    "production": "Captain America: The Winter Soldier",
+    "duration": 4.3
+  },
   "invisible-woman": {
     "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/put-down-my-son/",
     "production": "The Fantastic Four: First Steps",
@@ -103,6 +113,11 @@
     "source": "https://clip.cafe/avengers-endgame-2019/i-am-inevitable/",
     "production": "Avengers: Endgame",
     "duration": 5.1
+  },
+  "jarvis": {
+    "source": "https://clip.cafe/iron-man-2-2010/wake-up-s108/",
+    "production": "Iron Man 2 · The Clash, Should I Stay or Should I Go",
+    "duration": 16.3
   },
   "kang": {
     "source": "https://clip.cafe/ant-man-the-wasp-quantumania-2023/i-dont-know-you-are-s12/",
@@ -138,6 +153,11 @@
     "source": "https://www.101soundboards.com/sounds/76982151-who-else-did-you-tell-about-this",
     "production": "Spider-Man: Far From Home",
     "duration": 1.9
+  },
+  "pegasus": {
+    "source": "https://clip.cafe/captain-marvel-2019/lawsons-plan-the-light-speed-engine/",
+    "production": "Captain Marvel",
+    "duration": 6.5
   },
   "red-skull": {
     "source": "https://clip.cafe/avengers-infinity-war-2018/what-seek-lies-in-front-of-you-s1/",
