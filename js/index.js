@@ -5,14 +5,18 @@ import { adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 import { getStored, setStored } from './storage.js';
 import { makeOmnitrix } from './omnitrix.js';
+import { makeMarvel } from './marvel.js';
+import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
 const localHub = location.origin === LOCAL_APP;
+const defaultSeattle = localHub ? location.origin : LOCAL_APP;
 const trees = {
   olympia: { name: 'Olympia', api: 'https://api.bennettolsen.us', pixelCount: 1000 },
-  local: { name: 'Seattle', api: LOCAL_APP, pixelCount: 100 },
+  local: { name: 'Seattle', api: getStored('seattle_address') || defaultSeattle, pixelCount: 100 },
 };
-let selectedTree = localHub && new URLSearchParams(location.search).get('tree') !== 'olympia' ? 'local' : 'olympia';
+const treeParameter = new URLSearchParams(location.search).get('tree');
+let selectedTree = Object.hasOwn(trees, treeParameter) ? treeParameter : localHub ? 'local' : 'olympia';
 let pixelCount = trees[selectedTree].pixelCount;
 let layoutKind;
 let layoutReady = false;
@@ -21,6 +25,8 @@ let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
+const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
+const activities = { omnitrix: openOmnitrix, marvel: openMarvel };
 const maxColors = 5;
 const adventByScript = new Map(adventEffects.map(effect => [effect.script, effect]));
 const effectByKey = new Map([
@@ -231,14 +237,18 @@ function makeCard(effect) {
   return control;
 }
 
-function makeOmnitrixCard(effect) {
-  const control = button('effect-card omnitrix-card');
-  const dial = node('span', 'omnitrix-card-dial');
-  dial.setAttribute('aria-hidden', 'true');
-  control.append(dial, node('span', 'effect-name', effect.name));
+function makeActivityCard(effect) {
+  const marvel = effect.activity === 'marvel';
+  const control = button('effect-card ' + (marvel ? 'shield-card' : 'omnitrix-card'));
+  const emblem = marvel ? node('img') : node('span', 'omnitrix-card-dial');
+  if (marvel) {
+    emblem.src = marvelMedia('shield');
+    emblem.alt = '';
+  } else emblem.setAttribute('aria-hidden', 'true');
+  control.append(emblem, node('span', 'effect-name', effect.name));
   control.setAttribute('aria-haspopup', 'dialog');
-  control.setAttribute('aria-controls', 'omnitrix');
-  control.addEventListener('click', openOmnitrix);
+  control.setAttribute('aria-controls', effect.activity);
+  control.addEventListener('click', activities[effect.activity]);
   return control;
 }
 
@@ -251,7 +261,7 @@ function renderEffects() {
     ...effects.filter(effect => !unlockedScripts.has(effect.script)),
   ].filter(effect => effectFilter === 'all' || (effect.kind || (effect.palette && 'palette')) === effectFilter);
   $('effect-list').replaceChildren(...list.map(effect =>
-    effect.activity === 'omnitrix' ? makeOmnitrixCard(effect) : makeCard(effect)));
+    effect.activity ? makeActivityCard(effect) : makeCard(effect)));
   $('advent-error').hidden = !archive;
   $('experiments').hidden = !devMode || archive;
   $('experiment-list').replaceChildren(...(devMode ? experiments.map(makeCard) : []));
@@ -379,7 +389,7 @@ function statusEffect(text) {
   const script = text.trim();
   if (script === 'stop') return off;
   if (script === 'paint') return paintEffect;
-  const builtIn = effectByScript.get(script) || adventByScript.get(script);
+  const builtIn = effectByScript.get(script) || adventByScript.get(script) || effectByKey.get(script);
   if (builtIn) return builtIn;
   if (!script.startsWith('{')) {
     return advent.find(effect => effect.script === script)
@@ -445,23 +455,17 @@ function selectTree(next) {
   devMode = false;
   resetPlayback();
   setTreeSize(trees[next].pixelCount);
-  if (localHub) {
-    const url = new URL(location.href);
-    if (next === 'olympia') url.searchParams.set('tree', 'olympia');
-    else url.searchParams.delete('tree');
-    history.replaceState(null, '', url);
-  }
+  const url = new URL(location.href);
+  if (next === (localHub ? 'local' : 'olympia')) url.searchParams.delete('tree');
+  else url.searchParams.set('tree', next);
+  history.replaceState(null, '', url);
   renderDev();
   syncPlayback();
 }
 
 async function switchTree(next) {
-  if ((!localHub && role !== 'admin') || !['local', 'olympia'].includes(next) || next === selectedTree || busy || checking) {
+  if (!Object.hasOwn(trees, next) || next === selectedTree || busy || checking) {
     $('tree-select').value = selectedTree;
-    return;
-  }
-  if (next === 'local' && !localHub) {
-    location.assign(LOCAL_APP + '/#effects');
     return;
   }
   busy = true;
@@ -470,10 +474,6 @@ async function switchTree(next) {
   busy = false;
   selectTree(next);
   if (treeCredential) await connect(treeCredential);
-  else {
-    $('settings-dialog').close();
-    showConnect();
-  }
 }
 
 function showConnect(message = '') {
@@ -561,6 +561,10 @@ async function connect(credential, { form = false, remember } = {}) {
       await adventReady;
       if (generation !== connectionGeneration) return;
     }
+    if ([status?.script, status?.resume?.script].some(script => script?.startsWith('marvel_'))) {
+      await marvelReady;
+      if (generation !== connectionGeneration) return;
+    }
     role = auth.role;
     devMode = role === 'admin' && getStored('tree_dev_mode') !== 'false';
     const session = keepSignedIn && typeof auth.session === 'string' && auth.session.startsWith('tree-session.') ? auth.session : null;
@@ -597,7 +601,7 @@ async function connect(credential, { form = false, remember } = {}) {
       showConnect(form ? 'Incorrect password. Try again.' : 'Sign-in expired. Enter the tree password.');
     } else {
       connectionUnavailable = !online;
-      const message = tree === 'local' ? 'Seattle didn’t respond. Check your home Wi-Fi and try again.' : 'Could not reach Olympia. Try again.';
+      const message = tree === 'local' ? 'Could not reach Seattle. Check the Seattle controller address in Settings.' : 'Could not reach Olympia. Try again.';
       if (form) showConnect(message);
       else toast(message);
     }
@@ -667,6 +671,31 @@ async function play(effect) {
   return throughTree ? 'live' : 'preview';
 }
 
+async function clearMarvel(effect, scope, unloading = false) {
+  const path = '/run_script?' + new URLSearchParams({ script: effect.script, marvel_scope: scope, marvel_clear: '1' });
+  const playback = current;
+  if (treeCredential) {
+    if (unloading) {
+      const headers = { Authorization: 'Bearer ' + treeCredential };
+      await fetch(new URL(path, trees[selectedTree].api), { headers, keepalive: true }).catch(() => {});
+      return;
+    }
+    try {
+      const response = await requestApi(path, treeCredential, effect.script);
+      if (response.status === 204) return;
+    } catch {
+      toast('Could not end the S.H.I.E.L.D. sequence on the tree.');
+      return;
+    }
+  }
+  if (current === playback && playback.marvelScope === scope) {
+    current = lastPlayed = effect;
+    frameGeneration++;
+    liveFrame = undefined;
+    syncPlayback();
+  }
+}
+
 function chooseEffect(effect) {
   if (effect.flashing && treeCredential) {
     showAction(effect.name, 'This effect flashes the whole tree.', 'Play effect', () => play(effect));
@@ -712,9 +741,9 @@ function openCalendarDay(effect) {
   if (state === 'locked') {
     const forced = devMode && (dayOverrides[effect.day] || calendarMode) === 'locked';
     showAction('December ' + effect.day, forced ? 'This day is locked by developer mode.' : 'Opens December ' + effect.day + '.');
-  } else if (effect.activity === 'omnitrix') {
+  } else if (effect.activity) {
     if (state !== 'opened') markDayOpened(effect.day);
-    openOmnitrix();
+    activities[effect.activity]();
   } else if (state === 'opened') {
     showAction(effect.name, effect.detail || 'December ' + effect.day + ' effect.', 'Play effect', () => chooseEffect(effect));
   } else {
@@ -774,10 +803,11 @@ async function loadAdvent() {
 
 function renderDev() {
   $('admin-settings').hidden = role !== 'admin';
-  $('tree-settings').hidden = !localHub && role !== 'admin';
   $('developer-login').hidden = role === 'admin' || !treeCredential || selectedTree === 'local';
   $('tree-select').value = selectedTree;
-  $('local-tree-note').hidden = localHub;
+  $('seattle-settings').hidden = selectedTree !== 'local';
+  $('seattle-address').value = getStored('seattle_address') || '';
+  $('seattle-address-error').textContent = '';
   $('dev-mode').checked = devMode;
   $('dev-controls').hidden = !devMode;
   $('calendar-mode').value = calendarMode;
@@ -1017,6 +1047,30 @@ for (const id of ['power', 'header-power']) {
 }
 $('settings-button').addEventListener('click', () => $('settings-dialog').showModal());
 $('tree-select').addEventListener('change', event => switchTree(event.target.value));
+$('seattle-settings').addEventListener('submit', event => {
+  event.preventDefault();
+  if (checking || busy || selectedTree !== 'local') return;
+  const address = $('seattle-address').value.trim();
+  let origin = defaultSeattle;
+  if (address) {
+    try {
+      const url = new URL(address);
+      if ((url.protocol !== 'https:' && url.origin !== LOCAL_APP) || url.username || url.password
+          || url.pathname !== '/' || url.search || url.hash) throw new Error();
+      origin = url.origin;
+    } catch {
+      $('seattle-address-error').textContent = 'Enter the HTTPS origin for your Seattle controller, without a path.';
+      return;
+    }
+  }
+  if (origin !== trees.local.api) {
+    signOut();
+    trees.local.api = origin;
+  }
+  setStored('seattle_address', origin === defaultSeattle ? null : origin);
+  $('seattle-address').value = origin === defaultSeattle ? '' : origin;
+  $('seattle-address-error').textContent = 'Seattle address saved.';
+});
 $('developer-login').addEventListener('click', () => {
   $('settings-dialog').close();
   showConnect('Enter your developer password.');
@@ -1112,6 +1166,9 @@ showColor();
 switchPage();
 syncPlayback();
 const adventReady = loadAdvent();
+const marvelReady = loadMarvel().then(({ subjects, assembly, snap, restore }) => {
+  for (const effect of [...subjects, assembly, snap, restore]) effectByKey.set(effect.script, effect);
+}).catch(() => {});
 if (treeCredential) connect(treeCredential);
 
 if ('serviceWorker' in navigator && window.isSecureContext) {

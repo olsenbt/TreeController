@@ -1,0 +1,254 @@
+.shield-card { color: #dbf5ff; background: #132e43; border-color: #527a91; }
+.shield-card img { width: 25px; height: 25px; object-fit: contain; flex: none; }
+
+#marvel {
+  --ink: #e5f6ff;
+  --subtle: #a2bccd;
+  --border: #294e65;
+  --accent: #68d5ff;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  width: min(1160px, calc(100% - 36px));
+  height: min(870px, calc(100dvh - 36px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #49728b;
+  border-radius: 5px;
+  background: #071623;
+  color: var(--ink);
+  color-scheme: dark;
+  box-shadow: 0 25px 100px #000a;
+}
+#marvel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#marvel::backdrop { background: #010913dd; backdrop-filter: blur(9px); }
+#marvel button { color: inherit; cursor: pointer; }
+#marvel button:disabled { opacity: .45; cursor: default; }
+#marvel button:focus-visible { outline: 2px solid #8de5ff; outline-offset: 3px; }
+#marvel h3:focus { outline: none; }
+.shield-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 72px; padding: 10px 23px; background: #0c2234;
+  border-bottom: 1px solid #42667c;
+}
+.shield-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.shield-brand img, .shield-card img, .shield-boot img { filter: drop-shadow(0 0 6px #66b7ec66); }
+.shield-brand p, .shield-kicker, .shield-metrics, .shield-signal-status, .shield-scan-readout, .shield-cosmic-status {
+  font: 700 .74rem/1.45 var(--mono); letter-spacing: .08em; color: var(--subtle);
+}
+.shield-brand h2 { font-size: 1.34rem; line-height: 1.13; letter-spacing: .11em; }
+.shield-controls { display: flex; gap: 6px; flex: none; }
+.shield-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 40px; min-width: 40px; padding: 0 8px; border: 1px solid #375e74;
+  font-size: .75rem; font-weight: 750; background: #0a1b2a;
+}
+.shield-controls button[aria-pressed="false"] { color: #9eb6c6; }
+.shield-controls .icon { width: 16px; height: 16px; }
+#marvel-viewport {
+  overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(180deg, #11344b55, #050c16 350px),
+    repeating-linear-gradient(0deg, #2e5e7830 0 1px, transparent 1px 27px),
+    repeating-linear-gradient(90deg, #2e5e7830 0 1px, transparent 1px 27px);
+}
+.shield-roster, .shield-dossier, .shield-assembly { padding: 22px clamp(13px, 4vw, 42px) 40px; }
+.shield-roster-intro {
+  display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 17px 0 21px;
+  border-bottom: 1px solid #5690aa; margin-bottom: 14px;
+}
+.shield-roster h3, .shield-dossier h3, .shield-assembly h3, .shield-boot h3 {
+  font-family: "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; font-weight: 850;
+  font-size: clamp(1.85rem, 5vw, 3.8rem); letter-spacing: -.055em; line-height: .99;
+  margin: 7px 0 0;
+}
+.shield-kicker, .shield-signal-status { color: #9ae0f7; }
+.shield-metrics { display: grid; gap: 1px; text-align: right; white-space: nowrap; }
+.shield-metrics span:first-child { color: #bdf9e6; }
+.shield-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.shield-button {
+  min-height: 42px; padding: 8px 13px; border: 1px solid #4a7389; border-radius: 2px;
+  background: #10273a; text-align: center; text-transform: uppercase;
+  font: 700 .75rem/1.35 var(--mono); letter-spacing: .045em;
+}
+.shield-button:hover, .shield-controls button:hover { border-color: #97daf1; background: #1a394b; }
+#marvel .shield-primary {
+  color: #081e2e; border-color: #b0ecff; background: #a5def0;
+  box-shadow: inset 0 -3px #67a5bc80;
+}
+#marvel .shield-primary:hover { background: #d0f4ff; }
+#marvel .shield-alert { color: #ffd8ca; border-color: #ba775d; background: #392522; }
+#marvel .shield-quiet { color: #b8d8e8; background: transparent; border-color: #345469; }
+.shield-scan-readout { margin: 7px 0 0; min-height: 1.1rem; color: #ffc49d; }
+.shield-team { margin: 12px 0 23px; }
+.shield-team h4, .shield-report h4 {
+  color: #b4dbea; font: 750 .79rem/1.35 var(--mono); letter-spacing: .075em; text-transform: uppercase;
+}
+.shield-team h4 { padding: 0 0 6px; border-bottom: 1px solid #365d73; margin: 0 0 7px; }
+.shield-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(107px, 1fr)); gap: 7px; }
+.shield-tile {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; padding: 0;
+  border: 1px solid #3a5c73; background: #132535; text-align: left; overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.shield-tile:focus-visible { outline-offset: -3px !important; }
+.shield-tile:hover, .shield-tile[data-active] { border-color: #b5edff; }
+.shield-tile[data-active]::after {
+  content: ""; position: absolute; top: 5px; left: 5px; width: 6px; height: 6px;
+  border-radius: 50%; background: #a5ffd7; box-shadow: 0 0 8px #a5ffd7;
+}
+.shield-tile > span:last-child { padding: 6px; min-height: 2em; font-size: .79rem; line-height: 1.14; font-weight: 730; }
+.shield-portrait {
+  isolation: isolate; position: relative; display: block; width: 100%; aspect-ratio: 1.14;
+  overflow: hidden; background: radial-gradient(ellipse at 47% 83%, color-mix(in srgb, var(--accent) 23%, #102837), #0a1b28 74%);
+}
+.shield-portrait::after {
+  position: absolute; content: ""; inset: 0; pointer-events: none;
+  background: linear-gradient(transparent 76%, #081522aa),
+    repeating-linear-gradient(0deg, #a2dcfe15 0 1px, transparent 1px 4px);
+}
+.shield-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.shield-tile:hover img { filter: saturate(1.16) brightness(1.12); }
+.shield-redacted { color: #f2b399; border-color: #66463d; }
+.shield-redacted .shield-portrait { animation: shield-dust .85s both; opacity: .25; filter: grayscale(1); }
+.shield-redacted .shield-portrait::after {
+  background: repeating-linear-gradient(0deg, #081522 0 3px, transparent 3px 6px),
+    radial-gradient(circle, #070c16 1px, transparent 2px) 0 0 / 4px 5px;
+}
+@keyframes shield-dust {
+  from { opacity: .9; clip-path: inset(0 0 0); transform: none; }
+  to { opacity: .25; clip-path: polygon(9% 0, 100% 13%, 91% 100%, 13% 94%, 0 50%); transform: translate(4%, -4%); }
+}
+.shield-tile.shield-corrupt { color: #f3a194; min-height: 117px; position: relative; }
+.shield-corrupt b { display: grid; place-items: center; color: #a8696e; font: 2.3rem var(--mono); }
+.shield-corrupt:hover b { color: #ffd0d0; }
+.shield-loading { display: grid; min-height: 100%; place-items: center; padding: 30px; }
+.shield-boot {
+  display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100%; padding: 32px 15px;
+  text-align: center; background: radial-gradient(ellipse, #113a51, transparent 72%);
+}
+.shield-boot img { width: clamp(115px, 24vw, 220px); animation: shield-booting 2.7s ease-out both; }
+@keyframes shield-booting {
+  from { opacity: .12; transform: scale(.87); clip-path: inset(90% 0 0); }
+  40% { opacity: .68; clip-path: inset(0 0 13%); }
+  to { opacity: 1; transform: scale(1); clip-path: inset(0); }
+}
+.shield-profile { display: grid; grid-template-columns: minmax(230px, .88fr) minmax(0, 1.12fr); margin-top: 13px; gap: clamp(15px, 3vw, 32px); }
+.shield-projection {
+  aspect-ratio: .84; align-self: start; overflow: hidden; position: relative;
+  border: 1px solid #508099;
+  background: radial-gradient(ellipse at 50% 72%, color-mix(in srgb, var(--accent) 28%, #122938), #071a25 73%),
+    repeating-linear-gradient(90deg, #356284 0 1px, transparent 1px 23px);
+}
+.shield-projection .shield-portrait { height: 100%; background: transparent; }
+.shield-projection img {
+  padding: 10px 10px 0; object-fit: contain; object-position: 50% 8%;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 47%, transparent));
+}
+.shield-projection::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  z-index: 2; background: linear-gradient(transparent 45%, #8dd8f730 49%, #b2eeff4d 50%, transparent 51%);
+  animation: shield-scan 5.7s linear infinite;
+}
+@keyframes shield-scan { from { transform: translateY(-52%); } to { transform: translateY(52%); } }
+.shield-reticle { position: absolute; inset: 11px; border: 1px dashed #97d6ec4a; pointer-events: none; }
+.shield-reticle::after {
+  position: absolute; content: ""; inset: 16% 18%; border: 1px solid #d0f9ff40; border-radius: 50%;
+  clip-path: polygon(0 0, 100% 0, 100% 17%, 15% 17%, 15% 83%, 100% 83%, 100% 100%, 0 100%);
+}
+.shield-projection-label {
+  position: absolute; left: 11px; bottom: 11px; padding: 5px; background: #091824e6;
+  color: #a4def6; font: .63rem var(--mono); letter-spacing: .06em;
+}
+.shield-report h3 { color: #f1faff; margin-bottom: 12px; }
+.shield-report p:not(.shield-kicker, .shield-signal-status, .shield-cosmic-status) { line-height: 1.46; color: #c4d9e5; }
+.shield-metadata {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 15px;
+  border: solid #35566d; border-width: 1px 0 0 1px;
+}
+.shield-metadata div { padding: 7px; border: solid #35566d; border-width: 0 1px 1px 0; }
+.shield-metadata dt { color: #aad0e3; font: .67rem var(--mono); text-transform: uppercase; }
+.shield-metadata dd { margin: 3px 0 0; font-weight: 650; line-height: 1.2; font-size: .86rem; }
+.shield-report h4 { margin-top: 12px; margin-bottom: 4px; }
+.shield-spectrum {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 3px;
+  height: 40px; padding: 3px 7px; margin: 8px 0; border: 1px solid #345469; background: #071823;
+}
+.shield-spectrum i {
+  display: block; width: 100%; height: var(--depth); background: color-mix(in srgb, var(--accent) 68%, #ddf3ff);
+  animation: shield-spectrum 1.5s ease-in-out var(--offset) infinite alternate;
+}
+@keyframes shield-spectrum { from { transform: scaleY(.27); opacity: .45; } to { transform: scaleY(1); opacity: 1; } }
+.shield-replication { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+.shield-signal-status:empty { display: none; }
+.shield-stones { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 15px; }
+.shield-stones span {
+  display: grid; justify-items: center; gap: 7px; padding: 7px 2px; text-transform: uppercase;
+  font: .61rem var(--mono); background: #101e2c; border: 1px solid #405567;
+}
+.shield-stones span::before {
+  content: ""; width: 11px; height: 15px; transform: rotate(23deg); border-radius: 58% 33% 49% 25%;
+  background: var(--stone); opacity: .35; transition: box-shadow .25s, opacity .25s;
+}
+.shield-stones span[data-charged="true"]::before { opacity: 1; box-shadow: 0 0 10px var(--stone); }
+.shield-cosmic-status { color: #ffd0a3; margin-top: 7px; }
+.shield-edited del { display: block; color: #ce8385; margin-top: 14px; }
+.shield-postscript {
+  padding: 0; min-height: 40px; border: 0; background: transparent; font: italic 1.08rem "Segoe Print", cursive;
+  transform: rotate(-2deg); text-align: left; text-decoration: underline;
+}
+#marvel .shield-postscript { color: #ffabab; }
+#marvel.shield-hijacked .shield-header { border-color: #f46d85; background: #2c1424; }
+#marvel.shield-hijacked .shield-brand img { filter: sepia(1) saturate(4) hue-rotate(287deg); transform: rotate(-11deg); }
+#marvel.shield-slashed::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg, transparent 31%, #defcff 32% 32.4%, transparent 33% 43%,
+    #defcff 44% 44.4%, transparent 45% 54%, #defcff 55% 55.4%, transparent 56%);
+  animation: shield-slash .82s ease-out both;
+}
+@keyframes shield-slash { from { opacity: .85; clip-path: inset(0 0 92%); } 37% { clip-path: inset(0); } to { opacity: 0; } }
+.shield-restored .shield-tile:not(.shield-redacted) img { animation: shield-restore .58s ease-out; }
+@keyframes shield-restore { from { opacity: .27; filter: saturate(.2); } to { opacity: 1; } }
+.shield-assembly {
+  min-height: 100%; background: linear-gradient(180deg, #071522b0, #071724ed 62%, #051019 90%),
+    url("../assets/marvel/assemble.webp") center top / 100% auto no-repeat;
+}
+.shield-assembly > .shield-kicker { margin-top: 25px; }
+.shield-assembly-team { list-style: none; padding: 0; display: grid; gap: 6px; margin: 18px 0 14px; max-width: 630px; }
+.shield-assembly-team li {
+  display: grid; align-items: center; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 9px;
+  padding-right: 10px; border: 1px solid #38627c; background: #0c1d2ced;
+}
+.shield-assembly-team li span { font-weight: 740; }
+.shield-assembly-team li b { color: #9bb6ce; font: .68rem var(--mono); }
+.shield-assembly-team li[data-linked="true"] { background: #183e51; }
+.shield-assembly-team li[data-linked="true"] b { color: #a2ffc9; }
+.shield-assembly-team .shield-portrait { aspect-ratio: 1.3; }
+.shield-assembly-emblem {
+  width: 57px; height: 65px; margin-top: 12px; object-fit: contain;
+  filter: invert(1) drop-shadow(0 0 10px #68d5ff);
+  animation: shield-restore .65s ease-out both;
+}
+
+@media (max-width: 660px) {
+  #marvel { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .shield-header { min-height: 65px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+  .shield-brand p { font-size: .59rem; letter-spacing: .015em; }
+  .shield-brand img { width: 35px; height: 35px; }
+  .shield-roster-intro { display: block; padding-top: 5px; }
+  .shield-metrics { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 10px; text-align: left; font-size: .63rem; }
+  .shield-grid { grid-template-columns: repeat(auto-fill, minmax(87px, 1fr)); }
+  .shield-tile > span:last-child { font-size: .7rem; }
+  .shield-profile { display: block; margin-top: 9px; }
+  .shield-projection { float: right; width: 36%; margin: 3px 0 8px 9px; }
+  .shield-projection-label { display: none; }
+  .shield-projection img { padding: 2px 1px 0; }
+  .shield-report h3 { font-size: clamp(1.8rem, 8vw, 2.7rem); min-height: 2.7rem; }
+  .shield-report h4:first-of-type { clear: both; }
+  .shield-metadata { width: auto; margin-bottom: 7px; }
+  .shield-metadata div { padding: 4px; }
+  .shield-metadata dt { font-size: .57rem; }
+  .shield-metadata dd { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #marvel *, #marvel *::before, #marvel *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}

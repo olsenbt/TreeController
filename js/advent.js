@@ -68,8 +68,12 @@ const additions = [
 
 export function calendarEffects(archive, originals, season) {
   const byScript = new Map([...archive, ...originals, ...additions].map(effect => [effect.script, effect]));
-  const opening = adventEffects.map(effect => season === 2026 && effect.day === 3
-    ? { day: 3, key: 'calendar-3', name: 'Omnitrix', activity: 'omnitrix' } : effect);
+  const specials = {
+    3: { name: 'Omnitrix', activity: 'omnitrix' },
+    4: { name: 'S.H.I.E.L.D.', activity: 'marvel' },
+  };
+  const opening = adventEffects.map(effect => season === 2026 && specials[effect.day]
+    ? { day: effect.day, key: effect.key, ...specials[effect.day] } : effect);
   return [...opening, ...order.map((script, index) => {
     const day = index + adventEffects.length + 1;
     return { ...byScript.get(script), day, key: 'calendar-' + day };

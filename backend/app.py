@@ -16,6 +16,7 @@ from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
+from marvel_effects import EFFECTS as MARVEL_EFFECTS
 from spatial_effects import EFFECTS
 
 app = Flask(__name__)
@@ -23,6 +24,19 @@ HARDWARE = os.environ.get("TREE_HARDWARE", "gpio")
 if HARDWARE == "gpio":
     from flask_cors import CORS
     CORS(app, max_age=600)
+else:
+    @app.after_request
+    def allow_hosted_controller(response):
+        origin = request.headers.get("Origin")
+        allowed = {"https://olsenbt.github.io", "https://api.bennettolsen.us"}
+        if origin in allowed:
+            response.vary.add("Origin")
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+            if request.headers.get("Access-Control-Request-Private-Network") == "true":
+                response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
 
 ROOT = Path(__file__).resolve().parent
 PASSWORD_FILE = ROOT / ".tree_password"
@@ -141,7 +155,8 @@ def stop_process():
     process = None
 
 
-def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None, legacy=False):
+def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None, legacy=False,
+                 marvel_scope=None):
     global process, playback
     if not path.is_file():
         abort(404, "Effect file is missing on the Pi.")
@@ -151,6 +166,8 @@ def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=Tru
         effect = script
     label = request.args.get("label", "")[:60]
     next_state = {"script": script, "effect": effect, "state": "ready"}
+    if marvel_scope:
+        next_state["marvelScope"] = marvel_scope
     if live_input:
         next_state["input"] = live_input
     if colors:
@@ -383,6 +400,8 @@ def run_script():
         return write_colors(script, PALETTES[script])
     if script in ALIEN_EFFECTS:
         return start_effect(script, ROOT / "alien_effects.py", (script, "--positions", "led_positions.json"))
+    if script in MARVEL_EFFECTS:
+        return run_marvel(script)
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 
@@ -395,6 +414,23 @@ def run_script():
     if script == "rainbow":
         return start_effect(script, ROOT / "spatial_effects.py", ("rainbow",), mapped=False)
     abort(404, "Effect file is missing on the Pi.")
+
+
+def run_marvel(script):
+    scope = request.args.get("marvel_scope", "")
+    if scope and not re.fullmatch(r"[a-zA-Z0-9-]{8,64}", scope):
+        abort(400, "Invalid session identifier.")
+    clear = request.args.get("marvel_clear") == "1"
+    masked = request.args.get("marvel_mask") == "1"
+    if (clear or masked or script in {"marvel_snap", "marvel_restore"}) and not scope:
+        abort(400, "A S.H.I.E.L.D. session is required.")
+    path = ROOT / "marvel_effects.py"
+    args = (script, "--positions", "led_positions.json")
+    with lock:
+        if clear and playback.get("marvelScope") != scope:
+            return "", 204
+        return start_effect(script, path, (*args, "--masked") if masked else args,
+                            marvel_scope=scope if masked or script in {"marvel_snap", "marvel_restore"} else None)
 
 
 @app.route("/", defaults={"asset": "index.html"})

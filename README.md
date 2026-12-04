@@ -4,13 +4,15 @@
 
 The app is a static site. In iPhone Safari, use **Share → Add to Home Screen** to open it as a standalone app. Select **Connect tree** to sign in. While disconnected, effects run in the on-screen preview.
 
-- **Olympia** is available at `https://api.bennettolsen.us/` with the regular tree password. The 1,000-LED Pi 0 is the only tree available to regular users.
-- **Seattle** opens by default at `http://10.0.0.145:8000/` on your home Wi-Fi. Choose either tree under **Settings → Tree**. Seattle and Olympia developer access use the developer password configured on each controller.
+- **Olympia** is available at `https://api.bennettolsen.us/` with the regular tree password.
+- **Seattle** and **Olympia** can both be selected under **Settings → Tree** before signing in. For Seattle, save its HTTPS origin under **Seattle controller address** when using a remote route. Leaving the address blank uses the controller's default address. Developer access uses each controller's own developer password.
 - **Keep me signed in** saves a separate 30-day sign-in for each tree in the current browser. Private browsing can clear saved sign-ins when its session ends. Use **Sign out of this tree** to clear the selected tree's saved sign-in.
 - **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
+
+In 2026, December 4 unlocks the S.H.I.E.L.D. database in Advent and Effects. Browse MCU dossiers, initiate signature replication, or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
 
 The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and short excerpts from the original TV transformations. [Transformation audio sources](https://www.dailymotion.com/user/ben10club)
 
@@ -32,6 +34,7 @@ Olympia plays pre-rendered spatial and legacy loops to stay within the Pi Zero's
 python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir spatial_frames
 python3 bake_legacy.py --controller-dir /path/to/controller --positions /path/to/led_positions.json --bake-dir legacy_frames
 python3 alien_effects.py --positions captures_26/led_positions.json --bake-dir alien_frames
+python3 marvel_effects.py --positions captures_26/led_positions.json --bake-dir marvel_frames
 ```
 
 To inspect a generated RGB frame without GPIO, run this from the Pi code directory.

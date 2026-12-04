@@ -19,6 +19,7 @@ export function initTreePreview(canvas, callbacks = {}) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let w = 0, h = 0;
   let model, projected = [], effect, colors = [], actual, customPreview;
+  let effectStarted = 0;
   let yaw = -.24, pitch = .07, zoom = 1;
   let tool = 'rotate';
   let task = 0, lastDraw = 0;
@@ -85,7 +86,7 @@ export function initTreePreview(canvas, callbacks = {}) {
 
   function simulate(point, t) {
     if (!colors.length || !effect || effect.script === 'stop' || effect.script === 'paint') return [0, 0, 0];
-    if (customPreview) return customPreview(point, t, colors);
+    if (customPreview) return customPreview(point, effect.preview ? Math.max(0, t - effectStarted) : t, colors);
     const { id, phase, height } = point;
     let color = id % colors.length;
     let level = .39;
@@ -266,7 +267,8 @@ export function initTreePreview(canvas, callbacks = {}) {
     setEffect(next) {
       if (effect === next) return;
       effect = next;
-      customPreview = alienPreviews.get(next.script) || spatialPreviews.get(next.script) || adventPreviews.get(next.script);
+      effectStarted = performance.now() / 1000;
+      customPreview = next.preview || alienPreviews.get(next.script) || spatialPreviews.get(next.script) || adventPreviews.get(next.script);
       colors = swatches(next).map(color => parseColor(color));
       refresh();
     },
