@@ -20,6 +20,8 @@ SUBJECTS = {"marvel_" + row[0].replace("-", "_"): row for row in REGISTRY.get("s
 SPECIAL = {"marvel_assemble", "marvel_snap", "marvel_restore"}
 EFFECTS = SUBJECTS.keys() | SPECIAL if SUBJECTS else set()
 BEAT = REGISTRY.get("beat", 1.45)
+ASSEMBLY_IMPACT = REGISTRY.get("assemblyImpact", 1.68)
+ASSEMBLY_RELEASE = REGISTRY.get("assemblyRelease", 2.25)
 STONE_BEAT = REGISTRY.get("stoneBeat", .65)
 SNAP_AT = STONE_BEAT * 6 + .35
 RESTORE_AT = 1.95
@@ -80,9 +82,13 @@ def line(point, start, end, width):
 
 
 def reactor(p, t):
-    point = (.65 * cos(t), .25 + .38 * wave(t), .65 * sin(t))
-    return wave(3 * p.angle - t * 2 + p.y * 10), max(soft(p.core, .42 * wave(t * 2), .14),
-        line(p, (0, .48, 0), point, .18) * wave(t * 2 - .9) ** 6)
+    point = (.70 * cos(t), .25 + .55 * wave(t), .70 * sin(t))
+    charge = wave(t * 2)
+    ignition = wave(t * 2 - 1.16) ** 9
+    reactor_shell = soft(p.core, .065 + charge * .33, .15) * (.52 + .48 * charge)
+    wake = line(p, (0, .48, 0), point, .19) * ignition
+    shimmer = wave(3 * p.angle - t * 2 + p.y * 10) ** 3
+    return .17 + .82 * shimmer, max(reactor_shell, wake)
 
 
 def shield(p, t):
@@ -105,7 +111,10 @@ def lightning(p, t):
 def impact(p, t):
     out = (t * 2 % tau) / tau
     strike = hypot(p.x - .22 * cos(t), p.y - .05, p.z - .22 * sin(t))
-    return wave(p.angle * 5 + p.y * 7 - t * 2) * (.62 - .42 * p.y), soft(strike, out * 1.18, .24) * (1 - out)
+    front = soft(strike, out * 1.34, .23) * (1 - out * .65)
+    debris = wave(p.cell * 5 + p.angle * 3) ** 6 * soft(strike, out * .88, .24) * wave(out * pi)
+    breathing = (.31 + .53 * wave(p.angle * 5 + p.y * 7 - t * 2)) * (.93 - .52 * p.y)
+    return min(1, breathing + .6 * debris), max(front, debris * .68)
 
 
 def stealth(p, t):
@@ -117,11 +126,19 @@ def stealth(p, t):
 
 def arrows(p, t):
     u = (t * 3 % tau) / tau
-    side = 1 if sin(t) >= 0 else -1
-    path = .85 - 1.7 * u
-    return line(p, (path, .14 + .7 * u, -.4 * side), (path + .55, -.12 + .7 * u, -.18 * side), .16), (
-        soft(hypot(p.x - path, p.y - (.14 + .7 * u), p.z + .4 * side), 0, .21) +
-        soft(hypot(p.x + .55, p.y - .72, p.z + .4 * side), (u - .75) * .5, .11) * (u > .75))
+    bearing = floor(t * 3 / tau) * tau / 3
+    start = (.65 * cos(bearing), .23, .65 * sin(bearing))
+    end = (-.50 * cos(bearing), .72, -.50 * sin(bearing))
+    flight = min(1, u / .72)
+    head = lerp_point(start, end, flight)
+    trail = line(p, lerp_point(start, end, max(0, flight - .43)), head, .18)
+    tip = soft(hypot(p.x - head[0], p.y - head[1], p.z - head[2]), 0, .16) * (u < .74)
+    burst = soft(hypot(p.x - end[0], p.y - end[1], p.z - end[2]), (u - .72) * 1.22, .19) if u >= .72 else 0
+    return max(trail * (1 - .62 * flight ** 6), .10 * wave(p.angle - t)), max(tip, burst * (1 - u) * 3)
+
+
+def lerp_point(start, end, amount):
+    return tuple(a + (b - a) * amount for a, b in zip(start, end))
 
 
 def hex_field(p, t):
@@ -222,9 +239,12 @@ def scatter(p, t):
 
 
 def growth(p, t):
-    vine = wave(p.angle * 5 + p.y * 4 + sin(p.y * 16)) ** 7
-    height = .53 + .36 * sin(t)
-    return vine * limit((height - p.y) * 7), soft(p.y, height, .19) * vine
+    root = p.angle * 5 + .77 * sin(p.y * 11 + p.angle)
+    split = sin(p.y * 8 + p.angle * 2.0) * max(0, p.y - .25) * 6
+    tendrils = max(wave(root + split) ** 8, .78 * wave(root - split) ** 9)
+    height = .48 + .42 * wave(t + .7 * sin(p.angle * 3))
+    sap = wave(root + p.y * 18 - t * 3) ** 4 * tendrils
+    return tendrils * limit((height - p.y) * 7), max(soft(p.y, height, .19) * tendrils, sap * .25)
 
 
 def duel(p, t):
@@ -359,22 +379,39 @@ def frame_source(script, volume):
 def assemble(volume):
     team = [frame_source("marvel_" + subject.replace("-", "_"), volume) for subject in REGISTRY["assembly"]]
     section = BEAT * len(team)
+    impact = section + ASSEMBLY_IMPACT
+    intro = impact + ASSEMBLY_RELEASE
+
+    def recording(index, phase, elapsed):
+        lead = team[index](phase + .33)
+        previous = team[(index - 1) % len(team)](elapsed)
+        flank = team[(index + 2) % len(team)](elapsed + .8)
+        for p, foreground, echo, support in zip(volume, lead, previous, flank):
+            wavefront = soft(p.y, .15 + phase / BEAT, .27)
+            anticipation = .59 + .3 * wavefront
+            yield tuple(min(255, int(a * anticipation + b * (.42 - .25 * wavefront) + c * .13))
+                        for a, b, c in zip(foreground, echo, support))
 
     def frame(elapsed):
-        index = min(len(team) - 1, int(elapsed / BEAT))
-        if elapsed >= section + 1.5:
-            elapsed -= section + 1.5
-            index = int(elapsed / BEAT) % len(team)
-        phase = elapsed % BEAT
-        earlier = team[index - 1](elapsed + .35)
-        lead = team[index](elapsed + .17)
-        accents = team[(index + 3) % len(team)](elapsed)
-        for p, a, b, c in zip(volume, lead, earlier, accents):
-            center = soft(p.core, max(0, elapsed - section) * .75, .23) if section <= elapsed < section + 1.5 else 0
-            joined = tuple(min(255, int(x * (.69 + .18 * wave(phase * 3)) + y * .30 + z * .13))
-                           for x, y, z in zip(a, b, c))
-            yield lerp(joined, (221, 242, 255), center)
-    return frame, section + 1.5, BEAT * len(team)
+        if elapsed < section:
+            yield from recording(int(elapsed / BEAT), elapsed % BEAT, elapsed)
+        elif elapsed < impact:
+            progress = (elapsed - section) / ASSEMBLY_IMPACT
+            for point in volume:
+                converge = soft(point.core, .91 * (1 - progress), .21)
+                orbit = wave(point.angle * 6 + point.y * 6 - progress * 6) ** 6
+                yield lerp((8, 17, 42), (255, 203, 103), (converge * (.6 + orbit * .4)))
+        elif elapsed < intro:
+            progress = (elapsed - impact) / ASSEMBLY_RELEASE
+            for point, support in zip(volume, recording(0, .3 + progress, elapsed)):
+                front = soft(point.core, 1.12 * progress, .22) * (1 - .33 * progress)
+                trails = soft(point.base, .82 * progress, .21) * wave(point.angle * 8 - progress * 12) ** 3
+                undertow = lerp(support, (82, 171, 243), trails * .62)
+                yield lerp(undertow, (255, 231, 162), front)
+        else:
+            turn = elapsed - intro
+            yield from recording(int(turn / BEAT) % len(team), turn % BEAT, turn)
+    return frame, intro, BEAT * len(team)
 
 
 def snap_frames(volume, normal):
@@ -439,7 +476,7 @@ def frame_index(elapsed, first, loop):
 
 def clip_lengths(script):
     if script == "marvel_assemble":
-        return BEAT * 6 + 1.5, BEAT * 6
+        return BEAT * 6 + ASSEMBLY_IMPACT + ASSEMBLY_RELEASE, BEAT * 6
     if script == "marvel_snap":
         return SNAP_AT + 1.4, PERIOD
     if script == "marvel_restore":

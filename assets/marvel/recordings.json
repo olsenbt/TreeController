@@ -1,0 +1,217 @@
+{
+  "agatha-harkness": {
+    "source": "https://clip.cafe/wandavision-2021/male-chorus-naughty-agatha/",
+    "production": "WandaVision",
+    "duration": 2.7
+  },
+  "ant-man": {
+    "source": "https://clip.cafe/ant-man-2015/my-days-of-breaking-into-places-stealing-shit-are-over/",
+    "production": "Ant-Man",
+    "duration": 3.7
+  },
+  "assembly": {
+    "source": "https://www.myinstants.com/en/instant/portals-avengers-assemble-13270/",
+    "production": "Avengers: Endgame",
+    "duration": 3.6
+  },
+  "assembly-bed": {
+    "source": "https://www.myinstants.com/en/instant/portals-avengers-assemble-13270/",
+    "production": "Avengers: Endgame",
+    "duration": 10.0
+  },
+  "black-panther": {
+    "source": "https://www.101soundboards.com/sounds/9497315-in-english-wakanda-forever",
+    "production": "Black Panther",
+    "duration": 1.5
+  },
+  "black-widow": {
+    "source": "https://clip.cafe/the-avengers-2012/how-many-agents-did-i/",
+    "production": "The Avengers",
+    "duration": 4.7
+  },
+  "boot": {
+    "source": "https://clip.cafe/iron-man-2008/jarvis-s1/",
+    "production": "Iron Man",
+    "duration": 1.8
+  },
+  "captain-america": {
+    "source": "https://www.myinstants.com/en/instant/i-can-do-this-all-day-captain-america-58322/",
+    "production": "Captain America: Civil War",
+    "duration": 1.1
+  },
+  "captain-marvel": {
+    "source": "https://clip.cafe/captain-marvel-2019/i-have-nothing-prove-you-s1/",
+    "production": "Captain Marvel",
+    "duration": 2.5
+  },
+  "deadpool": {
+    "source": "https://www.101soundboards.com/sounds/46957103-i-dont-want-to-fight-you-peanut-doesnt-matter-what-you-did-i-just-need-your-help-i",
+    "production": "Deadpool & Wolverine",
+    "duration": 1.7
+  },
+  "doctor-strange": {
+    "source": "https://www.101soundboards.com/sounds/3958527-there-was-no-other-way-no-other-way-no-choice-choice-choose-doctor-strange-dr",
+    "production": "Avengers: Infinity War",
+    "duration": 2.5
+  },
+  "drax": {
+    "source": "https://clip.cafe/avengers-infinity-war-2018/ive-mastered-the-ability-of-standingso-incredibly-still/",
+    "production": "Avengers: Infinity War",
+    "duration": 6.2
+  },
+  "galactus": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/you-have-traveled-far-s2/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 3.2
+  },
+  "gamora": {
+    "source": "https://www.101soundboards.com/sounds/4837770-im-a-daughter-of-thanos",
+    "production": "Guardians of the Galaxy",
+    "duration": 1.7
+  },
+  "groot": {
+    "source": "https://www.101soundboards.com/sounds/4777196-i-am-groot",
+    "production": "Guardians of the Galaxy",
+    "duration": 2.7
+  },
+  "hawkeye": {
+    "source": "https://www.101soundboards.com/sounds/12934029-and-i-have-a-bow-and-arrow",
+    "production": "Avengers: Age of Ultron",
+    "duration": 1.6
+  },
+  "hela": {
+    "source": "https://clip.cafe/thor-ragnarok-2017/its-not-possible/",
+    "production": "Thor: Ragnarok",
+    "duration": 3.3
+  },
+  "hulk": {
+    "source": "https://clip.cafe/the-avengers-2012/dr-banner-now-might-be-a-really-good-time-for-you-to-get-angry-thats-my-secret-captain-im-always/",
+    "production": "The Avengers",
+    "duration": 3.0
+  },
+  "human-torch": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/flame-off/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 3.0
+  },
+  "invisible-woman": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/put-down-my-son/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 2.0
+  },
+  "iron-man": {
+    "source": "https://clip.cafe/avengers-endgame-2019/i-am-inevitable/",
+    "production": "Avengers: Endgame",
+    "duration": 5.1
+  },
+  "kang": {
+    "source": "https://clip.cafe/ant-man-the-wasp-quantumania-2023/i-dont-know-you-are-s12/",
+    "production": "Ant-Man and the Wasp: Quantumania",
+    "duration": 4.2
+  },
+  "killmonger": {
+    "source": "https://www.101soundboards.com/sounds/23930903-killmonger",
+    "production": "Black Panther",
+    "duration": 3.4
+  },
+  "loki": {
+    "source": "https://www.101soundboards.com/sounds/12932511-and-i-am-burdened-with-glorious-purpose",
+    "production": "The Avengers",
+    "duration": 2.7
+  },
+  "mantis": {
+    "source": "https://clip.cafe/the-guardians-of-the-galaxy-holiday-special-2022/its-kevin-bacon-hes-not-a-loser-hes-great-we-dont-hate-at-all/",
+    "production": "The Guardians of the Galaxy Holiday Special",
+    "duration": 3.7
+  },
+  "mister-fantastic": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/this-equation-not-only-confirms-alternate-dimensionsbut-it-suggests-parallel-earths-exist-on/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 5.1
+  },
+  "moon-knight": {
+    "source": "https://clip.cafe/moon-knight-2022/so-you-really-do-work-here/",
+    "production": "Moon Knight",
+    "duration": 3.1
+  },
+  "mysterio": {
+    "source": "https://www.101soundboards.com/sounds/76982151-who-else-did-you-tell-about-this",
+    "production": "Spider-Man: Far From Home",
+    "duration": 1.9
+  },
+  "red-skull": {
+    "source": "https://clip.cafe/avengers-infinity-war-2018/what-seek-lies-in-front-of-you-s1/",
+    "production": "Avengers: Infinity War",
+    "duration": 4.3
+  },
+  "rocket": {
+    "source": "https://clip.cafe/guardians-of-the-galaxy-2014/theres-one-more-thing-need-complete-the-plan-s1/",
+    "production": "Guardians of the Galaxy",
+    "duration": 5.8
+  },
+  "scarlet-witch": {
+    "source": "https://clip.cafe/avengers-endgame-2019/you-took-everything-from-me/",
+    "production": "Avengers: Endgame",
+    "duration": 4.0
+  },
+  "shang-chi": {
+    "source": "https://clip.cafe/shang-chi-the-legend-of-the-ten-rings-2021/this-is-why-youre-here/",
+    "production": "Shang-Chi and the Legend of the Ten Rings",
+    "duration": 3.7
+  },
+  "spider-man": {
+    "source": "https://www.101soundboards.com/sounds/3958530-i-dont-feel-so-good-peter-parker-feel-bad-sick-mr-stark-spiderman-tony-stark-tom",
+    "production": "Avengers: Infinity War",
+    "duration": 1.7
+  },
+  "star-lord": {
+    "source": "https://clip.cafe/guardians-of-the-galaxy-2014/theres-another-name-you-might-know-me-by-star-lord-who-star-lord-man-legendary-outlaw-guys-move-s1/",
+    "production": "Guardians of the Galaxy",
+    "duration": 2.6
+  },
+  "thanos": {
+    "source": "https://www.101soundboards.com/sounds/4141830-i-am-inevitable-thanos",
+    "production": "Avengers: Endgame",
+    "duration": 3.6
+  },
+  "the-thing": {
+    "source": "https://clip.cafe/the-fantastic-4-first-steps-2025/what-time-is-it-bennowhat-time-is-it-ben-no-johnnysay-it-i-dont-wannasay-itits-clobberin-time/",
+    "production": "The Fantastic Four: First Steps",
+    "duration": 2.4
+  },
+  "the-wasp": {
+    "source": "https://clip.cafe/ant-man-the-wasp-2018/hope-hes-programmed-to-replicate-daily-routine/",
+    "production": "Ant-Man and the Wasp",
+    "duration": 4.4
+  },
+  "thor": {
+    "source": "https://clip.cafe/avengers-infinity-war-2018/bring-me-thanos/",
+    "production": "Avengers: Infinity War",
+    "duration": 3.9
+  },
+  "ultron": {
+    "source": "https://www.myinstants.com/en/instant/ultron-strings-90839/",
+    "production": "Avengers: Age of Ultron",
+    "duration": 6.1
+  },
+  "vision": {
+    "source": "https://www.101soundboards.com/sounds/13090864-but-a-thing-isnt-beautiful-because-it-lasts",
+    "production": "Avengers: Age of Ultron",
+    "duration": 2.9
+  },
+  "war-machine": {
+    "source": "https://www.101soundboards.com/sounds/46135040-but-you-know-the-suit-can-take-the-weight-right-so-i-take-the-tank-fly-it-right-up-to-the",
+    "production": "Avengers: Age of Ultron",
+    "duration": 1.5
+  },
+  "winter-soldier": {
+    "source": "https://clip.cafe/captain-america-the-winter-soldier-2014/who-the-hell-bucky-s1/",
+    "production": "Captain America: The Winter Soldier",
+    "duration": 1.6
+  },
+  "wolverine": {
+    "source": "https://www.101soundboards.com/sounds/52793628-wolverine-laura-im-no-hero-scene-deadpool-wolverine-2024-4k-hdr-movie-clip",
+    "production": "Deadpool & Wolverine",
+    "duration": 1.8
+  }
+}

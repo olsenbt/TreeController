@@ -81,13 +81,15 @@ function effect(name, script, colors, style, detail) {
 }
 
 export function loadMarvel() {
-  if (!request) request = fetch(catalog).then(response => {
+  if (!request) request = Promise.all([fetch(catalog).then(response => {
     if (!response.ok) throw Error('Database unavailable');
     return response.json();
-  }).then(data => {
-    const subjects = data.subjects.map(([id, name, identity, group, origin, threat, intel, signature, colors, style]) => ({
+  }), fetch(media('recordings', '.json')).then(response => response.ok ? response.json() : {}).catch(() => ({}))])
+    .then(([data, recordings]) => {
+    const subjects = data.subjects.map(([id, name, identity, group, origin, threat, intel, signature, colors, style], index) => ({
       ...effect(name, 'marvel_' + id.replace(/-/g, '_'), colors, style, signature),
-      id, identity, group, origin, threat, intel, signature,
+      id, identity, group, origin, threat, intel, signature, recording: recordings[id],
+      file: 'ENH–' + String(index + 1).padStart(3, '0'),
     }));
     const byId = new Map(subjects.map(subject => [subject.id, subject]));
     const team = data.assembly.map(id => byId.get(id));
@@ -126,7 +128,7 @@ export function loadMarvel() {
         return colorField(palette, Math.min(1, body * .8 + second * .35), peak);
       },
     };
-    return { ...data, subjects, byId, team, assembly, snap, restore, snapAt, restoreAt };
+    return { ...data, subjects, byId, team, assembly, snap, restore, snapAt, restoreAt, recordings };
   }).catch(error => {
     request = undefined;
     throw error;

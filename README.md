@@ -12,7 +12,7 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
-In 2026, December 4 unlocks the S.H.I.E.L.D. database in Advent and Effects. Browse MCU dossiers, initiate signature replication, or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
+In 2026, December 4 unlocks the S.H.I.E.L.D. archive in Advent and Effects. Search for dossiers, play archive recordings, preview the mapped lighting or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
 
 The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and short excerpts from the original TV transformations. [Transformation audio sources](https://www.dailymotion.com/user/ben10club)
 
@@ -35,6 +35,7 @@ python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir
 python3 bake_legacy.py --controller-dir /path/to/controller --positions /path/to/led_positions.json --bake-dir legacy_frames
 python3 alien_effects.py --positions captures_26/led_positions.json --bake-dir alien_frames
 python3 marvel_effects.py --positions captures_26/led_positions.json --bake-dir marvel_frames
+python3 marvel_telemetry.py --positions captures_26/led_positions.json --destination web/assets/marvel
 ```
 
 To inspect a generated RGB frame without GPIO, run this from the Pi code directory.

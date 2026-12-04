@@ -6,7 +6,8 @@ The full portraits and tiles use the MCU production artwork listed below, hosted
 - Assembly background. [Avengers: Endgame international artwork](https://marvelcinematicuniverse.fandom.com/wiki/Avengers)
 - Assembly emblem. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Symbol_from_Marvel%27s_The_Avengers_logo.svg)
 - Snap sample, trimmed to its onset. [Myinstants upload by Epic69](https://www.myinstants.com/en/instant/thanos-snap-sound-effect-72670/)
-- Other signature and terminal cues are original Web Audio sound effects.
+- Character, terminal and assembly recordings are listed with their production and source in [the recording manifest](recordings.json).
+- IBM Plex Sans and IBM Plex Mono. [SIL Open Font License](plex-OFL.txt)
 
 ## Character artwork
 

@@ -8,7 +8,9 @@
     "Restricted Records"
   ],
   "assembly": ["iron-man", "captain-america", "thor", "hulk", "black-widow", "hawkeye"],
-  "beat": 1.45,
+  "beat": 1.66,
+  "assemblyImpact": 1.68,
+  "assemblyRelease": 2.25,
   "stoneBeat": 0.65,
   "stones": [["Space", "438bff"], ["Mind", "ffe169"], ["Reality", "ff4346"], ["Power", "bb67ff"], ["Time", "40ff87"], ["Soul", "ff9d4d"]],
   "subjects": [

@@ -1,5 +1,6 @@
-const CACHE = 'tree-controller-v18';
+const CACHE = 'tree-controller-v19';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
+const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
   'heatblast', 'wildmutt', 'diamondhead', 'xlr8', 'grey_matter',
   'four_arms', 'stinkfly', 'ripjaws', 'upgrade', 'ghostfreak',
@@ -10,7 +11,9 @@ const APP_SHELL = [
   './js/advent.js', './js/spatial-previews.js', './js/omnitrix.js', './js/omnitrix-aliens.js', './js/pokemon-draw.js', './js/pokemon-cry.js', './adventContents.json',
   './pokemonColors.json', './assets/icon.png', './assets/icon-512.png', './assets/led-preview.json',
   './assets/lilita-one.ttf', './assets/silkscreen.ttf', ...OMNITRIX_MEDIA,
-  './js/marvel.js', './js/marvel-data.js', './js/marvel-audio.js', MARVEL_CATALOG,
+  './js/marvel.js', './js/marvel-data.js', './js/marvel-audio.js', './js/marvel-views.js', './js/marvel-telemetry.js',
+  MARVEL_CATALOG, MARVEL_RECORDINGS, './assets/marvel/telemetry-layout.json',
+  './assets/marvel/plex-sans.woff2', './assets/marvel/plex-mono.woff2',
   './assets/marvel/shield.webp', './assets/marvel/assemble.webp', './assets/marvel/avengers-emblem.svg', './assets/marvel/snap.mp3',
 ];
 const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
@@ -20,9 +23,14 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(APP_SHELL);
-    const catalog = await cache.match(MARVEL_CATALOG);
+    const [catalog, recordings] = await Promise.all([cache.match(MARVEL_CATALOG), cache.match(MARVEL_RECORDINGS)]);
     const { subjects } = await catalog.json();
-    await cache.addAll(subjects.flatMap(([id]) => [marvelMedia + id + '.webp', marvelMedia + id + '-tile.webp']));
+    const ids = Object.keys(await recordings.json());
+    await cache.addAll([
+      ...subjects.flatMap(([id]) => [marvelMedia + id + '.webp', marvelMedia + id + '-tile.webp',
+        marvelMedia + 'marvel_' + id.replace(/-/g, '_') + '.telemetry']),
+      ...ids.map(id => marvelMedia + 'recordings/' + id + '.mp3'),
+    ]);
   })());
 });
 self.addEventListener('activate', event => {
