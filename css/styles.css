@@ -212,6 +212,7 @@ dialog::backdrop { background: #163c2a58; backdrop-filter: blur(3px); }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 7px; margin-bottom: 8px; }
 .dialog-heading h2 { font-size: 1.25rem; letter-spacing: -.045em; }
 #connect-form .primary-button { width: 100%; margin-top: 10px; }
+#open-seattle { width: 100%; margin-top: 8px; }
 .remember-sign-in { display: flex; align-items: center; gap: 9px; margin: 12px 0; font-size: .875rem; cursor: pointer; }
 .remember-sign-in input { accent-color: var(--pine); width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
 #action-detail { line-height: 1.45; color: var(--muted); }

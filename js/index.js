@@ -10,10 +10,9 @@ import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
 const localHub = location.origin === LOCAL_APP;
-const defaultSeattle = localHub ? location.origin : LOCAL_APP;
 const trees = {
   olympia: { name: 'Olympia', api: 'https://api.bennettolsen.us', pixelCount: 1000 },
-  local: { name: 'Seattle', api: getStored('seattle_address') || defaultSeattle, pixelCount: 100 },
+  local: { name: 'Seattle', api: (!localHub && getStored('seattle_address')) || LOCAL_APP, pixelCount: 100 },
 };
 const treeParameter = new URLSearchParams(location.search).get('tree');
 let selectedTree = Object.hasOwn(trees, treeParameter) ? treeParameter : localHub ? 'local' : 'olympia';
@@ -272,6 +271,10 @@ function updateFilter(buttons, active) {
   for (const control of buttons) control.setAttribute('aria-pressed', String(control === active));
 }
 
+function seattleLanRequest(origin) {
+  return origin === LOCAL_APP && !localHub;
+}
+
 async function requestApi(path, credential, effectKey, payload, timeout = 10000) {
   const url = new URL(path, trees[selectedTree].api);
   if (effectKey) url.searchParams.set('effect', effectKey);
@@ -279,6 +282,7 @@ async function requestApi(path, credential, effectKey, payload, timeout = 10000)
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const options = { cache: 'no-store', signal: controller.signal, headers: {} };
+    if (seattleLanRequest(url.origin)) options.targetAddressSpace = 'local';
     if (credential) options.headers.Authorization = 'Bearer ' + credential;
     if (payload) {
       options.method = 'POST';
@@ -477,6 +481,9 @@ async function switchTree(next) {
 }
 
 function showConnect(message = '') {
+  const direct = $('open-seattle');
+  direct.hidden = selectedTree !== 'local' || localHub;
+  direct.href = LOCAL_APP + '/#effects';
   $('connect-heading').textContent = 'Connect to ' + trees[selectedTree].name;
   $('connect-status').textContent = message;
   if (!$('connect-dialog').open) $('connect-dialog').showModal();
@@ -513,11 +520,13 @@ async function loadTreeLayout(generation) {
 async function verifyTree(tree, credential, remember, generation) {
   const endpoint = '/verify?format=json&connect=1' + (remember ? '&remember=1' : '');
   const delays = tree === 'local' ? [0, 450, 1200] : [0];
+  const lan = tree === 'local' && seattleLanRequest(trees[tree].api);
   for (const [attempt, delay] of delays.entries()) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
     if (generation !== connectionGeneration) return null;
     try {
-      const response = await requestApi(endpoint, credential, undefined, undefined, tree === 'local' ? 2400 : 10000);
+      const timeout = lan && attempt === 0 ? 15000 : (tree === 'local' && trees[tree].api === LOCAL_APP ? 2400 : 10000);
+      const response = await requestApi(endpoint, credential, undefined, undefined, timeout);
       return await response.json();
     } catch (error) {
       const transient = error instanceof TypeError || error.name === 'AbortError' || [502, 503, 504].includes(error.status);
@@ -601,7 +610,16 @@ async function connect(credential, { form = false, remember } = {}) {
       showConnect(form ? 'Incorrect password. Try again.' : 'Sign-in expired. Enter the tree password.');
     } else {
       connectionUnavailable = !online;
-      const message = tree === 'local' ? 'Could not reach Seattle. Check the Seattle controller address in Settings.' : 'Could not reach Olympia. Try again.';
+      let message = 'Could not reach Olympia. Try again.';
+      if (tree === 'local') {
+        if (seattleLanRequest(trees[tree].api)) {
+          message = 'Could not reach Seattle. Allow local network access if your browser asks, or open Seattle directly.';
+        } else if (!localHub) {
+          message = 'Could not reach the saved Seattle address. Check it in Settings or open Seattle directly.';
+        } else {
+          message = 'The Seattle controller did not respond. Try connecting again.';
+        }
+      }
       if (form) showConnect(message);
       else toast(message);
     }
@@ -676,8 +694,11 @@ async function clearMarvel(effect, scope, unloading = false) {
   const playback = current;
   if (treeCredential) {
     if (unloading) {
+      const url = new URL(path, trees[selectedTree].api);
       const headers = { Authorization: 'Bearer ' + treeCredential };
-      await fetch(new URL(path, trees[selectedTree].api), { headers, keepalive: true }).catch(() => {});
+      const options = { headers, keepalive: true };
+      if (seattleLanRequest(url.origin)) options.targetAddressSpace = 'local';
+      await fetch(url, options).catch(() => {});
       return;
     }
     try {
@@ -805,7 +826,7 @@ function renderDev() {
   $('admin-settings').hidden = role !== 'admin';
   $('developer-login').hidden = role === 'admin' || !treeCredential || selectedTree === 'local';
   $('tree-select').value = selectedTree;
-  $('seattle-settings').hidden = selectedTree !== 'local';
+  $('seattle-settings').hidden = selectedTree !== 'local' || localHub;
   $('seattle-address').value = getStored('seattle_address') || '';
   $('seattle-address-error').textContent = '';
   $('dev-mode').checked = devMode;
@@ -1049,9 +1070,9 @@ $('settings-button').addEventListener('click', () => $('settings-dialog').showMo
 $('tree-select').addEventListener('change', event => switchTree(event.target.value));
 $('seattle-settings').addEventListener('submit', event => {
   event.preventDefault();
-  if (checking || busy || selectedTree !== 'local') return;
+  if (checking || busy || selectedTree !== 'local' || localHub) return;
   const address = $('seattle-address').value.trim();
-  let origin = defaultSeattle;
+  let origin = LOCAL_APP;
   if (address) {
     try {
       const url = new URL(address);
@@ -1067,8 +1088,8 @@ $('seattle-settings').addEventListener('submit', event => {
     signOut();
     trees.local.api = origin;
   }
-  setStored('seattle_address', origin === defaultSeattle ? null : origin);
-  $('seattle-address').value = origin === defaultSeattle ? '' : origin;
+  setStored('seattle_address', origin === LOCAL_APP ? null : origin);
+  $('seattle-address').value = origin === LOCAL_APP ? '' : origin;
   $('seattle-address-error').textContent = 'Seattle address saved.';
 });
 $('developer-login').addEventListener('click', () => {

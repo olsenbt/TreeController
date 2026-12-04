@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v17';
+const CACHE = 'tree-controller-v18';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const OMNITRIX_MEDIA = [
   'heatblast', 'wildmutt', 'diamondhead', 'xlr8', 'grey_matter',
