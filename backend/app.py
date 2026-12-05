@@ -12,6 +12,7 @@ from threading import RLock
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 import tree_sessions
+from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
@@ -402,6 +403,8 @@ def run_script():
         return start_effect(script, ROOT / "alien_effects.py", (script, "--positions", "led_positions.json"))
     if script in MARVEL_EFFECTS:
         return run_marvel(script)
+    if script in ADVENT_EFFECTS:
+        return start_effect(script, ROOT / "advent_effects.py", (script, "--positions", "led_positions.json"))
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 

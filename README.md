@@ -32,6 +32,7 @@ Olympia plays pre-rendered spatial and legacy loops to stay within the Pi Zero's
 
 ```sh
 python3 spatial_effects.py --positions captures_26/led_positions.json --bake-dir spatial_frames
+python3 advent_effects.py --positions captures_26/led_positions.json --bake-dir advent_frames
 python3 bake_legacy.py --controller-dir /path/to/controller --positions /path/to/led_positions.json --bake-dir legacy_frames
 python3 alien_effects.py --positions captures_26/led_positions.json --bake-dir alien_frames
 python3 marvel_effects.py --positions captures_26/led_positions.json --bake-dir marvel_frames

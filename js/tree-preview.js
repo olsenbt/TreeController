@@ -86,7 +86,7 @@ export function initTreePreview(canvas, callbacks = {}) {
 
   function simulate(point, t) {
     if (!colors.length || !effect || effect.script === 'stop' || effect.script === 'paint') return [0, 0, 0];
-    if (customPreview) return customPreview(point, effect.preview ? Math.max(0, t - effectStarted) : t, colors);
+    if (customPreview) return customPreview(point, effect.preview ? Math.max(0, t - effectStarted) : t, colors, pixelCount);
     const { id, phase, height } = point;
     let color = id % colors.length;
     let level = .39;
