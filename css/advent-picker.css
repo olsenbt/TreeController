@@ -192,8 +192,10 @@
   isolation: isolate;
   width: 100%;
   height: calc(var(--picker-paper-width) * .44);
-  touch-action: none;
+  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
+  cursor: grab;
 }
 .advent-picker .picker-character {
   position: absolute;
@@ -211,6 +213,8 @@
   transition: top 185ms ease-out, left 185ms ease-out, transform 185ms ease-out, opacity 185ms ease-out;
 }
 .picker-character img { width: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.picker-dragging, .advent-picker .picker-dragging .picker-character { cursor: grabbing; }
+.advent-picker .picker-dragging .picker-character { transition: none; }
 .picker-character[aria-pressed="true"]:focus:not(:focus-visible) { outline: none; }
 .picker-name-row {
   display: grid;

@@ -1,10 +1,14 @@
 import { christmasDate } from './advent.js';
 
-const TAU = Math.PI * 2;
 const wrap = (index, size) => (index % size + size) % size;
-const PORTRAIT_OFFSETS = [0, 24, 39, 43, 32, 9];
-const PORTRAIT_LEVELS = [81, 74, 56, 32, 13, 6];
-const PORTRAIT_SCALES = [1.18, .91, .76, .62, .51, .44];
+const PORTRAIT_OFFSETS = [0, 24, 39, 43, 32, 9, 0];
+const PORTRAIT_LEVELS = [81, 74, 56, 32, 13, 6, 3];
+const PORTRAIT_SCALES = [1.18, .91, .76, .62, .51, .44, .39];
+
+function between(stops, distance) {
+  const index = Math.floor(distance);
+  return stops[index] + (stops[index + 1] - stops[index]) * (distance - index);
+}
 
 function node(tag, style, text) {
   const item = document.createElement(tag);
@@ -299,7 +303,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
       paint(artwork, entry.portrait);
       target.append(artwork);
       target.onclick = event => {
-        if (ignoreClick && event.detail) return;
+        if (ignoreClick && (event.detail || event.pointerType)) return;
         if (position === current) select();
         else {
           choose(position);
@@ -315,20 +319,28 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
     drawWheel();
   }
 
-  function drawWheel() {
+  function positionWheel(position) {
+    const half = Math.floor(portraits.length / 2);
+    const nearest = Math.round(position);
     for (const [index, portrait] of portraits.entries()) {
-      const half = Math.floor(portraits.length / 2);
-      const offset = wrap(index - current + half, portraits.length) - half;
+      const neighbor = wrap(index - nearest + half, portraits.length) - half;
+      const offset = neighbor + nearest - position;
       const away = Math.abs(offset);
-      portrait.hidden = away > 5;
+      portrait.hidden = Math.abs(neighbor) > 5;
+      if (portrait.hidden) continue;
+      portrait.style.setProperty('--around-x', (50 + Math.sign(offset) * between(PORTRAIT_OFFSETS, away)) + '%');
+      portrait.style.setProperty('--around-y', between(PORTRAIT_LEVELS, away) + '%');
+      portrait.style.setProperty('--around-size', between(PORTRAIT_SCALES, away));
+      portrait.style.setProperty('--around-opacity', String(1 - away * .102));
+      portrait.style.zIndex = String(20 - Math.round(away * 2));
+    }
+  }
+
+  function drawWheel() {
+    positionWheel(current);
+    for (const [index, portrait] of portraits.entries()) {
       portrait.tabIndex = index === current ? 0 : -1;
       portrait.setAttribute('aria-pressed', String(index === current));
-      if (portrait.hidden) continue;
-      portrait.style.setProperty('--around-x', (50 + Math.sign(offset) * PORTRAIT_OFFSETS[away]) + '%');
-      portrait.style.setProperty('--around-y', PORTRAIT_LEVELS[away] + '%');
-      portrait.style.setProperty('--around-size', PORTRAIT_SCALES[away]);
-      portrait.style.setProperty('--around-opacity', String(1 - away * .102));
-      portrait.style.zIndex = String(20 - away);
     }
     const entry = roster[current];
     text(nameInk, entry.name);
@@ -361,6 +373,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
 
   function changeRoster(index) {
     if (selecting || index === group) return;
+    resetDrag();
     group = index;
     current = 0;
     buildWheel();
@@ -375,7 +388,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
     if (media) for (const url of media.urls) URL.revokeObjectURL(url);
     media = undefined;
     face = undefined;
-    gesture = undefined;
+    resetDrag();
     selecting = false;
     dialog.classList.remove('picker-playing');
     if (dialog.open) dialog.close();
@@ -389,6 +402,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
   async function select() {
     if (selecting || !dialog.open) return;
     selecting = true;
+    resetDrag();
     audioReady();
     stop();
     const entry = roster[current];
@@ -426,9 +440,15 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
     finishTimer = setTimeout(finish, length);
   }
 
-  function wheelAngle(event) {
-    const rect = wheel.getBoundingClientRect();
-    return Math.atan2((event.clientX - rect.left) / rect.width - .5, (event.clientY - rect.top) / rect.height - .5);
+  function resetDrag() {
+    gesture = undefined;
+    wheel.classList.remove('picker-dragging');
+  }
+
+  function cancelDrag(event) {
+    if (gesture?.id !== event.pointerId) return;
+    resetDrag();
+    positionWheel(current);
   }
 
   back.onclick = exit;
@@ -454,20 +474,52 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
     }
   });
   wheel.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || gesture) return;
     ignoreClick = false;
-    gesture = { id: event.pointerId, selection: current, angle: wheelAngle(event), x: event.clientX, y: event.clientY };
+    gesture = {
+      id: event.pointerId,
+      selection: current,
+      x: event.clientX,
+      y: event.clientY,
+      started: event.timeStamp,
+      step: Math.max(36, Math.min(108, wheel.clientWidth * .18)),
+      dragging: false,
+    };
   });
   wheel.addEventListener('pointermove', event => {
     if (gesture?.id !== event.pointerId) return;
-    if (!ignoreClick && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 13) return;
-    ignoreClick = true;
-    wheel.setPointerCapture(event.pointerId);
-    const distance = wheelAngle(event) - gesture.angle;
-    choose(gesture.selection - Math.round(distance * roster.length / TAU));
+    const horizontal = gesture.x - event.clientX;
+    if (!gesture.dragging) {
+      const vertical = Math.abs(event.clientY - gesture.y);
+      if (vertical > 8 && vertical > Math.abs(horizontal)) {
+        ignoreClick = true;
+        resetDrag();
+        return;
+      }
+      if (Math.abs(horizontal) < 8) return;
+      gesture.dragging = ignoreClick = true;
+      wheel.classList.add('picker-dragging');
+      wheel.setPointerCapture(event.pointerId);
+    }
+    positionWheel(gesture.selection + horizontal / gesture.step);
   });
-  wheel.addEventListener('lostpointercapture', () => { gesture = undefined; });
-  wheel.addEventListener('pointerup', () => { gesture = undefined; });
-  wheel.addEventListener('pointercancel', () => { gesture = undefined; });
+  wheel.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const { dragging, selection, x, started, step } = gesture;
+    resetDrag();
+    if (!dragging) return;
+    const distance = x - event.clientX;
+    const steps = Math.sign(distance) * Math.round(Math.abs(distance) / step);
+    const flick = event.timeStamp - started <= 290 && Math.abs(distance) >= 18;
+    const next = selection + (steps || (flick ? Math.sign(distance) : 0));
+    if (wrap(next, roster.length) === current) positionWheel(current);
+    else choose(next);
+  });
+  wheel.addEventListener('lostpointercapture', event => {
+    // Touch initially captures on the pressed portrait. Ignore its release when capture moves to the wheel.
+    if (event.target === wheel) cancelDrag(event);
+  });
+  wheel.addEventListener('pointercancel', cancelDrag);
 
   return {
     open(data) {
