@@ -56,8 +56,12 @@ export function orbit(container, entries, select, swipe = false) {
   function draw(next, active = wrap(Math.round(next))) {
     for (const [index, control] of items.entries()) {
       const theta = (index - next) * Math.PI * 2 / items.length;
-      control.style.setProperty('--x', 50 + Math.sin(theta) * 40 + '%');
-      control.style.setProperty('--y', 50 + Math.cos(theta) * 40 + '%');
+      const foreground = (Math.cos(theta) + 1) / 2;
+      control.style.setProperty('--x', 50 + Math.sin(theta) * (swipe ? 42 : 40) + '%');
+      control.style.setProperty('--y', 48 + Math.cos(theta) * (swipe ? 33 : 40) + '%');
+      control.style.setProperty('--depth', swipe ? .68 + foreground * .42 : 1);
+      control.style.setProperty('--light', swipe ? .59 + foreground * .41 : 1);
+      control.style.zIndex = String(2 + Math.floor(foreground * 10));
       control.setAttribute('aria-pressed', String(index === active));
     }
   }
@@ -75,15 +79,16 @@ export function orbit(container, entries, select, swipe = false) {
         drag.engaged = true;
         container.setPointerCapture(event.pointerId);
       }
-      if (drag.engaged) draw(position - dx / 63, wrap(position));
+      if (drag.engaged) { container.dataset.dragging = ''; draw(position - dx / (container.clientWidth / 5 || 63), wrap(position)); }
     };
     container.onpointerup = event => {
       if (drag?.id !== event.pointerId) return;
       const diff = event.clientX - drag.x;
-      if (drag.engaged) step(Math.abs(diff) > 22 ? -Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) / 63)) : 0);
+      if (drag.engaged) step(Math.abs(diff) > 22 ? -Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) / (container.clientWidth / 5 || 63))) : 0);
+      delete container.dataset.dragging;
       drag = undefined;
     };
-    container.onpointercancel = () => { drag = undefined; draw(position); };
+    container.onpointercancel = () => { drag = undefined; delete container.dataset.dragging; draw(position); };
     container.onkeydown = event => {
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();

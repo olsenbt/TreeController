@@ -1,6 +1,7 @@
 import { getStored, setStored } from './storage.js';
 import { initTreePreview } from './tree-preview.js';
-import { gatheringAudio } from './gathering-audio.js';
+import { audioCues, gatheringAudio } from './gathering-audio.js';
+import { saberModel } from './gathering-model.js';
 import { saberMotion } from './gathering-motion.js';
 import { addPreviewClash, abilities, gatheringEffect, makeSaberPreview, newSaber, sequences } from './gathering-preview.js';
 import { bladeDetails, blades, crystals, defaultDisplay, defaultSaber, displayStyles, families, kyber,
@@ -43,9 +44,10 @@ export function makeGathering(dialog, tree, leave) {
   const state = { sabers: [newSaber(), newSaber({ ...defaultSaber, crystal: 'red' })], slot: 0,
     scene: 'entrance', display: null, duel: false, events: [], revision: 0 };
   const view = initTreePreview($('tree'));
+  const model = saberModel($('model'));
   const preview = { ...gatheringEffect, preview: makeSaberPreview(state) };
   const audio = gatheringAudio();
-  let mode = 'entrance', history = [], reached = 0, part = 0, inspect = 0, installed = new Set();
+  let mode = 'entrance', history = [], reached = 0, part = 0, inspect = .54, tilt = -.12, installed = new Set();
   let crystal = 'blue', family = 0, pendingPart, ability = 'push', armed = false;
   let saved = savedSabers(), activeSave, saveQueue = Promise.resolve();
   let vault = getStored('gathering_vault');
@@ -54,6 +56,7 @@ export function makeGathering(dialog, tree, leave) {
   let audioOn = getStored('gathering_sound') !== 'off';
   let levels = { ...soundDefaults, ...stored('gathering_levels', {}) };
   let reduce = getStored('gathering_reduced') === 'on';
+  let sensitivity = stored('gathering_sensitivity', .56), bladePreview = true;
   let pointer, hold, held = false, ritualTimer;
   let ceremonyTimers = [], ceremonyPending = false, firstIgnition = true, lastStrike = -Infinity;
   let motionEnabled = false, motionRun = 0, calibrating = false, sensorReady = false, classify, sensorTimeout;
@@ -69,6 +72,21 @@ export function makeGathering(dialog, tree, leave) {
   const pitch = () => (kyber.indexOf(config().crystal) - 3) * .6 +
     (({ vader: -4, kylo: -2, maul: -1, ahsoka: 2, darksaber: -3 })[config().signature] ?? config().parts[3]);
   const panel = screen => dialog.querySelector(`[data-panel="${screen}"]`);
+  for (const [screen, actions] of Object.entries({ crystal: ['select-crystal'], family: ['select-family'],
+    assembly: ['install', 'finish-hilt'], blade: ['seal-hilt'], review: ['ceremony', 'review-save'],
+    force: ['cast', 'arm'], display: ['display'] })) {
+    const page = panel(screen);
+    const buttons = actions.map($);
+    const content = element('div', 'gathering-panel-scroll');
+    const footer = element('div', 'gathering-panel-footer');
+    for (const child of [...page.children]) if (child.tagName !== 'H3' && !buttons.includes(child)) content.append(child);
+    footer.append(...buttons);
+    page.append(content, footer);
+    page.classList.add('gathering-guided');
+  }
+  const leaveEditing = () => {
+    if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) document.activeElement.blur();
+  };
 
   function redraw() {
     state.revision++;
@@ -85,6 +103,7 @@ export function makeGathering(dialog, tree, leave) {
     if (next === mode && remember) return;
     if (ceremonyPending && next !== 'review' && next !== 'wield') cancelCeremony(true);
     if (remember && mode !== next) history.push(mode);
+    leaveEditing();
     mode = next;
     dialog.dataset.mode = mode;
     const step = steps.indexOf(mode);
@@ -99,7 +118,7 @@ export function makeGathering(dialog, tree, leave) {
     $('scope').hidden = !scopeModes.includes(mode);
     $('hand-controls').hidden = !motionModes.includes(mode);
     $('rotate').hidden = mode === 'crystal' || motionModes.includes(mode);
-    $('back').disabled = !history.length && next === 'entrance';
+    $('back').hidden = next === 'entrance';
     if (mode === 'crystal') highlightCrystal(crystal, true);
     if (mode === 'assembly') drawParts();
     if (mode === 'blade') syncBlade();
@@ -110,7 +129,8 @@ export function makeGathering(dialog, tree, leave) {
     audio.ambient(!document.hidden && ['entrance', ...steps, 'gallery', 'vault'].includes(mode));
     audio.hum(!document.hidden && saber().active && !ceremonyPending && !state.display && motionModes.includes(mode), 0, pitch());
     if (mode !== 'entrance') {
-      dialog.scrollTop = 0;
+      const page = panel(mode);
+      (page.querySelector('.gathering-panel-scroll') || page).scrollTop = 0;
       const heading = panel(mode).querySelector('h3');
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
@@ -127,28 +147,7 @@ export function makeGathering(dialog, tree, leave) {
     dialog.style.setProperty('--blade', hue(data.crystal));
     dialog.style.setProperty('--blade-secondary', hue(data.secondary));
     dialog.toggleAttribute('data-reduced', reduce);
-    const model = $('model');
-    model.toggleAttribute('data-active', active);
-    model.toggleAttribute('data-charge', ceremonyPending && !active && now() - entry.changed >= 1);
-    model.toggleAttribute('data-exploded', mode === 'assembly');
-    model.dataset.blade = data.blade;
-    model.dataset.crystal = data.crystal;
-    model.style.setProperty('--inspect', inspect + 'deg');
-    model.style.setProperty('--length', data.settings.length);
-    model.style.setProperty('--width', data.settings.width);
-    model.style.setProperty('--off-length', data.secondarySettings.length);
-    model.style.setProperty('--off-width', data.secondarySettings.width);
-    for (const [side, hilt] of [...model.querySelectorAll('.gathering-hilt')].entries()) {
-      const parts = side ? data.secondaryParts : data.parts;
-      hilt.style.setProperty('--finish', families[parts[6]][2]);
-      hilt.style.setProperty('--trim', families[parts[7]][2]);
-      for (const [index, chunk] of [...hilt.children].entries()) {
-        chunk.style.setProperty('--index', index);
-        chunk.dataset.style = !side && mode === 'assembly' && index === part && pendingPart !== undefined ? pendingPart : parts[index];
-        chunk.toggleAttribute('data-highlight', !side && mode === 'assembly' && index === (part > 4 ? 2 : part));
-        chunk.toggleAttribute('data-installed', installed.has(index));
-      }
-    }
+    drawModel(active);
     $('color-name').textContent = crystals[data.crystal][0] + (['dual', 'double'].includes(data.blade) ? ' / ' + crystals[data.secondary][0] : '');
     $('configuration').textContent = `${blades[data.blade]} · ${Math.round(data.settings.stability * 100)}% stability`;
     $('blade-status').textContent = ceremonyPending ? 'Ignition sequence' : state.display ? 'Ambient display' : active ? 'Blade ignited' : 'Crystal resonance';
@@ -156,7 +155,8 @@ export function makeGathering(dialog, tree, leave) {
     $('ceremony').disabled = ceremonyPending;
     $('ceremony').textContent = active ? 'Enter wielding mode' : firstIgnition ? 'Begin ignition ceremony' : 'Ignite lightsaber';
     $('calibrate').hidden = !motionEnabled;
-    $('sound').setAttribute('aria-pressed', String(audioOn));
+    $('sound').setAttribute('aria-pressed', String(audioOn && audio.count() > 0));
+    $('sound').setAttribute('aria-label', audio.count() ? 'Workshop sound' : 'Set up workshop recordings');
     $('motion').setAttribute('aria-pressed', String(motionEnabled));
     $('motion').textContent = motionEnabled ? 'Disable motion' : 'Enable motion controls';
     $('motion-status').textContent = motionMessage || (motionEnabled ? (calibrating ? 'Hold at a comfortable angle until calibration completes.' : 'Motion ready')
@@ -164,6 +164,12 @@ export function makeGathering(dialog, tree, leave) {
     $('join').disabled = Boolean(joining);
     $('join').textContent = session ? 'Leave tree' : joining ? 'Connecting…' : 'Join tree';
     arenaStatus();
+  }
+
+  function drawModel(active = saber().active && (!saber().ceremony || now() - saber().changed >= 3.5)) {
+    const wielding = mode === 'wield' && motionEnabled && !calibrating;
+    model.update(config(), mode, { yaw: wielding ? .54 + saber().orientation * .58 : inspect, pitch: tilt,
+      visible: active || (mode === 'blade' && bladePreview), part, pending: pendingPart, installed, reduced: reduce });
   }
 
   function configure(next, command = 'config', extra = {}) {
@@ -291,6 +297,12 @@ export function makeGathering(dialog, tree, leave) {
   }
   for (const key of kyber) $('secondary').add(new Option(crystals[key][0], key));
   $('secondary').onchange = () => { configure({ ...config(), secondary: $('secondary').value }); audio.cue('crystal', .5); };
+  $('blade-preview').onclick = () => {
+    bladePreview = !bladePreview;
+    $('blade-preview').setAttribute('aria-pressed', String(bladePreview));
+    $('blade-preview').textContent = bladePreview ? 'Hide preview blade' : 'Show preview blade';
+    drawModel();
+  };
   $('seal-hilt').onclick = () => {
     configure(config(), 'assemble'); previewEvent('assemble', 1.32); audio.cue('lock', .85); vibrate([17, 30, 24]); go('review');
   };
@@ -373,7 +385,7 @@ export function makeGathering(dialog, tree, leave) {
     if (strength >= .84 || force) vibrate(force ? [12, 20, 14] : 24);
     feedback(force?.[0] || secret?.[0] || ({ horizontal: 'Side slash', vertical: direction < 0 ? 'Overhead strike' : 'Rising strike', diagonal: 'Angled slash', thrust: 'Thrust', block: 'Block' })[kind]);
     if (!force && !secret && !reduce && !reducedMotion.matches) {
-      $('model').animate?.([{ rotate: '0deg' }, { rotate: (kind === 'horizontal' ? 30 : 13) * direction + 'deg' }, { rotate: '0deg' }], { duration: 360, easing: 'ease-out' });
+      model.strike(direction);
     }
     render(); redraw();
   }
@@ -406,6 +418,7 @@ export function makeGathering(dialog, tree, leave) {
 
   function onMotion(event) {
     if (document.hidden || !dialog.open || !motionModes.includes(mode)) return;
+    if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
     const timestamp = performance.now();
     const result = classify(event, timestamp);
     if (!result) return;
@@ -425,12 +438,14 @@ export function makeGathering(dialog, tree, leave) {
       lastOrientation = timestamp;
       saber().orientation = result.orientation;
       send({ command: 'orientation', angle: result.orientation, timestamp: Date.now() });
+      drawModel();
     }
     if (result.strike) gesture(result.strike);
   }
 
   function startCalibration() {
-    classify = saberMotion({ angle: () => motionAngle });
+    leaveEditing();
+    classify = saberMotion({ angle: () => motionAngle, sensitivity: () => sensitivity });
     calibrating = true;
     motionMessage = '';
     render();
@@ -449,6 +464,7 @@ export function makeGathering(dialog, tree, leave) {
     if (motionEnabled) { stopMotion(); audio.hum(saber().active, 0, pitch()); render(); return; }
     if (!isSecureContext || !window.DeviceMotionEvent) { motionMessage = 'Motion is unavailable here. Use touch controls.'; render(); return; }
     audio.unlock();
+    leaveEditing();
     const run = ++motionRun;
     try {
       const motionRequest = DeviceMotionEvent.requestPermission?.() ?? 'granted';
@@ -474,13 +490,14 @@ export function makeGathering(dialog, tree, leave) {
 
   $('drag').onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return;
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp, inspect };
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp, inspect, tilt };
     $('drag').setPointerCapture(event.pointerId);
   };
   $('drag').onpointermove = event => {
     if (pointer?.id !== event.pointerId || motionModes.includes(mode)) return;
-    inspect = pointer.inspect + (event.clientX - pointer.x) * 2;
-    $('model').style.setProperty('--inspect', inspect + 'deg');
+    inspect = pointer.inspect + (event.clientX - pointer.x) * .018;
+    tilt = Math.max(-.8, Math.min(.8, pointer.tilt + (event.clientY - pointer.y) * .009));
+    drawModel();
   };
   $('drag').onpointerup = event => {
     if (pointer?.id !== event.pointerId) return;
@@ -496,7 +513,7 @@ export function makeGathering(dialog, tree, leave) {
       strength: Math.min(1, .39 + distance / Math.max(128, event.timeStamp - start.started) * .58) });
   };
   $('drag').onpointercancel = () => { pointer = undefined; };
-  $('rotate').onclick = () => { inspect += 72; render(); audio.cue('move', .42); };
+  $('rotate').onclick = () => { inspect += Math.PI * .45; render(); audio.cue('move', .42); };
   $('ignite').onpointerdown = () => {
     held = false;
     if (saber().active) hold = setTimeout(() => { held = true; ignition(false); }, 520);
@@ -650,9 +667,32 @@ export function makeGathering(dialog, tree, leave) {
     if (commit) setStored('gathering_levels', JSON.stringify(levels));
   });
   volumeGrid(); audio.configure(levels); audio.enable(audioOn);
+  const sensitivityGrid = sliderGrid($('sensitivity'), { sensitivity: 'Swing sensitivity' }, () => ({ sensitivity }), (key, value, commit) => {
+    sensitivity = value;
+    if (commit) setStored('gathering_sensitivity', JSON.stringify(value));
+  });
+  sensitivityGrid();
+  for (const [id, label] of Object.entries(audioCues)) $('sound-cue').add(new Option(label, id));
+  const soundStatus = () => {
+    $('sound-status').textContent = audio.count() ? `${audio.count()} recordings available on this device.` : 'Add original recordings you have permission to use.';
+    if (dialog.open) render();
+  };
+  audio.ready.then(soundStatus);
+  $('sound-file').onchange = async () => {
+    const file = $('sound-file').files[0], cue = $('sound-cue').value;
+    if (!file) return;
+    audio.unlock();
+    try {
+      await audio.install(cue, file);
+      audio.cue(cue, .55);
+      soundStatus();
+    } catch (error) { $('sound-status').textContent = error.message; }
+    finally { $('sound-file').value = ''; }
+  };
   $('reduced').checked = reduce;
   $('reduced').onchange = () => { reduce = $('reduced').checked; setStored('gathering_reduced', reduce ? 'on' : 'off'); render(); };
   $('sound').onclick = () => {
+    if (!audio.count()) { go('settings'); return; }
     audioOn = !audioOn; audio.enable(audioOn); audio.unlock();
     setStored('gathering_sound', audioOn ? 'on' : 'off');
     audio.hum(saber().active && !state.display && motionModes.includes(mode), 0, pitch()); render();
@@ -830,7 +870,7 @@ export function makeGathering(dialog, tree, leave) {
     render(); redraw();
   }
 
-  $('begin').onclick = () => { audio.unlock(); audio.ambient(true); audio.cue('move'); go('crystal'); };
+  $('begin').onclick = () => { audio.unlock(); audio.ambient(true); audio.cue('journey'); go('crystal'); };
   $('join').onclick = () => {
     if (session) { wantedLive = false; releaseTree(state.display ? 'Tree left on ambient display.' : 'Tree released. Preview is running.'); }
     else joinTree();
@@ -870,6 +910,7 @@ export function makeGathering(dialog, tree, leave) {
     state.sabers = [newSaber(state.sabers[0].config), newSaber(state.sabers[1].config)];
     crystal = kyber.includes(config().crystal) ? config().crystal : 'blue'; family = config().family;
     history = []; reached = 0; requestedSlot = 0; sessionToken = ident(); wantedLive = true; room = ''; notice = undefined;
+    inspect = .54; tilt = -.12;
     feedback(''); network(tree() ? 'Connecting workshop to the selected tree…' : 'Preview · sign in to use a physical tree.');
     dialog.returnValue = '';
     dialog.showModal();

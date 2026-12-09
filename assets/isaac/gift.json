@@ -1,0 +1,655 @@
+{
+  "year": 2026,
+  "day": 9,
+  "name": "The Binding of Isaac",
+  "groups": [
+    "Characters",
+    "Tainted"
+  ],
+  "menu": "menu.mp3",
+  "jingle": "start.mp3",
+  "characters": [
+    {
+      "script": "private_advent_00",
+      "name": "Isaac",
+      "group": 0,
+      "tagline": "Reroll your destiny",
+      "effectName": "D6 Reroll",
+      "colors": [
+        "15263b",
+        "5ac5f0",
+        "edf5ff"
+      ],
+      "portrait": "portrait-00.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-00.png",
+      "item": "The D6"
+    },
+    {
+      "script": "private_advent_01",
+      "name": "Magdalene",
+      "group": 0,
+      "tagline": "Yum Heart",
+      "effectName": "Yum Heart",
+      "colors": [
+        "3d1021",
+        "ff4d8d",
+        "ffeac5"
+      ],
+      "portrait": "portrait-01.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-01.png",
+      "item": "Yum Heart"
+    },
+    {
+      "script": "private_advent_02",
+      "name": "Cain",
+      "group": 0,
+      "tagline": "Luck up",
+      "effectName": "Lucky Foot",
+      "colors": [
+        "193324",
+        "31ce65",
+        "fff0a0"
+      ],
+      "portrait": "portrait-02.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-02.png",
+      "item": "Lucky Foot"
+    },
+    {
+      "script": "private_advent_03",
+      "name": "Judas",
+      "group": 0,
+      "tagline": "Temporary damage up",
+      "effectName": "Book of Belial",
+      "colors": [
+        "2b102e",
+        "bf3af3",
+        "ff5335"
+      ],
+      "portrait": "portrait-03.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-03.png",
+      "item": "Book of Belial"
+    },
+    {
+      "script": "private_advent_04",
+      "name": "???",
+      "group": 0,
+      "tagline": "The Poop",
+      "effectName": "Blue Baby’s Spores",
+      "colors": [
+        "25202c",
+        "98734c",
+        "84ddff"
+      ],
+      "portrait": "portrait-04.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-04.png",
+      "item": "The Poop"
+    },
+    {
+      "script": "private_advent_05",
+      "name": "Eve",
+      "group": 0,
+      "tagline": "Cursed",
+      "effectName": "Whore of Babylon",
+      "colors": [
+        "291126",
+        "a42555",
+        "ff789d"
+      ],
+      "portrait": "portrait-05.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-05.png",
+      "item": "Dead Bird"
+    },
+    {
+      "script": "private_advent_06",
+      "name": "Samson",
+      "group": 0,
+      "tagline": "Rage!",
+      "effectName": "Bloody Lust",
+      "colors": [
+        "3b040c",
+        "ef2233",
+        "ffe6db"
+      ],
+      "portrait": "portrait-06.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-06.png",
+      "item": "Bloody Lust"
+    },
+    {
+      "script": "private_advent_07",
+      "name": "Azazel",
+      "group": 0,
+      "tagline": "Brimstone",
+      "effectName": "Azazel’s Brimstone",
+      "colors": [
+        "1c0408",
+        "fb1530",
+        "ffb6a5"
+      ],
+      "portrait": "portrait-07.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-07.png",
+      "item": "Brimstone"
+    },
+    {
+      "script": "private_advent_08",
+      "name": "Lazarus",
+      "group": 0,
+      "tagline": "Extra life",
+      "effectName": "Lazarus Rising",
+      "colors": [
+        "271242",
+        "7b6eff",
+        "e2f9ff"
+      ],
+      "portrait": "portrait-08.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-08.png",
+      "item": "Random pill"
+    },
+    {
+      "script": "private_advent_09",
+      "name": "Eden",
+      "group": 0,
+      "tagline": "A new beginning",
+      "effectName": "Eden’s Reroll",
+      "colors": [
+        "212650",
+        "e765f3",
+        "fff495"
+      ],
+      "portrait": "portrait-09.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-09.png",
+      "item": "Random items"
+    },
+    {
+      "script": "private_advent_10",
+      "name": "The Lost",
+      "group": 0,
+      "tagline": "Spectral tears",
+      "effectName": "Spectral Tears",
+      "colors": [
+        "182a40",
+        "b2d7ff",
+        "ffffff"
+      ],
+      "portrait": "portrait-10.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-10.png",
+      "item": "Holy Mantle"
+    },
+    {
+      "script": "private_advent_11",
+      "name": "Lilith",
+      "group": 0,
+      "tagline": "Friends till the end",
+      "effectName": "Incubus Pair",
+      "colors": [
+        "230e35",
+        "c73cff",
+        "ffbcf2"
+      ],
+      "portrait": "portrait-11.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-11.png",
+      "item": "Box of Friends"
+    },
+    {
+      "script": "private_advent_12",
+      "name": "Keeper",
+      "group": 0,
+      "tagline": "Triple shot",
+      "effectName": "Keeper’s Triple Shot",
+      "colors": [
+        "47371a",
+        "f5b829",
+        "fff1a5"
+      ],
+      "portrait": "portrait-12.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-12.png",
+      "item": "Wooden Nickel"
+    },
+    {
+      "script": "private_advent_13",
+      "name": "Apollyon",
+      "group": 0,
+      "tagline": "Consume",
+      "effectName": "The Void",
+      "colors": [
+        "16142c",
+        "7370ed",
+        "e2d2ff"
+      ],
+      "portrait": "portrait-13.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-13.png",
+      "item": "Void"
+    },
+    {
+      "script": "private_advent_14",
+      "name": "The Forgotten",
+      "group": 0,
+      "tagline": "Bone tears",
+      "effectName": "Bone Club",
+      "colors": [
+        "111f25",
+        "f2e2ca",
+        "bafffd"
+      ],
+      "portrait": "portrait-14.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-14.png",
+      "item": "Bone Club"
+    },
+    {
+      "script": "private_advent_15",
+      "name": "Bethany",
+      "group": 0,
+      "tagline": "Spiritual companions",
+      "effectName": "Book of Virtues",
+      "colors": [
+        "193f50",
+        "57e6ff",
+        "f9ffff"
+      ],
+      "portrait": "portrait-15.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-15.png",
+      "item": "Book of Virtues"
+    },
+    {
+      "script": "private_advent_16",
+      "name": "Jacob & Esau",
+      "group": 0,
+      "tagline": "Double trouble",
+      "effectName": "Twin Signatures",
+      "colors": [
+        "371c24",
+        "f96c3d",
+        "70b4ff"
+      ],
+      "portrait": "portrait-16.webp",
+      "jingle": "start.mp3",
+      "stats": "stats-16.png",
+      "item": "Twin bodies"
+    },
+    {
+      "script": "private_advent_17",
+      "name": "Tainted Isaac",
+      "group": 1,
+      "tagline": "The Broken",
+      "effectName": "Broken Pedestals",
+      "colors": [
+        "371224",
+        "ea3168",
+        "ffd6a3"
+      ],
+      "portrait": "portrait-17.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-17.png",
+      "item": "Cycling items"
+    },
+    {
+      "script": "private_advent_18",
+      "name": "Tainted Magdalene",
+      "group": 1,
+      "tagline": "The Dauntless",
+      "effectName": "Crimson Heartbeat",
+      "colors": [
+        "44070d",
+        "e5103b",
+        "ff8f81"
+      ],
+      "portrait": "portrait-18.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-18.png",
+      "item": "Yum Heart"
+    },
+    {
+      "script": "private_advent_19",
+      "name": "Tainted Cain",
+      "group": 1,
+      "tagline": "The Hoarder",
+      "effectName": "Bag of Crafting",
+      "colors": [
+        "382518",
+        "fcb05e",
+        "7dfaa5"
+      ],
+      "portrait": "portrait-19.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-19.png",
+      "item": "Bag of Crafting"
+    },
+    {
+      "script": "private_advent_20",
+      "name": "Tainted Judas",
+      "group": 1,
+      "tagline": "The Deceiver",
+      "effectName": "Dark Arts",
+      "colors": [
+        "170f2b",
+        "783ed2",
+        "edc6ff"
+      ],
+      "portrait": "portrait-20.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-20.png",
+      "item": "Dark Arts"
+    },
+    {
+      "script": "private_advent_21",
+      "name": "Tainted ???",
+      "group": 1,
+      "tagline": "The Soiled",
+      "effectName": "Dirty Bomb",
+      "colors": [
+        "3d2e15",
+        "c09c3d",
+        "f5ff97"
+      ],
+      "portrait": "portrait-21.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-21.png",
+      "item": "Hold"
+    },
+    {
+      "script": "private_advent_22",
+      "name": "Tainted Eve",
+      "group": 1,
+      "tagline": "The Curdled",
+      "effectName": "Clot Swarm",
+      "colors": [
+        "380714",
+        "ef2845",
+        "ff8e91"
+      ],
+      "portrait": "portrait-22.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-22.png",
+      "item": "Sumptorium"
+    },
+    {
+      "script": "private_advent_23",
+      "name": "Tainted Samson",
+      "group": 1,
+      "tagline": "The Savage",
+      "effectName": "Berserk",
+      "colors": [
+        "420917",
+        "ff3a14",
+        "fff4cd"
+      ],
+      "portrait": "portrait-23.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-23.png",
+      "item": "Berserk"
+    },
+    {
+      "script": "private_advent_24",
+      "name": "Tainted Azazel",
+      "group": 1,
+      "tagline": "The Benighted",
+      "effectName": "Brimstone Aftershock",
+      "colors": [
+        "36111e",
+        "e02662",
+        "ffddf5"
+      ],
+      "portrait": "portrait-24.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-24.png",
+      "item": "Hemoptysis"
+    },
+    {
+      "script": "private_advent_25",
+      "name": "Tainted Lazarus",
+      "group": 1,
+      "tagline": "The Enigma",
+      "effectName": "Flip",
+      "colors": [
+        "262442",
+        "64e5c2",
+        "e199ff"
+      ],
+      "portrait": "portrait-25.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-25.png",
+      "item": "Flip"
+    },
+    {
+      "script": "private_advent_26",
+      "name": "Tainted Eden",
+      "group": 1,
+      "tagline": "The Capricious",
+      "effectName": "Unstable Spectrum",
+      "colors": [
+        "271b2d",
+        "7de5ff",
+        "fa6a79"
+      ],
+      "portrait": "portrait-26.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-26.png",
+      "item": "Reroll on damage"
+    },
+    {
+      "script": "private_advent_27",
+      "name": "Tainted Lost",
+      "group": 1,
+      "tagline": "The Baleful",
+      "effectName": "Fragile Halo",
+      "colors": [
+        "362c44",
+        "c69efb",
+        "f5fcff"
+      ],
+      "portrait": "portrait-27.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-27.png",
+      "item": "Holy Card"
+    },
+    {
+      "script": "private_advent_28",
+      "name": "Tainted Lilith",
+      "group": 1,
+      "tagline": "The Harlot",
+      "effectName": "Gello’s Lash",
+      "colors": [
+        "2d103a",
+        "db4ff1",
+        "ffe0ac"
+      ],
+      "portrait": "portrait-28.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-28.png",
+      "item": "Gello"
+    },
+    {
+      "script": "private_advent_29",
+      "name": "Tainted Keeper",
+      "group": 1,
+      "tagline": "The Miser",
+      "effectName": "Quarter Shot",
+      "colors": [
+        "382310",
+        "ff9b12",
+        "fbffe0"
+      ],
+      "portrait": "portrait-29.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-29.png",
+      "item": "Coin health"
+    },
+    {
+      "script": "private_advent_30",
+      "name": "Tainted Apollyon",
+      "group": 1,
+      "tagline": "The Empty",
+      "effectName": "Abyss Locusts",
+      "colors": [
+        "331921",
+        "ea4144",
+        "ffbd9b"
+      ],
+      "portrait": "portrait-30.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-30.png",
+      "item": "Abyss"
+    },
+    {
+      "script": "private_advent_31",
+      "name": "Tainted Forgotten",
+      "group": 1,
+      "tagline": "The Fettered",
+      "effectName": "Flying Bones",
+      "colors": [
+        "202723",
+        "ece489",
+        "effff1"
+      ],
+      "portrait": "portrait-31.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-31.png",
+      "item": "Throwable bones"
+    },
+    {
+      "script": "private_advent_32",
+      "name": "Tainted Bethany",
+      "group": 1,
+      "tagline": "The Zealot",
+      "effectName": "Lemegeton",
+      "colors": [
+        "301444",
+        "a75bf4",
+        "a9ffe1"
+      ],
+      "portrait": "portrait-32.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-32.png",
+      "item": "Lemegeton"
+    },
+    {
+      "script": "private_advent_33",
+      "name": "Tainted Jacob",
+      "group": 1,
+      "tagline": "The Deserter",
+      "effectName": "Dark Esau’s Pursuit",
+      "colors": [
+        "3e1013",
+        "f84830",
+        "fbd892"
+      ],
+      "portrait": "portrait-33.webp",
+      "jingle": "start-tainted.mp3",
+      "stats": "stats-33.png",
+      "item": "Anima Sola"
+    }
+  ],
+  "font": {
+    "metrics": "paper-font.json",
+    "image": "paper-font.png"
+  },
+  "stamps": {
+    "star": "star-stamp.png",
+    "tree": "tree-stamp.svg"
+  },
+  "switchSounds": [
+    "select-left.wav",
+    "select-right.wav"
+  ],
+  "splash": [
+    "Who am I?",
+    "Get in the box",
+    "Where are you?",
+    "Are you sure you want me to die?",
+    "Lost",
+    "Mom?"
+  ],
+  "papers": {
+    "sheet": [
+      "paper-0.png",
+      "paper-1.png"
+    ],
+    "countdown": "note-countdown.png",
+    "item": "note-item.png",
+    "mode": "note-roster.png",
+    "achievement": [
+      "note-stamps-0.png",
+      "note-stamps-1.png"
+    ],
+    "backdrop": "selection-wall.png"
+  },
+  "arrows": [
+    "arrow-1.png",
+    "arrow-2.png"
+  ],
+  "rosterSounds": [
+    "flip-light.wav",
+    "flip-dark.wav"
+  ],
+  "splashSymbols": [
+    {
+      "text": "Isaac with wings",
+      "image": "splash-02.png"
+    },
+    {
+      "text": "A book with a cross",
+      "image": "splash-09.png"
+    },
+    {
+      "text": "A Polaroid",
+      "image": "splash-17.png"
+    },
+    {
+      "text": "A key",
+      "image": "splash-26.png"
+    },
+    {
+      "text": "A die",
+      "image": "splash-30.png"
+    },
+    {
+      "text": "A house on a hill",
+      "image": "splash-38.png"
+    },
+    {
+      "text": "A treasure chest",
+      "image": "splash-45.png"
+    }
+  ],
+  "splashArt": [
+    {
+      "text": "Who am I?",
+      "image": "splash-51.png"
+    },
+    {
+      "text": "Get in the box",
+      "image": "splash-52.png"
+    },
+    {
+      "text": "Where are you?",
+      "image": "splash-53.png"
+    },
+    {
+      "text": "Are you sure you want me to die?",
+      "image": "splash-54.png"
+    },
+    {
+      "text": "Lost",
+      "image": "splash-55.png"
+    },
+    {
+      "text": "Mom?",
+      "image": "splash-56.png"
+    }
+  ]
+}

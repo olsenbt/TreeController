@@ -82,9 +82,9 @@ function smoothLoop(clip) {
   return clip;
 }
 
-export function makeAdventPicker({ play, fetchMedia, leave }) {
+export function makeAdventPicker({ play, fetchMedia, mediaUrl, leave }) {
   const dialog = node('dialog', 'advent-picker');
-  dialog.id = 'private-advent';
+  dialog.id = 'advent-character-picker';
   const back = arrowButton('picker-back', '←', 'Back to effects');
   const sound = button('picker-sound', '');
   const soundInk = ink('paper', 'Sound on');
@@ -178,7 +178,10 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
   function asset(file) {
     if (!media.assets.has(file)) {
       const request = media;
-      const pending = fetchMedia(file).then(response => response.blob()).catch(error => {
+      const pending = fetchMedia(file, gift).then(response => {
+        if (!response.ok) throw new Error('Character art unavailable');
+        return response.blob();
+      }).catch(error => {
         request.assets.delete(file);
         throw error;
       });
@@ -188,6 +191,8 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
   }
 
   function image(file) {
+    const direct = mediaUrl?.(gift, file);
+    if (direct) return Promise.resolve(direct);
     const request = media;
     if (!request.images.has(file)) {
       request.images.set(file, asset(file).then(blob => {
@@ -195,7 +200,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
         const url = URL.createObjectURL(blob);
         request.urls.add(url);
         return url;
-      }));
+      }).catch(error => { request.images.delete(file); throw error; }));
     }
     return request.images.get(file);
   }
@@ -552,9 +557,8 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
       buildWheel();
       typeface();
       loopMenu();
-      for (const line of [...(gift.splashArt || []), ...(gift.splashSymbols || [])]) {
-        if (line.image) image(line.image).catch(() => {});
-      }
+      const firstSplash = gift.splashArt?.find(line => line.image)?.image;
+      if (firstSplash) image(firstSplash).then(url => { if (url) { const artwork = new Image(); artwork.src = url; } }).catch(() => {});
       if (audioContext) {
         const sounds = new Set([...gift.characters.map(entry => entry.jingle || gift.jingle),
           ...(gift.switchSounds || []), ...(gift.rosterSounds || [])]);

@@ -217,29 +217,30 @@
   <dialog id="gathering" aria-labelledby="gathering-heading">
     <header class="gathering-header">
       <button type="button" id="gathering-back" aria-label="Back to previous workshop screen">←</button>
-      <button type="button" class="gathering-seal" id="gathering-seal" aria-label="Workshop seal">✧</button>
+      <button type="button" class="gathering-seal" id="gathering-seal" aria-label="Jedi Order workshop seal"><img src="./assets/gathering/jedi.svg" alt=""></button>
       <h2 id="gathering-heading">The Gathering</h2>
       <div class="gathering-header-actions">
-        <button type="button" id="gathering-sound" aria-pressed="true" aria-label="Workshop sound">Sound</button>
-        <button type="button" data-go="settings">Settings</button>
+        <button type="button" id="gathering-sound" aria-pressed="true" aria-label="Workshop sound"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button>
+        <button type="button" data-go="settings" aria-label="Workshop settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
         <button type="button" id="gathering-close" aria-label="Return to Advent calendar">Exit</button>
       </div>
     </header>
     <nav class="gathering-modes" id="gathering-progress" aria-label="Assembly progress">
-      <button type="button" data-step="crystal">Crystal</button><button type="button" data-step="family">Family</button>
-      <button type="button" data-step="assembly">Hilt</button><button type="button" data-step="blade">Blade</button>
-      <button type="button" data-step="review">Review</button>
+      <button type="button" data-step="crystal"><i aria-hidden="true">◆</i>Crystal</button><button type="button" data-step="family"><i aria-hidden="true">◇</i>Family</button>
+      <button type="button" data-step="assembly"><i aria-hidden="true">⟐</i>Hilt</button><button type="button" data-step="blade"><i aria-hidden="true">╱</i>Blade</button>
+      <button type="button" data-step="review"><i aria-hidden="true">✧</i>Review</button>
     </nav>
     <div class="gathering-body">
       <section class="gathering-entrance" data-panel="entrance" aria-labelledby="gathering-entrance-title">
         <div class="gathering-entrance-copy">
           <p class="gathering-date">Advent · December 10</p>
-          <h3 id="gathering-entrance-title">The<br>Gathering</h3>
-          <p>Construct your weapon. Discover your connection to the Force.</p>
+          <img class="gathering-entrance-mark" src="./assets/gathering/jedi.svg" alt="">
+          <h3 id="gathering-entrance-title">The Gathering</h3>
+          <p>Enter the workshop. Build a lightsaber of your own.</p>
           <div class="gathering-entrance-actions">
             <button type="button" class="gathering-primary" id="gathering-begin">Begin construction <span aria-hidden="true">→</span></button>
-            <button type="button" data-go="vault">My lightsabers</button><button type="button" data-go="gallery">Legendary lightsabers</button>
-            <button type="button" data-go="force">Force training</button><button type="button" data-go="duel">Duel arena</button>
+            <button type="button" data-go="vault"><i aria-hidden="true">◇</i>My lightsabers</button><button type="button" data-go="gallery"><i aria-hidden="true">✧</i>Legendary lightsabers</button>
+            <button type="button" data-go="force"><i aria-hidden="true">◉</i>Force training</button><button type="button" data-go="duel"><i aria-hidden="true">✕</i>Duel arena</button>
           </div>
         </div>
       </section>
@@ -248,11 +249,7 @@
         <div class="gathering-stage" id="gathering-stage">
           <canvas id="gathering-tree" aria-label="Mapped LED tree preview" role="img"></canvas>
           <div id="gathering-drag" class="gathering-drag" aria-hidden="true">
-            <div class="gathering-model" id="gathering-model">
-              <i class="gathering-beam"></i><i class="gathering-beam"></i><i class="gathering-beam"></i>
-              <div class="gathering-hilt"><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="gathering-hilt gathering-hilt-secondary"><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
+            <canvas id="gathering-model"></canvas>
           </div>
           <div class="gathering-stage-label"><strong id="gathering-color-name">Blue</strong><span id="gathering-configuration">Single blade</span></div>
           <button type="button" id="gathering-rotate" class="gathering-inspect">Rotate hilt</button>
@@ -287,7 +284,7 @@
         <button type="button" id="gathering-finish-hilt">Continue to blade</button>
       </section>
       <section class="gathering-panel" data-panel="blade" hidden>
-        <h3>Blade configuration</h3><div class="gathering-options" id="gathering-blades"></div><p id="gathering-blade-detail"></p>
+        <h3>Blade configuration</h3><div class="gathering-options" id="gathering-blades"></div><p id="gathering-blade-detail"></p><button type="button" id="gathering-blade-preview" aria-pressed="true">Hide preview blade</button>
         <label class="gathering-field" id="gathering-secondary-field" hidden>Secondary crystal<select id="gathering-secondary"></select></label>
         <fieldset id="gathering-offhand" hidden><legend>Secondary hilt</legend><div id="gathering-offhand-parts" class="gathering-parts"></div><div id="gathering-offhand-tuning" class="gathering-sliders"></div></fieldset>
         <div class="gathering-sliders" id="gathering-blade-tuning"></div><button type="button" class="gathering-primary" id="gathering-seal-hilt">Review assembly</button>
@@ -335,9 +332,14 @@
         <button type="button" class="gathering-primary" id="gathering-display">Activate display</button>
       </section>
       <section class="gathering-panel" data-panel="settings" hidden>
-        <h3>Workshop settings</h3><div class="gathering-sliders" id="gathering-volumes"></div>
+        <h3>Workshop settings</h3>
+        <fieldset><legend>Motion</legend><div class="gathering-sliders" id="gathering-sensitivity"></div>
         <label class="gathering-check"><input type="checkbox" id="gathering-reduced"> Reduce workshop motion</label>
         <button type="button" id="gathering-settings-calibrate">Recalibrate motion</button>
+        <p>If iPhone shows Undo Typing, turn off Shake to Undo in Accessibility → Touch.</p></fieldset>
+        <fieldset><legend>Sound</legend><div class="gathering-sliders" id="gathering-volumes"></div>
+        <div class="gathering-actions"><select id="gathering-sound-cue" aria-label="Audio cue"></select><label class="gathering-upload">Add recording<input type="file" id="gathering-sound-file" accept="audio/*"></label></div>
+        <p id="gathering-sound-status" role="status"></p></fieldset>
       </section>
     </div>
     <footer class="gathering-footer"><p id="gathering-tree-status" role="status"></p><p id="gathering-feedback" role="status"></p><button type="button" id="gathering-join">Join tree</button></footer>

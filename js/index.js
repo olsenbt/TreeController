@@ -41,14 +41,17 @@ const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
 });
 const privatePicker = makeAdventPicker({
   play,
-  fetchMedia: file => requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
+  mediaUrl: (gift, file) => gift === isaacGift ? './assets/isaac/' + encodeURIComponent(file) : undefined,
+  fetchMedia: (file, gift) => gift === isaacGift ? fetch('./assets/isaac/' + encodeURIComponent(file))
+    : requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
   leave() {
     if (location.hash !== '#effects') history.pushState(null, '', '#effects');
     switchPage();
-    $('effect-list').querySelector('[aria-controls="private-advent"]')?.focus({ preventScroll: true });
+    $('effect-list').querySelector('[aria-controls="advent-character-picker"]')?.focus({ preventScroll: true });
   },
 });
-const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, 'private-advent': () => privatePicker.open(privateGift) };
+const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering,
+  isaac: () => privatePicker.open(isaacGift), 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
 const adventByScript = new Map([...adventEffects, gatheringEffect].map(effect => [effect.script, effect]));
 const effectByKey = new Map([
@@ -75,6 +78,7 @@ let advent = [];
 let calendar = [];
 let standardCalendar = [];
 let privateGift;
+let isaacGift;
 let countdownMode = 0;
 let scheduledDay;
 let frameEnabled = false;
@@ -265,15 +269,19 @@ function makeActivityCard(effect) {
   const marvel = effect.activity === 'marvel';
   const hiddenGift = effect.activity === 'private-advent';
   const gathering = effect.activity === 'gathering';
-  const control = button('effect-card ' + (marvel ? 'shield-card' : gathering ? 'gathering-card' : hiddenGift ? '' : 'omnitrix-card'));
-  const emblem = marvel ? node('img') : gathering ? node('span', 'gathering-card-emblem', '✧') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
+  const isaac = effect.activity === 'isaac';
+  const control = button('effect-card ' + (marvel ? 'shield-card' : gathering ? 'gathering-card' : isaac ? 'isaac-card' : hiddenGift ? '' : 'omnitrix-card'));
+  const emblem = marvel || gathering || isaac ? node('img', 'activity-emblem') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
   if (marvel) {
     emblem.src = marvelMedia('shield');
+    emblem.alt = '';
+  } else if (gathering || isaac) {
+    emblem.src = gathering ? './assets/gathering/jedi.svg' : './assets/isaac/isaac-face.webp';
     emblem.alt = '';
   } else emblem.setAttribute('aria-hidden', 'true');
   control.append(emblem, node('span', 'effect-name', effect.name));
   control.setAttribute('aria-haspopup', 'dialog');
-  control.setAttribute('aria-controls', effect.activity);
+  control.setAttribute('aria-controls', isaac || hiddenGift ? 'advent-character-picker' : effect.activity);
   control.addEventListener('click', activities[effect.activity]);
   return control;
 }
@@ -859,7 +867,13 @@ function renderAdvent() {
     control.dataset.state = state;
     control.dataset.day = effect.day;
     control.setAttribute('aria-label', 'December ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
-    control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
+    if (state !== 'locked' && ['isaac', 'gathering'].includes(effect.activity)) {
+      control.dataset.activity = effect.activity;
+      const emblem = node('img', 'activity-emblem');
+      emblem.alt = '';
+      emblem.src = effect.activity === 'isaac' ? './assets/isaac/isaac-face.webp' : './assets/gathering/jedi.svg';
+      control.append(emblem);
+    } else control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
     control.addEventListener('click', () => openCalendarDay(effect));
     return control;
   }));
@@ -885,10 +899,16 @@ function renderCountdown() {
 
 async function loadAdvent() {
   try {
-    const response = await fetch('./adventContents.json');
+    const [response, isaac] = await Promise.all([fetch('./adventContents.json'), fetch('./assets/isaac/gift.json')
+      .then(response => response.ok ? response.json() : null).catch(() => null)]);
     if (!response.ok) throw new Error('Advent unavailable');
     advent = (await response.json()).map(archiveEffect);
     standardCalendar = calendarEffects(advent, effects, season);
+    if (isaac?.year === season) {
+      isaacGift = isaac;
+      standardCalendar[isaac.day - 1] = { day: isaac.day, name: isaac.name, key: 'calendar-' + isaac.day, activity: 'isaac' };
+      registerCharacterEffects(isaac);
+    }
     for (const effect of [...advent, ...standardCalendar]) effectByKey.set(effect.key, effect);
     refreshCalendar();
     for (const effect of calendar) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
@@ -899,7 +919,7 @@ async function loadAdvent() {
 
 function refreshCalendar() {
   calendar = [...standardCalendar];
-  if (privateGift && calendar[privateGift.day - 1]) {
+  if (privateGift && privateGift.day !== isaacGift?.day && calendar[privateGift.day - 1]) {
     const { day, name } = privateGift;
     calendar[day - 1] = { day, name, key: 'calendar-' + day, activity: 'private-advent' };
   }
@@ -912,13 +932,16 @@ function setPrivateGift(next) {
     privatePicker.close();
     for (const entry of privateGift.characters) effectByKey.delete(entry.script);
   }
-  privateGift = next?.year === season ? next : undefined;
-  if (privateGift) {
-    for (const entry of privateGift.characters) {
-      effectByKey.set(entry.script, { script: entry.script, name: entry.effectName, colors: entry.colors, requiresUpdatedPi: true });
-    }
-  }
+  privateGift = next?.year === season && next.day !== isaacGift?.day ? next : undefined;
+  if (privateGift) registerCharacterEffects(privateGift);
+  if (isaacGift) registerCharacterEffects(isaacGift);
   if (standardCalendar.length) refreshCalendar();
+}
+
+function registerCharacterEffects(gift) {
+  for (const entry of gift.characters) {
+    effectByKey.set(entry.script, { script: entry.script, name: entry.effectName, colors: entry.colors, requiresUpdatedPi: true });
+  }
 }
 
 function renderDev() {

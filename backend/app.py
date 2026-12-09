@@ -53,6 +53,7 @@ ADMIN_PASSWORD_FILE = ROOT / ".tree_admin_password"
 SESSION_KEY_FILE = ROOT / ".tree_session_key"
 WEB_ROOT = ROOT / "web"
 PRIVATE_ADVENT = ROOT / "private_advent"
+ISAAC = ROOT / "isaac"
 if HARDWARE == "gpio":
     install_seattle_link(app, ROOT)
 
@@ -69,6 +70,15 @@ def private_gift():
 def private_scripts():
     gift = private_gift()
     return {entry["script"] for entry in gift["characters"]} if gift else set()
+
+
+@lru_cache(maxsize=1)
+def isaac_scripts():
+    try:
+        count = len(json.loads((ISAAC / "profiles.json").read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return set()
+    return {f"private_advent_{index:02d}" for index in range(count)}
 
 
 def load_password(variable="TREE_PASSWORD", path=PASSWORD_FILE):
@@ -444,6 +454,8 @@ def run_effect(script):
         return start_effect(script, ROOT / "seasonal_effects.py", (script, "--positions", "led_positions.json"))
     if script in private_scripts():
         return start_effect(script, PRIVATE_ADVENT / "light_show.py", (script, "--positions", "led_positions.json"))
+    if script in isaac_scripts():
+        return start_effect(script, ISAAC / "light_show.py", (script, "--positions", "led_positions.json"))
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 
