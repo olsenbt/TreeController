@@ -12,10 +12,15 @@ import { gatheringEffect } from './gathering-preview.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
+const SEATTLE_LINK = 'https://api.bennettolsen.us/seattle';
 const localHub = location.origin === LOCAL_APP;
+function seattleBase() {
+  const saved = getStored('seattle_address');
+  return localHub ? LOCAL_APP : saved?.startsWith('https://') ? saved : SEATTLE_LINK;
+}
 const trees = {
   olympia: { name: 'Olympia', api: 'https://api.bennettolsen.us', pixelCount: 1000 },
-  local: { name: 'Seattle', api: (!localHub && getStored('seattle_address')) || LOCAL_APP, pixelCount: 100 },
+  local: { name: 'Seattle', api: seattleBase(), pixelCount: 100 },
 };
 const treeParameter = new URLSearchParams(location.search).get('tree');
 let selectedTree = Object.hasOwn(trees, treeParameter) ? treeParameter : localHub ? 'local' : 'olympia';
@@ -29,7 +34,11 @@ let role;
 const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
-const openGathering = makeGathering($('gathering'), gatheringConnection);
+const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
+  if (location.hash !== '#advent') history.pushState(null, '', '#advent');
+  switchPage();
+  $('calendar').querySelector('[data-day="10"]')?.focus({ preventScroll: true });
+});
 const privatePicker = makeAdventPicker({
   play,
   fetchMedia: file => requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
@@ -295,8 +304,12 @@ function seattleLanRequest(origin) {
   return origin === LOCAL_APP && !localHub;
 }
 
-async function requestApi(path, credential, effectKey, payload, timeout = 10000) {
-  const url = new URL(path, trees[selectedTree].api);
+function controllerUrl(path, base = trees[selectedTree].api) {
+  return new URL(base + path);
+}
+
+async function requestApi(path, credential, effectKey, payload, timeout = 10000, base) {
+  const url = controllerUrl(path, base);
   if (effectKey) url.searchParams.set('effect', effectKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
@@ -345,6 +358,12 @@ function gatheringConnection(previewOnly = false) {
       if (!valid()) throw Error('Tree selection changed');
       const response = await requestApi('/frame', credential, undefined, undefined, 2000);
       if (response.status === 200) return new Uint8Array(await response.arrayBuffer());
+    },
+    async collection(vault, items) {
+      if (!valid()) throw Error('Tree selection changed');
+      const url = '/gathering/collection?' + new URLSearchParams({ vault });
+      const response = await requestApi(url, credential, undefined, items ? { items } : undefined, 5500);
+      return response.json();
     },
     playing() {
       if (!valid()) return;
@@ -577,19 +596,19 @@ async function loadTreeLayout(generation) {
 
 async function verifyTree(tree, credential, remember, generation) {
   const endpoint = '/verify?format=json&connect=1' + (remember ? '&remember=1' : '');
-  const delays = tree === 'local' ? [0, 450, 1200] : [0];
-  const lan = tree === 'local' && seattleLanRequest(trees[tree].api);
-  for (const [attempt, delay] of delays.entries()) {
-    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+  const configured = seattleBase();
+  const bases = tree === 'olympia' ? [trees.olympia.api] : [...new Set([configured, !localHub ? SEATTLE_LINK : configured, LOCAL_APP])];
+  for (const [attempt, base] of bases.entries()) {
     if (generation !== connectionGeneration) return null;
     try {
-      const timeout = lan && attempt === 0 ? 15000 : (tree === 'local' && trees[tree].api === LOCAL_APP ? 2400 : 10000);
-      const response = await requestApi(endpoint, credential, undefined, undefined, timeout);
-      return await response.json();
+      const response = await requestApi(endpoint, credential, undefined, undefined, seattleLanRequest(base) ? 15000 : 10000, base);
+      const verified = await response.json();
+      if (generation === connectionGeneration) trees[tree].api = base;
+      return verified;
     } catch (error) {
-      const transient = error instanceof TypeError || error.name === 'AbortError' || [502, 503, 504].includes(error.status);
-      if (!transient || attempt === delays.length - 1) throw error;
-      if ($('connect-dialog').open) $('connect-status').textContent = 'Seattle is taking a moment. Retrying…';
+      const transient = error instanceof TypeError || error instanceof SyntaxError || error.name === 'AbortError' || [404, 502, 503, 504].includes(error.status);
+      if (!transient || attempt === bases.length - 1) throw error;
+      if ($('connect-dialog').open) $('connect-status').textContent = 'Trying Seattle’s local network connection…';
     }
   }
 }
@@ -671,10 +690,8 @@ async function connect(credential, { form = false, remember } = {}) {
       connectionUnavailable = !online;
       let message = 'Could not reach Olympia. Try again.';
       if (tree === 'local') {
-        if (seattleLanRequest(trees[tree].api)) {
-          message = 'Could not reach Seattle. Allow local network access if your browser asks, or open Seattle directly.';
-        } else if (!localHub) {
-          message = 'Could not reach the saved Seattle address. Check it in Settings or open Seattle directly.';
+        if (!localHub) {
+          message = 'Seattle’s HTTPS link is unavailable. On Seattle Wi‑Fi, allow local network access if asked, or open Seattle directly.';
         } else {
           message = 'The Seattle controller did not respond. Try connecting again.';
         }
@@ -753,7 +770,7 @@ async function clearMarvel(effect, scope, unloading = false) {
   const playback = current;
   if (treeCredential) {
     if (unloading) {
-      const url = new URL(path, trees[selectedTree].api);
+      const url = controllerUrl(path);
       const headers = { Authorization: 'Bearer ' + treeCredential };
       const options = { headers, keepalive: true };
       if (seattleLanRequest(url.origin)) options.targetAddressSpace = 'local';
@@ -1154,7 +1171,7 @@ $('seattle-settings').addEventListener('submit', event => {
   event.preventDefault();
   if (checking || busy || selectedTree !== 'local' || localHub) return;
   const address = $('seattle-address').value.trim();
-  let origin = LOCAL_APP;
+  let origin = SEATTLE_LINK;
   if (address) {
     try {
       const url = new URL(address);
@@ -1170,8 +1187,8 @@ $('seattle-settings').addEventListener('submit', event => {
     signOut();
     trees.local.api = origin;
   }
-  setStored('seattle_address', origin === LOCAL_APP ? null : origin);
-  $('seattle-address').value = origin === LOCAL_APP ? '' : origin;
+  setStored('seattle_address', origin === SEATTLE_LINK ? null : origin);
+  $('seattle-address').value = origin === SEATTLE_LINK ? '' : origin;
   $('seattle-address-error').textContent = 'Seattle address saved.';
 });
 $('developer-login').addEventListener('click', () => {

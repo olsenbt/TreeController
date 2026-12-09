@@ -9,7 +9,9 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import RLock
+from threading import RLock, Timer
+from time import monotonic
+from urllib.parse import urlencode
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
@@ -19,9 +21,10 @@ from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
 from gathering_effect import SCRIPT as GATHERING_EFFECT
-from gathering_session import StationUnavailable, Workshop
+from gathering_session import StationUnavailable, Workshop, read_config
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from marvel_effects import EFFECTS as MARVEL_EFFECTS
+from seattle_link import install_seattle_link
 from seasonal_effects import EFFECTS as SEASONAL_EFFECTS
 from spatial_effects import EFFECTS
 
@@ -50,6 +53,8 @@ ADMIN_PASSWORD_FILE = ROOT / ".tree_admin_password"
 SESSION_KEY_FILE = ROOT / ".tree_session_key"
 WEB_ROOT = ROOT / "web"
 PRIVATE_ADVENT = ROOT / "private_advent"
+if HARDWARE == "gpio":
+    install_seattle_link(app, ROOT)
 
 
 @lru_cache(maxsize=1)
@@ -411,6 +416,10 @@ def run_script():
     script = request.args.get("script", "")
     if script in ADMIN_EFFECTS and role != "admin":
         abort(403, "Developer access required.")
+    return run_effect(script)
+
+
+def run_effect(script):
     if script == "stop":
         return turn_off()
     if script == "paint":
@@ -454,6 +463,42 @@ def start_gathering():
                         (str(gathering.path), "--positions", "led_positions.json"))
 
 
+def expire_gathering(epoch):
+    with lock:
+        if playback.get("script") != GATHERING_EFFECT or gathering.epoch != epoch:
+            return
+        now = monotonic()
+        remaining = [station[1] - now for station in gathering.stations if station and station[1] > now]
+        if remaining:
+            schedule_gathering_expiry(epoch, max(remaining) + .15)
+            return
+        if gathering.display or gathering.resume is None:
+            return
+        previous = gathering.resume
+        script = previous.get("script", "stop")
+        params = {"effect": previous.get("effect", script), "label": previous.get("label", "")}
+        with app.test_request_context("/run_script?" + urlencode(params)):
+            try:
+                if script in {"set_colors", "set_lights", "set_gradient"} and previous.get("colors"):
+                    if script == "set_gradient":
+                        result = start_effect(script, ROOT / "gradient.py", previous["colors"], one_shot=True, colors=previous["colors"])
+                    else:
+                        result = write_colors(script, previous["colors"])
+                else:
+                    result = run_effect(script)
+                if isinstance(result, tuple) and result[1] >= 400:
+                    turn_off()
+            except Exception:
+                app.logger.exception("Could not restore the tree after the workshop")
+                turn_off()
+
+
+def schedule_gathering_expiry(epoch, seconds=12.2):
+    timer = Timer(seconds, expire_gathering, (epoch,))
+    timer.daemon = True
+    timer.start()
+
+
 @app.route("/gathering", methods=["POST"])
 def gathering_input():
     global gathering
@@ -467,16 +512,70 @@ def gathering_input():
                 if data.get("command") != "join":
                     abort(409, "The lightsaber workshop is no longer on the tree.")
                 gathering = Workshop(gathering.path)
+                gathering.resume = current.copy()
+                previous = read_frame(frame_path) if current["script"] != "stop" else None
+                previous_path = runtime_path / "gathering-previous.rgb"
+                if previous is not None:
+                    previous_path.write_bytes(previous)
+                else:
+                    previous_path.unlink(missing_ok=True)
                 initial = gathering.dispatch(data)
                 _, status = start_gathering()
                 if status != 200:
                     abort(status, "Could not start the workshop.")
+                schedule_gathering_expiry(gathering.epoch)
                 return jsonify(initial)
-            return jsonify(gathering.dispatch(data))
+            empty = gathering.empty(monotonic())
+            snapshot = gathering.dispatch(data)
+            if data.get("command") == "leave" and gathering.empty(monotonic()):
+                expire_gathering(gathering.epoch)
+            elif data.get("command") == "join" and empty:
+                schedule_gathering_expiry(gathering.epoch)
+            return jsonify(snapshot)
         except ValueError as error:
             abort(400, str(error))
         except StationUnavailable as error:
             abort(409, str(error))
+
+
+@app.route("/gathering/collection", methods=["GET", "POST"])
+def gathering_collection():
+    require_auth()
+    vault = request.args.get("vault", "")
+    if not re.fullmatch(r"[a-f0-9]{32}", vault):
+        abort(400, "A household vault identifier is required.")
+    folder = ROOT / ".gathering_vaults"
+    target = folder / (vault + ".json")
+    if request.method == "GET":
+        try:
+            return jsonify(json.loads(target.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            return jsonify([])
+    items = json_input().get("items")
+    if not isinstance(items, list) or len(items) > 32:
+        abort(400, "A household vault can hold up to 32 sabers.")
+    try:
+        entries = []
+        identifiers = set()
+        for item in items:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid saber record.")
+            identifier, name, owner, created = (item.get(key) for key in ("id", "name", "owner", "created"))
+            if (not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{32}", identifier) or identifier in identifiers
+                    or not isinstance(name, str) or not 1 <= len(name) <= 40 or not isinstance(owner, str) or not 1 <= len(owner) <= 30
+                    or not isinstance(created, str) or len(created) > 32):
+                raise ValueError("Invalid saber record.")
+            entries.append(dict(id=identifier, name=name, owner=owner, created=created, version=2,
+                                favorite=item.get("favorite") is True, config=read_config(item.get("config"))))
+            identifiers.add(identifier)
+    except ValueError as error:
+        abort(400, str(error))
+    with lock:
+        folder.mkdir(mode=0o700, exist_ok=True)
+        temp = target.with_suffix(".tmp")
+        temp.write_text(json.dumps(entries, ensure_ascii=False), encoding="utf-8")
+        temp.replace(target)
+    return jsonify(entries)
 
 
 def run_marvel(script):

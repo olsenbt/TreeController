@@ -1,12 +1,4 @@
-export const crystals = {
-  blue: ['Blue', '3079ff', 'Steady blue pulses'], green: ['Green', '2bff70', 'Rolling green waves'],
-  red: ['Red', 'ff2035', 'Volatile crimson currents'], purple: ['Purple', 'ad47ff', 'Violet and magenta currents'],
-  yellow: ['Yellow', 'ffd22c', 'Golden ripples'], white: ['White', 'deefff', 'Silver-white shimmer'],
-  cyan: ['Cyan', '34faf4', 'Flowing turquoise'], orange: ['Orange', 'ff7125', 'Warm plasma'],
-  black: ['Black', '1f2535', 'Dark core with white edges'],
-};
-export const blades = { single: 'Single blade', double: 'Double-bladed', crossguard: 'Crossguard', dual: 'Dual wield' };
-export const defaultSaber = { crystal: 'blue', secondary: 'cyan', blade: 'single', parts: [0, 0, 0, 0, 0] };
+import { crystals, defaultSaber } from './gathering-design.js';
 export const abilities = {
   push: ['Force Push', 1.25, 'Expanding blue shockwave'], pull: ['Force Pull', 1.45, 'Inward spiral'],
   lightning: ['Force Lightning', 1.45, 'Branching violet arcs'], heal: ['Force Heal', 2, 'Green and gold energy'],
@@ -27,14 +19,8 @@ const colors = Object.fromEntries(Object.entries(crystals).map(([key, [, hex]]) 
 const white = [245, 250, 255], gold = [255, 159, 41], magenta = [255, 61, 171];
 const mix = (color, other, level) => color.map((value, i) => value + (other[i] - value) * level);
 
-export function validSaber(value) {
-  return value && Object.hasOwn(crystals, value.crystal) && Object.hasOwn(crystals, value.secondary) &&
-    Object.hasOwn(blades, value.blade) && Array.isArray(value.parts) && value.parts.length === 5 &&
-    value.parts.every(part => Number.isInteger(part) && part >= 0 && part <= 3);
-}
-
 export function newSaber(config = defaultSaber) {
-  return { config, active: false, changed: null, upright: 0 };
+  return { config, active: false, changed: null, upright: 0, orientation: 0, ceremony: false, fitted: 0 };
 }
 
 function current(crystal, phase, y, time, grain) {
@@ -46,29 +32,55 @@ function current(crystal, phase, y, time, grain) {
     case 'white': return .44 + .56 * wave(grain + 4 * time + 5 * y) ** 8;
     case 'cyan': return wave(3 * phase - 14 * y + 2 * time);
     case 'orange': return wave(2 * phase + 9 * y - 5 * time + 1.4 * Math.sin(7 * y + 4 * time));
+    case 'magenta': return .64 * wave(4 * phase - 9 * y + 3 * time) + .36 * wave(7 * y + 1.3 * Math.sin(time * 3));
     case 'black': return wave(2 * phase + 11 * y - 2 * time) ** 9;
     default: return .28 + .72 * wave(7 * y - 2 * time);
   }
 }
 
-function saberLight(saber, { x, z, height: y, phase, id }, time) {
-  const { crystal, secondary, blade, parts } = saber.config;
-  const [emitter, sleeve, switchStyle, grip, pommel] = parts;
-  const t = time * (1 + .11 * grip);
-  const flow = current(crystal, phase + .5 * sleeve, y, t, id * 2.39996);
+function saberLight(saber, { x, z, height: y, phase, id }, time, display) {
+  const { crystal, secondary, blade, parts, family, settings, secondarySettings, signature } = saber.config;
+  const [emitter, sleeve, switchStyle, grip, pommel, coreType] = parts;
+  const t = time * (1 + .11 * grip) * (display ? .35 + display.speed * 1.65 : 1);
+  phase += saber.orientation + .22 * (1.4 - settings.stability) * Math.sin(x * 12 - z * 5 + y * 6 - t);
+  let flow = current(crystal, phase + .5 * sleeve, y, t, id * 2.39996);
+  if (family === 1) flow *= .66 + .34 * wave(phase * 3 + 10 * y - t * 4.6);
+  if (family === 2) flow = .55 * flow + .45 * wave(3 * phase + 4 * y - t * 1.45);
+  if (family === 3) flow = Math.max(flow * .78, wave(6 * phase + 13 * y - 2 * t) ** 6);
+  if (family === 4) flow = Math.max(flow * .79, wave(14 * y - 6 * t + phase) ** 8);
+  if (coreType === 1 || coreType === 4) flow *= 1 - .18 * (1 - settings.stability) * wave(12 * y + phase * 4 - t * 8);
   let color = colors[crystal];
   if (crystal === 'purple') color = mix(color, magenta, .66 * wave(2 * phase - 3 * y + t));
-  if (blade === 'dual') color = mix(color, colors[secondary], wave(phase + 11 * y - 3 * t) ** 2);
-  const base = .025 + .068 * wave(2.4 * time) ** 2 + .035 * flow;
+  if (signature === 'mace') color = mix(color, white, .56 * wave(phase + 11 * y - t) ** 6);
+  if (signature === 'vader') flow *= .44 + .50 * wave(2 * t - y * 4);
+  if (signature === 'sidious') color = mix(color, colors.purple, wave(5 * phase - 14 * y + 9 * t) ** 6);
+  if (crystal !== 'black') color = mix(color, white, .22 * settings.tint);
+  if (blade === 'dual') {
+    const strand = wave(phase + 11 * y - 3 * t);
+    color = mix(color, mix(colors[secondary], white, .22 * secondarySettings.tint), strand ** (1.8 - secondarySettings.width));
+    flow = Math.max(flow * (.82 - .20 * strand), strand * (.28 + .46 * secondarySettings.intensity));
+  }
+  if (blade === 'double' && y < .5) color = mix(color, colors[secondary], clamp((.5 - y) * 11));
+  if (display?.style === 'resonance') flow = wave(Math.hypot(x, y - .48, z) * 17 - t * 2.1) ** 3;
+  if (display?.style === 'meditation') flow = .25 + .62 * wave(y * 6 - t * 1.7);
+  if (display?.style === 'guardian') flow = wave(phase * 3 - y * 10 - t * 2) ** 6;
+  if (display?.style === 'unstable') flow = .68 * flow + .32 * wave(15 * y + phase * 3 + Math.sin(t * 4) * 2);
+  if (display?.style === 'duality') color = mix(color, colors[secondary], wave(phase + 10 * y - t * 1.6));
+  if (display?.style === 'showcase') flow = Math.max(flow * .76, .78 * ridge(y - t % (19 - 12 * display.frequency) * 1.14, .18));
+  if (display) flow = .18 * display.stability + flow * (1 - .25 * display.stability);
+  const base = .047 + .090 * wave(2.4 * time) ** 2 + .041 * flow + .014 * saber.fitted;
   const age = saber.changed === null ? Infinity : Math.max(0, time - saber.changed);
   if (!saber.active && age > .8) return color.map(value => value * base);
-
-  const rise = clamp(age / (.70 + .09 * switchStyle));
+  if (saber.active && saber.ceremony && age < 3.5) {
+    const charge = age < 1 ? base * .8 * (1 - age) : Math.min(.9, .38 * (age - 1)) * ridge(Math.hypot(x, y - .48, z), .32 + .15 * wave(5 * age));
+    return mix(color, white, clamp((age - 2.4) * charge)).map(value => value * charge * (.48 + .52 * wave(age * 10)));
+  }
+  const rise = clamp((saber.active && saber.ceremony ? age - 3.5 : age) / (.53 + .068 * switchStyle));
   const progress = saber.active ? rise : 1 - clamp(age / .8);
-  const height = blade === 'double' ? Math.abs(y - .5) * 2 : y;
+  const height = (blade === 'double' ? Math.abs(y - .5) * 2 : y) * ((blade === 'shoto' ? 1.3 : 1.1) - .33 * settings.length);
   let front = ridge(height - progress, .17) * (saber.active ? 1 - rise ** 5 : .74);
   const helix = (9 + 1.1 * sleeve) * y - (2.5 + .5 * grip) * time;
-  const width = .12 + .022 * emitter;
+  const width = (.11 + .018 * emitter + .11 * settings.width) * (blade === 'shoto' ? .74 : 1);
   let near = Math.hypot(x, z);
   if (blade === 'dual') {
     near = Math.min(Math.hypot(x - .18 * Math.cos(helix), z + .18 * Math.sin(helix)),
@@ -79,14 +91,16 @@ function saberLight(saber, { x, z, height: y, phase, id }, time) {
     near = Math.min(near, width * (1 - vent));
     front = Math.max(front, vent * ridge(progress - .30, .17));
   }
-  const lit = clamp((progress - height) * 9 + .23);
+  const lit = saber.active && progress === 1 ? 1 : clamp((progress - height) * 9 + .23);
   const core = crystal === 'black' ? Math.max(ridge(near - width, .12) * .58, flow * .50)
     : ridge(near, width) * (.26 + .06 * pommel);
   const lift = clamp(saber.upright - time) * wave(y * 15 - 5 * time) ** 4;
   const plasma = blade === 'double' ? Math.max(flow * .7, wave(2 * phase + (y > .5 ? 1 : -1) * (12 * y - 3.8 * t)) ** 4) : flow;
-  const power = lit * (.27 + .47 * plasma + .12 * wave(phase + helix) ** 3 + .14 * lift);
+  const filament = wave(phase * 2 - y * 18 + t * 2.4) ** 9;
+  const power = lit * (.22 + .54 * plasma + .13 * wave(phase + helix) ** 3 + .14 * lift + .12 * filament) * (.62 + .55 * settings.intensity) *
+    (display ? display.brightness * (.65 + .45 * display.intensity) : 1);
   const warm = saber.active ? ridge(progress - .12, .14) * ridge(y, .24) : 0;
-  return mix(color, white, clamp(core * lit + .86 * front + .36 * warm))
+  return mix(color, white, clamp((core + .15 * filament) * lit + .86 * front + .36 * warm))
     .map(value => value * Math.max(base, power * (saber.active ? 1 : progress), .78 * front, .52 * warm));
 }
 
@@ -96,6 +110,14 @@ function overlay(event, { x, height: y, z, phase, id }, age) {
   const d = Math.hypot(x, y - .48, z);
   const grain = id * 2.39996;
   switch (kind) {
+    case 'part':
+    case 'assemble':
+    case 'preview':
+    case 'confirm': {
+      const origin = kind === 'part' ? [.82, .63, .50, .32, .13, .50, .57, .40][event.part] : .48;
+      const head = ridge(Math.hypot(x, y - origin, z) - 1.12 * age, .16);
+      return [Math.max(head, ridge(d, .28) * ridge(age, .36)), colors[event.crystal], .74 * head];
+    }
     case 'push': return [ridge(d - 1.13 * age, .19), [80, 180, 255], .6];
     case 'pull': return [ridge(d - (.82 - .62 * age), .24) * (.35 + .65 * wave(3 * phase + 11 * d + 10 * age) ** 3), [162, 109, 255], .45];
     case 'lightning': return [ridge(Math.sin(3 * phase - 12 * y + 2 * Math.sin(8 * y + 4 * age) + 8 * age), .63) * ridge(y - (.95 - .55 * age), .57), [121, 105, 255], .86];
@@ -144,7 +166,11 @@ function overlay(event, { x, height: y, z, phase, id }, age) {
       let distance = duel ? Math.hypot(x - origin, y - .51, z) + .05 : d;
       if (kind === 'horizontal') distance = (duel ? inward + .05 : x * direction + .58) + .15 * (y - .51) - .13 * z;
       if (kind === 'vertical') distance = duel ? inward + .05 + direction * .76 * (y - .51) : (direction > 0 ? y : 1 - y) + .26 * x + .06;
-      const gap = distance - age * (1.05 + .65 * strength);
+      if (kind === 'diagonal') {
+        const [dx, dy, dz] = event.vector;
+        distance = (duel ? inward + .05 : x * dx + .67) + (y - .51) * dy + z * dz;
+      }
+      const gap = distance - age * (1.05 + .65 * strength) * (event.blade === 'shoto' ? 1.32 : 1);
       const hot = ridge(gap, width);
       return [Math.max(hot, ridge(gap + .11, width + .16) * (.42 + .44 * strength)), colors[event.crystal], hot * (.66 + .33 * strength)];
     }
@@ -153,7 +179,7 @@ function overlay(event, { x, height: y, z, phase, id }, age) {
 
 export function addPreviewClash(events, strike) {
   const other = events.filter(event => event.duel && event.slot !== strike.slot && !event.matched &&
-    ['horizontal', 'vertical', 'thrust', 'block'].includes(event.kind) && strike.time - event.time < .58 &&
+    ['horizontal', 'vertical', 'diagonal', 'thrust', 'block'].includes(event.kind) && strike.time - event.time < .58 &&
     (strike.kind !== 'block' || event.kind !== 'block')).at(-1);
   if (!other) return;
   const block = [strike, other].find(event => event.kind === 'block');
@@ -180,7 +206,12 @@ export function makeSaberPreview(state) {
       prepared = { time, events: state.events.filter(event => event.kind !== 'stasis' && event.time <= time) };
     }
     const { time, events } = prepared;
-    let light = saberLight(state.sabers[state.duel ? 0 : state.slot], point, time);
+    let light;
+    if (state.scene === 'entrance') {
+      const { x, height, z, phase } = point;
+      const dust = wave(15 * height + 4 * phase - 2.9 * time) ** 11 * wave(5 * x - 7 * z + 4.6 * height + time * .7) ** 8;
+      light = gold.map(value => value * (.17 * (1 - height) ** 4 + .14 * dust));
+    } else light = saberLight(state.sabers[state.duel ? 0 : state.slot], point, time, state.display);
     if (state.duel) {
       const right = saberLight(state.sabers[1], point, time);
       light = mix(light, right, clamp(.5 + point.x * 3));

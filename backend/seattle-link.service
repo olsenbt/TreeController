@@ -1,0 +1,16 @@
+[Unit]
+Description=Seattle Christmas tree HTTPS link
+After=network-online.target tree-controller-local.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bennettolsen
+WorkingDirectory=/home/bennettolsen/Desktop/Xmas26
+ExecStart=/usr/bin/python3 /home/bennettolsen/Desktop/Xmas26/seattle_link.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

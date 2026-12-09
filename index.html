@@ -216,21 +216,34 @@
   </dialog>
   <dialog id="gathering" aria-labelledby="gathering-heading">
     <header class="gathering-header">
+      <button type="button" id="gathering-back" aria-label="Back to previous workshop screen">←</button>
       <button type="button" class="gathering-seal" id="gathering-seal" aria-label="Workshop seal">✧</button>
-      <div><p class="gathering-date">Advent · December 10</p><h2 id="gathering-heading">The Gathering</h2></div>
+      <h2 id="gathering-heading">The Gathering</h2>
       <div class="gathering-header-actions">
-        <button type="button" id="gathering-sound" aria-pressed="true">Sound</button>
-        <button type="button" id="gathering-close">Close</button>
+        <button type="button" id="gathering-sound" aria-pressed="true" aria-label="Workshop sound">Sound</button>
+        <button type="button" data-go="settings">Settings</button>
+        <button type="button" id="gathering-close" aria-label="Return to Advent calendar">Exit</button>
       </div>
     </header>
-    <nav class="gathering-modes" aria-label="Workshop mode">
-      <button type="button" data-mode="build" aria-pressed="true">Workshop</button>
-      <button type="button" data-mode="wield" aria-pressed="false">Wield</button>
-      <button type="button" data-mode="force" aria-pressed="false">Force training</button>
-      <button type="button" data-mode="duel" aria-pressed="false">Duel</button>
+    <nav class="gathering-modes" id="gathering-progress" aria-label="Assembly progress">
+      <button type="button" data-step="crystal">Crystal</button><button type="button" data-step="family">Family</button>
+      <button type="button" data-step="assembly">Hilt</button><button type="button" data-step="blade">Blade</button>
+      <button type="button" data-step="review">Review</button>
     </nav>
-    <div class="gathering-body" id="gathering-body">
-      <section class="gathering-scope" aria-label="Saber and tree preview">
+    <div class="gathering-body">
+      <section class="gathering-entrance" data-panel="entrance" aria-labelledby="gathering-entrance-title">
+        <div class="gathering-entrance-copy">
+          <p class="gathering-date">Advent · December 10</p>
+          <h3 id="gathering-entrance-title">The<br>Gathering</h3>
+          <p>Construct your weapon. Discover your connection to the Force.</p>
+          <div class="gathering-entrance-actions">
+            <button type="button" class="gathering-primary" id="gathering-begin">Begin construction <span aria-hidden="true">→</span></button>
+            <button type="button" data-go="vault">My lightsabers</button><button type="button" data-go="gallery">Legendary lightsabers</button>
+            <button type="button" data-go="force">Force training</button><button type="button" data-go="duel">Duel arena</button>
+          </div>
+        </div>
+      </section>
+      <section class="gathering-scope" id="gathering-scope" aria-label="Saber and tree preview" hidden>
         <div class="gathering-scope-head"><span id="gathering-blade-status">Crystal resonance</span><span id="gathering-feed">Preview</span></div>
         <div class="gathering-stage" id="gathering-stage">
           <canvas id="gathering-tree" aria-label="Mapped LED tree preview" role="img"></canvas>
@@ -242,48 +255,92 @@
             </div>
           </div>
           <div class="gathering-stage-label"><strong id="gathering-color-name">Blue</strong><span id="gathering-configuration">Single blade</span></div>
+          <button type="button" id="gathering-rotate" class="gathering-inspect">Rotate hilt</button>
         </div>
-        <div class="gathering-stage-controls">
-          <button type="button" class="gathering-primary" id="gathering-ignite" aria-keyshortcuts="Space">Ignite saber</button>
-          <button type="button" id="gathering-motion" aria-pressed="false">Enable motion</button>
+        <div class="gathering-stage-controls" id="gathering-hand-controls" hidden>
+          <button type="button" class="gathering-primary" id="gathering-ignite" aria-keyshortcuts="Space">Ignite saber</button><button type="button" id="gathering-motion" aria-pressed="false">Enable motion controls</button>
+          <button type="button" id="gathering-calibrate" hidden>Recalibrate</button><span id="gathering-motion-status" role="status"></span>
         </div>
-        <p class="gathering-motion-status" id="gathering-motion-status" role="status"></p>
-        <div class="gathering-station"><label for="gathering-slot">Station</label><select id="gathering-slot"><option value="0">Player 1</option><option value="1">Player 2</option></select><button type="button" id="gathering-join">Join tree</button></div>
-        <p class="gathering-tree-status" id="gathering-tree-status" role="status"></p>
       </section>
-      <section class="gathering-panel" data-panel="build" aria-labelledby="gathering-build-title">
-        <h3 id="gathering-build-title">Assemble your saber</h3>
-        <fieldset><legend>Kyber crystal</legend><div class="gathering-crystals" id="gathering-crystals"></div></fieldset>
-        <fieldset><legend>Blade configuration</legend><div class="gathering-options" id="gathering-blades"></div></fieldset>
-        <label class="gathering-field" id="gathering-secondary-field" hidden>Second crystal<select id="gathering-secondary"></select></label>
-        <fieldset><legend>Hilt components</legend><div class="gathering-parts" id="gathering-parts"></div></fieldset>
-        <details open id="gathering-collection"><summary>My collection</summary>
-          <form id="gathering-save" class="gathering-save"><input id="gathering-name" maxlength="40" aria-label="Saber name" placeholder="Name your saber" required><button type="submit">Save</button></form>
-          <div id="gathering-saved"></div><p id="gathering-storage-status" role="status"></p>
-        </details>
-        <details id="gathering-legends" hidden><summary>Legendary sabers</summary><div class="gathering-options" id="gathering-presets"></div></details>
-        <details id="gathering-archives" hidden><summary>Hidden transmissions</summary><div class="gathering-options" id="gathering-sequences"></div></details>
+      <section class="gathering-panel gathering-crystal-panel" data-panel="crystal" hidden>
+        <h3>Kyber chamber</h3>
+        <div class="gathering-ring" id="gathering-crystals" aria-label="Kyber crystals" tabindex="0">
+          <div class="gathering-pedestal" aria-hidden="true"><i></i><b></b></div><div class="gathering-orbit"></div>
+        </div>
+        <div class="gathering-ring-caption">
+          <button type="button" id="gathering-prev-crystal" aria-label="Previous crystal">←</button>
+          <div><h4 id="gathering-crystal-title"></h4><p id="gathering-crystal-stat"></p></div>
+          <button type="button" id="gathering-next-crystal" aria-label="Next crystal">→</button>
+        </div>
+        <p id="gathering-crystal-detail"></p>
+        <button type="button" class="gathering-primary" id="gathering-select-crystal">Select crystal</button>
+      </section>
+      <section class="gathering-panel" data-panel="family" hidden>
+        <h3>Design family</h3><div class="gathering-families" id="gathering-families"></div>
+        <button class="gathering-primary" type="button" id="gathering-select-family">Use family</button>
+      </section>
+      <section class="gathering-panel" data-panel="assembly" hidden>
+        <h3>Hilt workbench</h3><p id="gathering-part-progress"></p>
+        <div class="gathering-parts" id="gathering-parts" aria-label="Component to install"></div>
+        <div class="gathering-options gathering-part-options" id="gathering-part-options" aria-label="Available component designs"></div>
+        <p id="gathering-part-detail"></p><button class="gathering-primary" type="button" id="gathering-install">Install component</button>
+        <button type="button" id="gathering-finish-hilt">Continue to blade</button>
+      </section>
+      <section class="gathering-panel" data-panel="blade" hidden>
+        <h3>Blade configuration</h3><div class="gathering-options" id="gathering-blades"></div><p id="gathering-blade-detail"></p>
+        <label class="gathering-field" id="gathering-secondary-field" hidden>Secondary crystal<select id="gathering-secondary"></select></label>
+        <fieldset id="gathering-offhand" hidden><legend>Secondary hilt</legend><div id="gathering-offhand-parts" class="gathering-parts"></div><div id="gathering-offhand-tuning" class="gathering-sliders"></div></fieldset>
+        <div class="gathering-sliders" id="gathering-blade-tuning"></div><button type="button" class="gathering-primary" id="gathering-seal-hilt">Review assembly</button>
+      </section>
+      <section class="gathering-panel" data-panel="review" hidden>
+        <h3>Final assembly</h3><label class="gathering-field">Saber name<input id="gathering-name" maxlength="40" placeholder="Name your saber"></label>
+        <div id="gathering-review"></div><p id="gathering-ceremony-caption" role="status">Ready for ignition.</p>
+        <button type="button" class="gathering-primary" id="gathering-ceremony">Begin ignition ceremony</button><button type="button" id="gathering-review-save">Save lightsaber</button>
       </section>
       <section class="gathering-panel" data-panel="wield" aria-labelledby="gathering-wield-title" hidden>
         <h3 id="gathering-wield-title">Wield your saber</h3>
-        <p>With the blade lit, sweep the phone sideways or up and down. A forward thrust sends a wave through the branches. You can also swipe over the hilt.</p>
+        <p>Use small wrist movements. Swipe over the hilt to slash or tap it to thrust.</p>
         <div class="gathering-options" data-strikes></div>
-        <button type="button" class="gathering-display" id="gathering-display">Leave saber on display</button>
+        <div class="gathering-actions"><button type="button" data-go="force">Force training</button><button type="button" data-go="display">Display mode</button><button type="button" data-go="review">Save saber</button></div>
       </section>
       <section class="gathering-panel" data-panel="force" aria-labelledby="gathering-force-title" hidden>
-        <h3 id="gathering-force-title">Force training</h3>
-        <p>Tap an ability to cast it. Arm an ability to cast it with your next swing.</p>
-        <label class="gathering-field">Next swing<select id="gathering-armed"></select></label>
-        <div class="gathering-options gathering-abilities" id="gathering-abilities"></div>
+        <h3 id="gathering-force-title">Training holocron</h3>
+        <div class="gathering-ring gathering-force-ring" id="gathering-abilities" aria-label="Force abilities"><span id="gathering-force-symbol" aria-hidden="true">✧</span><div class="gathering-orbit"></div></div>
+        <h4 id="gathering-ability-title"></h4><p id="gathering-ability-detail"></p>
+        <button type="button" class="gathering-primary" id="gathering-cast">Activate ability</button><button type="button" id="gathering-arm" aria-pressed="false">Arm motion gesture</button>
       </section>
       <section class="gathering-panel" data-panel="duel" aria-labelledby="gathering-duel-title" hidden>
-        <h3 id="gathering-duel-title">Duel through the tree</h3>
-        <p>Join the same tree from two phones using different stations. Simultaneous slashes meet in gold. Time your block against the other station's strike.</p>
-        <div class="gathering-duel-status" id="gathering-duel-status" role="status"></div>
+        <h3 id="gathering-duel-title">Duel arena</h3>
+        <label class="gathering-field">Player name<input id="gathering-player" maxlength="30" placeholder="Player name"></label>
+        <div class="gathering-actions"><select id="gathering-round-mode" aria-label="Duel mode"><option value="free">Free Duel</option><option value="five">First to Five</option><option value="timed">Timed Duel</option><option value="sides">Jedi versus Sith</option></select><button type="button" id="gathering-create">Create duel</button></div>
+        <div class="gathering-actions"><input id="gathering-room" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" id="gathering-invite">Join duel</button></div>
+        <div class="gathering-duel-status" id="gathering-duel-status" role="status">Join the same tree on both devices.</div>
+        <div class="gathering-actions"><button type="button" id="gathering-ready" hidden>Ready</button><button type="button" id="gathering-rematch" hidden>Rematch</button><button type="button" id="gathering-duel-force">Force Push</button></div>
         <div class="gathering-options" data-strikes></div>
       </section>
+      <section class="gathering-panel" data-panel="vault" hidden>
+        <h3>Lightsaber vault</h3><label class="gathering-field">Household profile<input id="gathering-owner" maxlength="30" placeholder="Household"></label>
+        <div id="gathering-saved"></div><p id="gathering-storage-status" role="status"></p>
+        <button type="button" data-go="review">Save current lightsaber</button>
+      </section>
+      <section class="gathering-panel" data-panel="gallery" hidden>
+        <h3>Legendary lightsabers</h3><div id="gathering-presets"></div>
+        <details id="gathering-archives" hidden><summary>Hidden transmissions</summary><div class="gathering-options" id="gathering-sequences"></div></details>
+      </section>
+      <section class="gathering-panel" data-panel="display" hidden>
+        <h3>Ambient display</h3><p>Leave the assembled saber running on the tree when you exit the workshop.</p>
+        <label class="gathering-field">Display pattern<select id="gathering-display-style"></select></label>
+        <div class="gathering-sliders" id="gathering-display-tuning"></div>
+        <label class="gathering-check"><input type="checkbox" id="gathering-flash" checked> Reduced flash</label>
+        <button type="button" class="gathering-primary" id="gathering-display">Activate display</button>
+      </section>
+      <section class="gathering-panel" data-panel="settings" hidden>
+        <h3>Workshop settings</h3><div class="gathering-sliders" id="gathering-volumes"></div>
+        <label class="gathering-check"><input type="checkbox" id="gathering-reduced"> Reduce workshop motion</label>
+        <button type="button" id="gathering-settings-calibrate">Recalibrate motion</button>
+      </section>
     </div>
-    <p class="gathering-feedback" id="gathering-feedback" role="status"></p>
+    <footer class="gathering-footer"><p id="gathering-tree-status" role="status"></p><p id="gathering-feedback" role="status"></p><button type="button" id="gathering-join">Join tree</button></footer>
   </dialog>
   <dialog id="marvel" aria-labelledby="marvel-heading">
     <header class="shield-header">
