@@ -5,6 +5,7 @@ from binascii import Error as Base64Error
 from concurrent.futures import ThreadPoolExecutor
 from hmac import compare_digest
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -12,7 +13,7 @@ from threading import Condition
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 READ = {"test", "verify", "status", "layout", "frame", "run_script", "set_lights", "set_colors", "set_gradient", "gathering/collection"}
@@ -162,7 +163,7 @@ def forward(job, local="http://127.0.0.1:8000"):
         headers["Content-Type"] = "application/json"
     request = Request(f"{local}/{path}?{query}", data=body, headers=headers, method=method)
     try:
-        response = build_opener(NoRedirect).open(request, timeout=5)
+        response = build_opener(ProxyHandler({}), NoRedirect).open(request, timeout=5)
     except HTTPError as error:
         response = error
     except (URLError, TimeoutError):
@@ -190,9 +191,10 @@ def main():
     if local.scheme != "http" or local.hostname != "127.0.0.1" or local.path or local.username or local.query or local.fragment:
         parser.error("The Seattle agent must connect to the local controller on loopback.")
     headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     def call(path, body, timeout):
-        with build_opener(NoRedirect).open(Request(args.origin.rstrip("/") + path, json.dumps(body).encode(), headers), timeout=timeout) as response:
+        with build_opener(ProxyHandler({}), NoRedirect).open(Request(args.origin.rstrip("/") + path, json.dumps(body).encode(), headers), timeout=timeout) as response:
             return response.read()
 
     def send(job):
@@ -205,13 +207,22 @@ def main():
         except (URLError, TimeoutError):
             pass
 
+    connected = False
+    last_warning = -30
     with ThreadPoolExecutor(max_workers=8) as pool:
         while True:
             try:
                 batch = json.loads(call("/seattle-link/poll", {}, 22))
+                if not connected:
+                    logging.info("Seattle HTTPS link connected")
+                    connected = True
                 for job in batch:
                     pool.submit(send, job)
-            except (URLError, TimeoutError, ValueError):
+            except (URLError, TimeoutError, ValueError) as error:
+                connected = False
+                if monotonic() - last_warning >= 30:
+                    logging.warning("Seattle HTTPS link poll failed: %s", error)
+                    last_warning = monotonic()
                 sleep(2)
 
 
