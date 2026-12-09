@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v24';
+const CACHE = 'tree-controller-v25';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
