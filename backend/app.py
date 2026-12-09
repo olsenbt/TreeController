@@ -1,6 +1,8 @@
 """Run one effect at a time on the tree's Raspberry Pi."""
 
 from hmac import compare_digest
+from functools import lru_cache
+import json
 import os
 from pathlib import Path
 import re
@@ -18,6 +20,7 @@ from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_ma
 from frame_output import BLACK, read_frame, write_frame
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from marvel_effects import EFFECTS as MARVEL_EFFECTS
+from seasonal_effects import EFFECTS as SEASONAL_EFFECTS
 from spatial_effects import EFFECTS
 
 app = Flask(__name__)
@@ -44,6 +47,21 @@ PASSWORD_FILE = ROOT / ".tree_password"
 ADMIN_PASSWORD_FILE = ROOT / ".tree_admin_password"
 SESSION_KEY_FILE = ROOT / ".tree_session_key"
 WEB_ROOT = ROOT / "web"
+PRIVATE_ADVENT = ROOT / "private_advent"
+
+
+@lru_cache(maxsize=1)
+def private_gift():
+    try:
+        return json.loads((PRIVATE_ADVENT / "gift.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+
+
+@lru_cache(maxsize=1)
+def private_scripts():
+    gift = private_gift()
+    return {entry["script"] for entry in gift["characters"]} if gift else set()
 
 
 def load_password(variable="TREE_PASSWORD", path=PASSWORD_FILE):
@@ -253,6 +271,7 @@ def verify_script():
             except (OSError, ValueError):
                 app.logger.exception("Could not save the remembered tree sign-in")
         if request.args.get("connect") == "1":
+            info["privateAdvent"] = private_gift()
             with lock:
                 info.update(playback=playback_state(), liveFrames=True)
                 try:
@@ -405,6 +424,10 @@ def run_script():
         return run_marvel(script)
     if script in ADVENT_EFFECTS:
         return start_effect(script, ROOT / "advent_effects.py", (script, "--positions", "led_positions.json"))
+    if script in SEASONAL_EFFECTS:
+        return start_effect(script, ROOT / "seasonal_effects.py", (script, "--positions", "led_positions.json"))
+    if script in private_scripts():
+        return start_effect(script, PRIVATE_ADVENT / "light_show.py", (script, "--positions", "led_positions.json"))
     if script in SPATIAL_EFFECTS:
         return start_effect(script, ROOT / "spatial_effects.py", (script, "--positions", "led_positions.json"))
 
@@ -434,6 +457,12 @@ def run_marvel(script):
             return "", 204
         return start_effect(script, path, (*args, "--masked") if masked else args,
                             marvel_scope=scope if masked or script in {"marvel_snap", "marvel_restore"} else None)
+
+
+@app.route("/private_advent/<path:asset>")
+def private_advent_media(asset):
+    require_auth()
+    return send_from_directory(PRIVATE_ADVENT / "media", asset)
 
 
 @app.route("/", defaults={"asset": "index.html"})

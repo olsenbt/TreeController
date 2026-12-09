@@ -2,8 +2,46 @@ const TAU = Math.PI * 2;
 const fract = value => value - Math.floor(value);
 const difference = (angle, heading) => TAU * (fract((angle - heading) / TAU + .5) - .5);
 const mix = (low, high, amount) => low.map((channel, index) => .39 * (channel + (high[index] - channel) * amount));
+const neon = [[255, 8, 84], [255, 77, 4], [249, 255, 11], [23, 255, 38], [7, 248, 255], [28, 72, 255], [173, 24, 255]];
+const unit = value => Math.max(0, Math.min(1, value));
+const wave = phase => .5 + .5 * Math.sin(phase);
 
 export const spatialPreviews = new Map(Object.entries({
+  neon_sign({ x, z, height }, elapsed) {
+    const time = elapsed % 144;
+    const turn = TAU * time / 18;
+    const place = 7 * (height + time / 18) + .14 * Math.sin(9 * x + 5 * height - turn) +
+      .05 * Math.sin(8 * z - 4 * x + turn * 2);
+    const index = Math.floor(place);
+    const tube = (index + neon.length) % neon.length;
+    const distance = Math.abs(place - index - .5);
+    const core = unit(1 - distance / .19) ** .55;
+    const halo = unit(1 - distance / .42) ** 1.7;
+    const age = time - (tube === 3 ? 52 : tube === 1 ? 116 : Infinity);
+    const dim = age >= 0 && age < .78 ? 1 - .87 * Math.sin(Math.PI * age / .78) ** 2 * Math.cos(24 * age) ** 2 : 1;
+    return neon[tube].map(channel => .28 * channel * (.62 * core + .38 * halo) * dim);
+  },
+  santas_jacket({ id, x, y, z, height, phase }, time) {
+    const turn = TAU * time / 90;
+    const angle = difference(phase, Math.PI / 2);
+    const belt = height >= .35 && height < .45;
+    const edge = Math.max(Math.abs(angle) / .68, Math.abs(height - .4) / .047);
+    const buckle = belt && edge > .69 && Math.abs(angle) < .81 && Math.abs(height - .4) < .055;
+    const button = Math.abs(angle) < .24 && [.52, .63, .74].some(level => Math.abs(height - level) < .031);
+    if (buckle || button) {
+      const age = fract((time - 20) / 30) * 30;
+      const shine = unit(1 - Math.abs(-.72 + age * .59 - (angle * .39 + height - .51)) / .185);
+      return mix([175, 110, 17], [185, 168, 110], Math.min(.85, shine) ** 2);
+    }
+    if (belt) return [2, 1, 1];
+    const nap = 17 * z - 9 * x - 8 * y;
+    if (height < .15 || height >= .85) {
+      const soft = .60 + .26 * wave(nap) + .14 * wave((id * 73 % 137) / 137 * TAU + turn * (3 + id % 4));
+      return [255, 229, 188].map(channel => .28 * channel * soft);
+    }
+    const velvet = wave(11 * x + 7 * z + 13 * y + .53 * Math.sin(nap + turn * 3) + .22 * Math.sin(turn * 5 + nap));
+    return mix([46, 1, 10], [129, 5, 21], velvet ** 1.34);
+  },
   koi_pond({ height, phase }, t, colors) {
     const turn = TAU * t / 12;
     const water = (.5 + .5 * Math.cos(height * 20 + 3 * phase - 3 * turn)) ** 3;

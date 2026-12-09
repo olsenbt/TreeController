@@ -6,6 +6,7 @@ import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 import { getStored, setStored } from './storage.js';
 import { makeOmnitrix } from './omnitrix.js';
 import { makeMarvel } from './marvel.js';
+import { makeAdventPicker } from './advent-picker.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
@@ -25,7 +26,11 @@ let role;
 const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
-const activities = { omnitrix: openOmnitrix, marvel: openMarvel };
+const privatePicker = makeAdventPicker({
+  play,
+  fetchMedia: file => requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
+});
+const activities = { omnitrix: openOmnitrix, marvel: openMarvel, 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
 const adventByScript = new Map(adventEffects.map(effect => [effect.script, effect]));
 const effectByKey = new Map([
@@ -50,6 +55,8 @@ let toastTimer;
 let effectFilter = 'all';
 let advent = [];
 let calendar = [];
+let standardCalendar = [];
+let privateGift;
 let countdownMode = 0;
 let scheduledDay;
 let frameEnabled = false;
@@ -238,8 +245,9 @@ function makeCard(effect) {
 
 function makeActivityCard(effect) {
   const marvel = effect.activity === 'marvel';
-  const control = button('effect-card ' + (marvel ? 'shield-card' : 'omnitrix-card'));
-  const emblem = marvel ? node('img') : node('span', 'omnitrix-card-dial');
+  const hiddenGift = effect.activity === 'private-advent';
+  const control = button('effect-card ' + (marvel ? 'shield-card' : hiddenGift ? '' : 'omnitrix-card'));
+  const emblem = marvel ? node('img') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
   if (marvel) {
     emblem.src = marvelMedia('shield');
     emblem.alt = '';
@@ -254,6 +262,8 @@ function makeActivityCard(effect) {
 function renderEffects() {
   const archive = effectFilter === 'archive';
   const unlocked = calendar.filter(effect => dayState(effect.day) === 'opened');
+  const standardGift = privateGift && standardCalendar[privateGift.day - 1];
+  if (standardGift && dayState(privateGift.day) === 'opened') unlocked.push(standardGift);
   const unlockedScripts = new Set(unlocked.map(effect => effect.script));
   const list = archive ? advent : [
     ...unlocked,
@@ -421,6 +431,7 @@ function statusEffect(text) {
 }
 
 function resetPlayback() {
+  setPrivateGift();
   connectionGeneration++;
   clearTimeout(layoutRetry);
   clearTimeout(frameTimer);
@@ -575,6 +586,7 @@ async function connect(credential, { form = false, remember } = {}) {
       if (generation !== connectionGeneration) return;
     }
     role = auth.role;
+    setPrivateGift(auth.privateAdvent);
     devMode = role === 'admin' && getStored('tree_dev_mode') !== 'false';
     const session = keepSignedIn && typeof auth.session === 'string' && auth.session.startsWith('tree-session.') ? auth.session : null;
     let saved = false;
@@ -812,14 +824,37 @@ async function loadAdvent() {
     const response = await fetch('./adventContents.json');
     if (!response.ok) throw new Error('Advent unavailable');
     advent = (await response.json()).map(archiveEffect);
-    calendar = calendarEffects(advent, effects, season);
-    for (const effect of [...advent, ...calendar]) effectByKey.set(effect.key, effect);
+    standardCalendar = calendarEffects(advent, effects, season);
+    for (const effect of [...advent, ...standardCalendar]) effectByKey.set(effect.key, effect);
+    refreshCalendar();
     for (const effect of calendar) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
-    renderAdvent();
-    renderEffects();
   } catch {
     $('advent-error').textContent = 'The Advent effects could not load. Reload to try again.';
   }
+}
+
+function refreshCalendar() {
+  calendar = [...standardCalendar];
+  if (privateGift && calendar[privateGift.day - 1]) {
+    const { day, name } = privateGift;
+    calendar[day - 1] = { day, name, key: 'calendar-' + day, activity: 'private-advent' };
+  }
+  renderAdvent();
+  renderEffects();
+}
+
+function setPrivateGift(next) {
+  if (privateGift) {
+    privatePicker.close();
+    for (const entry of privateGift.characters) effectByKey.delete(entry.script);
+  }
+  privateGift = next?.year === season ? next : undefined;
+  if (privateGift) {
+    for (const entry of privateGift.characters) {
+      effectByKey.set(entry.script, { script: entry.script, name: entry.effectName, colors: entry.colors, requiresUpdatedPi: true });
+    }
+  }
+  if (standardCalendar.length) refreshCalendar();
 }
 
 function renderDev() {

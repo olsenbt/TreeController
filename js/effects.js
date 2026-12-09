@@ -1,6 +1,10 @@
 import { alienEffects } from './omnitrix-aliens.js';
 
 export const effects = [
+  { script: 'neon_sign', name: 'Neon Sign', kind: 'spatial', requiresUpdatedPi: true,
+    colors: ['ff0854', 'ad18ff', '07f8ff'], detail: 'Neon tubes descend through dark gaps, with a soft halo and an occasional sputter.' },
+  { script: 'santas_jacket', name: 'Santa’s Jacket', kind: 'spatial', requiresUpdatedPi: true,
+    colors: ['ab071d', 'ffe5bc', 'f19717'], detail: 'Crimson velvet, warm fur trim, and a gold buckle with a slow glint.' },
   { script: 'snow_globe', name: 'Snow Globe', kind: 'spatial', requiresUpdatedPi: true,
     colors: ['06193f', 'eaf8ff'], detail: 'Icy flurries swirl and fall through the branches.' },
   { script: 'koi_pond', name: 'Koi Pond', kind: 'spatial', requiresUpdatedPi: true,
