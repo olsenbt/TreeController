@@ -2,9 +2,9 @@ import { christmasDate } from './advent.js';
 
 const TAU = Math.PI * 2;
 const wrap = (index, size) => (index % size + size) % size;
-const PORTRAIT_OFFSETS = [0, 13, 24, 34, 41, 46];
-const PORTRAIT_LEVELS = [79, 74, 61, 46, 31, 20];
-const PORTRAIT_SCALES = [1.18, .91, .76, .60, .49, .41];
+const PORTRAIT_OFFSETS = [0, 24, 39, 43, 32, 9];
+const PORTRAIT_LEVELS = [81, 74, 56, 32, 13, 6];
+const PORTRAIT_SCALES = [1.18, .91, .76, .62, .51, .44];
 
 function node(tag, style, text) {
   const item = document.createElement(tag);
@@ -18,6 +18,14 @@ function button(style, text, label) {
   control.type = 'button';
   if (label) control.setAttribute('aria-label', label);
   return control;
+}
+
+function arrowButton(style, text, label) {
+  const arrow = button(style, '', label);
+  const picture = node('img');
+  picture.alt = '';
+  arrow.append(picture, node('span', '', text));
+  return arrow;
 }
 
 function sleeps(now) {
@@ -73,7 +81,7 @@ function smoothLoop(clip) {
 export function makeAdventPicker({ play, fetchMedia, leave }) {
   const dialog = node('dialog', 'advent-picker');
   dialog.id = 'private-advent';
-  const back = button('picker-back', '←', 'Back to effects');
+  const back = arrowButton('picker-back', '←', 'Back to effects');
   const sound = button('picker-sound', '');
   const soundInk = ink('paper', 'Sound on');
   sound.append(soundInk);
@@ -117,7 +125,9 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
   const mode = node('div', 'picker-mode');
   const modePaper = node('img', 'picker-paper');
   const variants = node('div', 'picker-variants');
+  variants.setAttribute('role', 'group');
   variants.setAttribute('aria-label', 'Character roster');
+  variants.tabIndex = -1;
   mode.append(modePaper, variants);
   rightNotes.append(item, mode);
   const name = node('h3', 'picker-name');
@@ -130,10 +140,8 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
   stats.alt = 'In-game starting health, speed and damage ratings';
   const nameRow = node('div', 'picker-name-row');
   const arrows = [-1, 1].map(offset => {
-    const arrow = button('picker-arrow', '', offset < 0 ? 'Previous character' : 'Next character');
-    const picture = node('img');
-    picture.alt = '';
-    arrow.append(picture, node('span', '', offset < 0 ? '←' : '→'));
+    const arrow = offset < 0 ? arrowButton('picker-arrow', '←', 'Previous character') :
+      arrowButton('picker-arrow', '→', 'Next character');
     arrow.onclick = () => choose(current + offset);
     return arrow;
   });
@@ -442,7 +450,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       changeRoster(wrap(group + (event.key === 'ArrowUp' ? -1 : 1), gift.groups.length));
-      variants.children[group].focus({ preventScroll: true });
+      variants.focus({ preventScroll: true });
     }
   });
   wheel.addEventListener('pointerdown', event => {
@@ -476,6 +484,7 @@ export function makeAdventPicker({ play, fetchMedia, leave }) {
       paint(countdownPaper, gift.papers?.countdown);
       paint(itemPaper, gift.papers?.item);
       paint(modePaper, gift.papers?.mode);
+      paint(back.firstChild, gift.arrows?.[0]);
       arrows.forEach((arrow, index) => paint(arrow.firstChild, gift.arrows?.[index]));
       achievement.hidden = !gift.stamps;
       variants.replaceChildren(...gift.groups.map((label, index) => {
