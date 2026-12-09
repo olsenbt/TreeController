@@ -91,12 +91,12 @@ def install_seattle_link(app, root):
         if not compare_digest(header.encode(), ("Bearer " + key).encode()):
             abort(401)
 
-    @app.post("/seattle-link/poll")
+    @app.route("/seattle-link/poll", methods=["POST"])
     def poll():
         authenticate()
         return jsonify(link.poll())
 
-    @app.post("/seattle-link/reply/<job_id>")
+    @app.route("/seattle-link/reply/<job_id>", methods=["POST"])
     def reply(job_id):
         authenticate()
         if not re.fullmatch(r"[0-9a-f]{32}", job_id) or request.content_length is None or request.content_length > MAX_RESPONSE * 2:
