@@ -14,6 +14,8 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 
 In 2026, December 4 unlocks the S.H.I.E.L.D. archive in Advent and Effects. Search for dossiers, play archive recordings, preview the mapped lighting or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
 
+December 10 unlocks **The Gathering**. Build and save a saber, then choose **Join tree** to use the selected controller. In **Wield**, tap **Enable motion** on an HTTPS page, allow sensor access, and ignite your saber. Sideways swings, vertical swings, and thrusts animate the mapped LEDs. Swipes over the hilt and on-screen controls work on the local HTTP app and with motion disabled. For **Duel**, join the same tree as Player 1 and Player 2 on separate devices. **Leave saber on display** keeps your ambient effect running, and saved sabers stay in the current browser.
+
 The Omnitrix uses the [silhouette gallery by u/L00king4memez](https://www.reddit.com/r/Ben10/comments/13zcyii/all_62_aliens_silhouettes_part_1/), [classic transparent character artwork hosted by OmniGuesser](https://omniguesser.com/alien-names/), and short excerpts from the original TV transformations. [Transformation audio sources](https://www.dailymotion.com/user/ben10club)
 
 ### Raspberry Pi update

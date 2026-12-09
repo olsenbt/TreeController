@@ -7,6 +7,8 @@ import { getStored, setStored } from './storage.js';
 import { makeOmnitrix } from './omnitrix.js';
 import { makeMarvel } from './marvel.js';
 import { makeAdventPicker } from './advent-picker.js';
+import { makeGathering } from './gathering.js';
+import { gatheringEffect } from './gathering-preview.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
@@ -20,12 +22,14 @@ let selectedTree = Object.hasOwn(trees, treeParameter) ? treeParameter : localHu
 let pixelCount = trees[selectedTree].pixelCount;
 let layoutKind;
 let layoutReady = false;
+let activeLayout;
 let layoutRetry;
 let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
+const openGathering = makeGathering($('gathering'), gatheringConnection);
 const privatePicker = makeAdventPicker({
   play,
   fetchMedia: file => requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
@@ -35,9 +39,9 @@ const privatePicker = makeAdventPicker({
     $('effect-list').querySelector('[aria-controls="private-advent"]')?.focus({ preventScroll: true });
   },
 });
-const activities = { omnitrix: openOmnitrix, marvel: openMarvel, 'private-advent': () => privatePicker.open(privateGift) };
+const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
-const adventByScript = new Map(adventEffects.map(effect => [effect.script, effect]));
+const adventByScript = new Map([...adventEffects, gatheringEffect].map(effect => [effect.script, effect]));
 const effectByKey = new Map([
   ...[...effects, ...experiments].map(effect => [effect.script, effect]),
   ...adventEffects.map(effect => [effect.key, effect]),
@@ -251,8 +255,9 @@ function makeCard(effect) {
 function makeActivityCard(effect) {
   const marvel = effect.activity === 'marvel';
   const hiddenGift = effect.activity === 'private-advent';
-  const control = button('effect-card ' + (marvel ? 'shield-card' : hiddenGift ? '' : 'omnitrix-card'));
-  const emblem = marvel ? node('img') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
+  const gathering = effect.activity === 'gathering';
+  const control = button('effect-card ' + (marvel ? 'shield-card' : gathering ? 'gathering-card' : hiddenGift ? '' : 'omnitrix-card'));
+  const emblem = marvel ? node('img') : gathering ? node('span', 'gathering-card-emblem', '✧') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
   if (marvel) {
     emblem.src = marvelMedia('shield');
     emblem.alt = '';
@@ -318,6 +323,41 @@ async function requestApi(path, credential, effectKey, payload, timeout = 10000)
 
 async function api(path, credential, effectKey) {
   return (await requestApi(path, credential, effectKey)).text();
+}
+
+function gatheringConnection(previewOnly = false) {
+  if (previewOnly) return { count: pixelCount, layout: activeLayout };
+  if (!treeCredential) return null;
+  const credential = treeCredential;
+  const selection = selectedTree;
+  const generation = connectionGeneration;
+  const valid = () => selection === selectedTree && credential === treeCredential && generation === connectionGeneration;
+  return {
+    name: trees[selection].name,
+    count: pixelCount,
+    async command(payload) {
+      if (payload.command === 'join') await drainInput();
+      if (!valid()) throw Error('Tree selection changed');
+      const response = await requestApi('/gathering', credential, undefined, payload, 4500);
+      return response.json();
+    },
+    async frame() {
+      if (!valid()) throw Error('Tree selection changed');
+      const response = await requestApi('/frame', credential, undefined, undefined, 2000);
+      if (response.status === 200) return new Uint8Array(await response.arrayBuffer());
+    },
+    playing() {
+      if (!valid()) return;
+      online = true;
+      connectionUnavailable = false;
+      supportsNewEffects = true;
+      frameGeneration++;
+      liveFrame = inputPreview = undefined;
+      painter.reset();
+      current = lastPlayed = gatheringEffect;
+      syncPlayback();
+    },
+  };
 }
 
 function scheduleFrame() {
@@ -450,6 +490,7 @@ function resetPlayback() {
   liveFrame = queuedInput = inputPreview = undefined;
   lastStatusCheck = 0;
   layoutKind = undefined;
+  activeLayout = undefined;
   if (layoutReady) for (const view of [heroTree, studioTree]) view.setPixelCount(pixelCount);
   layoutReady = false;
   current = lastPlayed = warm;
@@ -508,6 +549,7 @@ function showConnect(message = '') {
 function applyLayout(positions) {
   if (!heroTree.setLayout(positions)) return false;
   studioTree.setLayout(positions);
+  activeLayout = positions;
   layoutReady = true;
   frameDelay = 0;
   return true;

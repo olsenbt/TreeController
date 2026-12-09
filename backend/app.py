@@ -18,6 +18,8 @@ from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
 from frame_output import BLACK, read_frame, write_frame
+from gathering_effect import SCRIPT as GATHERING_EFFECT
+from gathering_session import StationUnavailable, Workshop
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from marvel_effects import EFFECTS as MARVEL_EFFECTS
 from seasonal_effects import EFFECTS as SEASONAL_EFFECTS
@@ -99,6 +101,7 @@ playback = OFF
 runtime = TemporaryDirectory(prefix="tree-effects-")
 runtime_path = Path(runtime.name)
 frame_path = runtime_path / "output.rgb"
+gathering = Workshop(runtime_path / "gathering.json")
 positions = None
 controller = Path(os.environ.get("TREE_PYTHON", sys.executable))
 
@@ -422,6 +425,10 @@ def run_script():
         return start_effect(script, ROOT / "alien_effects.py", (script, "--positions", "led_positions.json"))
     if script in MARVEL_EFFECTS:
         return run_marvel(script)
+    if script == GATHERING_EFFECT:
+        with lock:
+            gathering.write()
+            return start_gathering()
     if script in ADVENT_EFFECTS:
         return start_effect(script, ROOT / "advent_effects.py", (script, "--positions", "led_positions.json"))
     if script in SEASONAL_EFFECTS:
@@ -440,6 +447,36 @@ def run_script():
     if script == "rainbow":
         return start_effect(script, ROOT / "spatial_effects.py", ("rainbow",), mapped=False)
     abort(404, "Effect file is missing on the Pi.")
+
+
+def start_gathering():
+    return start_effect(GATHERING_EFFECT, ROOT / "gathering_effect.py",
+                        (str(gathering.path), "--positions", "led_positions.json"))
+
+
+@app.route("/gathering", methods=["POST"])
+def gathering_input():
+    global gathering
+    require_auth()
+    data = json_input()
+    with lock:
+        current = playback_state()
+        running = current["script"] == GATHERING_EFFECT and current["state"] == "ready"
+        try:
+            if not running:
+                if data.get("command") != "join":
+                    abort(409, "The lightsaber workshop is no longer on the tree.")
+                gathering = Workshop(gathering.path)
+                initial = gathering.dispatch(data)
+                _, status = start_gathering()
+                if status != 200:
+                    abort(status, "Could not start the workshop.")
+                return jsonify(initial)
+            return jsonify(gathering.dispatch(data))
+        except ValueError as error:
+            abort(400, str(error))
+        except StationUnavailable as error:
+            abort(409, str(error))
 
 
 def run_marvel(script):

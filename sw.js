@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v27';
+const CACHE = 'tree-controller-v28';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './assets/lilita-one.ttf', './assets/silkscreen.ttf', ...OMNITRIX_MEDIA,
   './js/marvel.js', './js/marvel-data.js', './js/marvel-audio.js', './js/marvel-views.js', './js/marvel-telemetry.js',
   './js/advent-picker.js', './css/advent-picker.css',
+  './js/gathering.js', './js/gathering-preview.js', './js/gathering-motion.js', './js/gathering-audio.js', './css/gathering.css',
   MARVEL_CATALOG, MARVEL_RECORDINGS, './assets/marvel/telemetry-layout.json',
   './assets/marvel/plex-sans.woff2', './assets/marvel/plex-mono.woff2',
   './assets/marvel/shield.webp', './assets/marvel/assemble.webp', './assets/marvel/avengers-emblem.svg', './assets/marvel/snap.mp3',
