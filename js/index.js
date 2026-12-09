@@ -29,6 +29,11 @@ const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: 
 const privatePicker = makeAdventPicker({
   play,
   fetchMedia: file => requestApi('/private_advent/' + encodeURIComponent(file), treeCredential),
+  leave() {
+    if (location.hash !== '#effects') history.pushState(null, '', '#effects');
+    switchPage();
+    $('effect-list').querySelector('[aria-controls="private-advent"]')?.focus({ preventScroll: true });
+  },
 });
 const activities = { omnitrix: openOmnitrix, marvel: openMarvel, 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;

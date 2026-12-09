@@ -1,59 +1,209 @@
 .advent-picker {
-  --paper: #efe0b9;
-  --ink: #32231a;
-  --muted: #655145;
-  width: min(590px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  padding: clamp(15px, 4vw, 32px);
+  --ink: #2d221d;
+  --paper: #eaddc1;
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   overflow: auto;
+  border: 0;
+  border-radius: 0;
   color: var(--ink);
-  border: 1px solid #6a452e;
-  border-radius: 15px 7px 17px 8px;
-  background: radial-gradient(ellipse at 50% 15%, #faf0d3, transparent 64%),
-    repeating-linear-gradient(#76533d12 0 1px, transparent 1px 24px), var(--paper);
-  box-shadow: 0 0 0 4px #96734a, 0 24px 96px #110d0bc7;
-  font-family: Georgia, serif;
   text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 31%, #80766a, transparent 63%),
+    repeating-linear-gradient(108deg, #16191a16 0 2px, transparent 2px 5px),
+    #28292a;
+  font-family: Georgia, serif;
+  color-scheme: light;
 }
-.advent-picker::backdrop { background: #170e0cce; backdrop-filter: blur(4px); }
-.advent-picker [hidden] { display: none; }
-.advent-picker header { display: flex; gap: 8px; align-items: center; text-align: left; }
+.advent-picker::backdrop { background: #242121; }
+.advent-picker [hidden] { display: none !important; }
+.picker-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  gap: 8px;
+  align-items: center;
+  min-height: 58px;
+  padding: max(env(safe-area-inset-top), 9px) max(env(safe-area-inset-right), 16px) 8px max(env(safe-area-inset-left), 16px);
+  color: #fbefd3;
+  background: #272424ee;
+  border-bottom: 1px solid #a3896960;
+}
+.picker-title { margin: 0; font-size: clamp(1rem, 3vw, 1.42rem); }
+.picker-title canvas, .picker-sound canvas { filter: brightness(0) invert(1) sepia(.26); }
 .advent-picker button {
-  color: inherit; font: 700 .83rem/1.12 system-ui, sans-serif; cursor: pointer;
-  border: 1px solid #90664e; border-radius: 4px; padding: 8px 12px; min-height: 36px; background: #faf0d0;
+  color: inherit;
+  cursor: pointer;
+  font: 700 .88rem/1.1 system-ui, sans-serif;
 }
-.advent-picker button:hover { background: #fff5db; }
-.advent-picker button:focus-visible { outline: 2px solid #773b28; outline-offset: 2px; }
-.picker-date { margin-right: auto; color: var(--muted); font: 700 .72rem ui-monospace, monospace; }
-.picker-title { margin: 20px 0 14px; font-size: clamp(1.65rem, 6vw, 2.75rem); line-height: 1; letter-spacing: -.04em; }
-.picker-variants { display: flex; justify-content: center; gap: 6px; margin: 0 auto 14px; }
-.picker-variants button[aria-pressed="true"], .advent-picker .picker-activate { background: #592c23; border-color: #592c23; color: #fff1d5; }
-.advent-picker .picker-activate:hover { background: #733b2e; }
-.picker-stage {
-  display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: clamp(6px, 2vw, 15px); align-items: center;
-  touch-action: pan-y; user-select: none;
+.advent-picker button:focus-visible { outline: 2px solid #5b2b35; outline-offset: 3px; }
+.picker-bar button {
+  min-height: 42px;
+  padding-inline: 9px;
+  border: 1px solid #9b85738f;
+  border-radius: 5px;
+  background: #393230;
 }
-.advent-picker .picker-card {
-  min-width: 0; aspect-ratio: 1 / 1; display: grid; place-items: center; padding: 5px;
-  border: 1px solid #9a725650; border-radius: 7px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--picker-color) 30%, transparent), transparent 72%), #eaddb29e;
+.picker-bar button:focus-visible { outline-color: #fbefd3; }
+.picker-bar .picker-back { justify-self: start; min-width: 46px; font-size: 1.55rem; }
+.picker-sound { white-space: nowrap; }
+.picker-notebook {
+  display: grid;
+  grid-template-columns: minmax(110px, 155px) minmax(0, 650px);
+  align-items: start;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 38px);
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  padding: clamp(21px, 5dvh, 55px) max(env(safe-area-inset-right), 15px) max(env(safe-area-inset-bottom), 24px) max(env(safe-area-inset-left), 15px);
 }
-.picker-card.picker-active { border-color: #825844; box-shadow: inset 0 0 0 3px #fffcf27b; }
-.picker-card img, .picker-result-art img {
-  display: block; width: 82%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated;
-  filter: drop-shadow(2px 3px 0 #6f4b3340); pointer-events: none;
+.picker-sheet, .picker-achievement, .picker-countdown {
+  position: relative;
+  background: radial-gradient(ellipse at 26% 8%, #fbefd1 0, transparent 75%), var(--paper);
+  box-shadow: 1px 3px 0 #242020, 5px 8px 18px #161414b8, inset 0 0 14px #7b533a30;
 }
-.picker-card span { overflow-wrap: anywhere; }
-.picker-name, .picker-result h3 { margin: 12px 0 3px; font-size: clamp(1.35rem, 5vw, 2rem); }
-.picker-detail, .picker-result p { margin: 0 0 8px; font-style: italic; }
-.picker-counter, .picker-instructions, .picker-result small {
-  color: var(--muted); display: block; font: 600 .73rem ui-monospace, monospace;
+.picker-sheet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: clamp(16px, 4vw, 30px);
+  border: 1px solid #ad9574;
+  border-radius: 6px 12px 7px 16px / 11px 6px 12px 7px;
 }
-.advent-picker .picker-activate { display: block; margin: 12px auto; }
-.picker-instructions { margin: 8px 0 0; }
-.picker-result { min-height: 320px; padding: 14px; }
-.picker-result-art { width: min(38vw, 168px); margin: 0 auto; display: grid; place-items: center; }
-.picker-result-art img { animation: picker-reveal 360ms ease-out both; }
-@keyframes picker-reveal { from { opacity: 0; transform: translateY(12px) scale(.92); } }
-@media (prefers-reduced-motion: reduce) { .picker-result-art img { animation: none; } }
+.picker-sheet::before, .picker-achievement::before, .picker-countdown::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 6px);
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #aa9a85, #5a4f48 62%, #352f2b);
+  box-shadow: 0 2px 2px #27211d9f;
+}
+.picker-notes { display: grid; gap: clamp(14px, 4vw, 30px); padding-top: clamp(10px, 5dvh, 48px); }
+.picker-achievement, .picker-countdown {
+  padding: 14px 9px 11px;
+  border-radius: 4px 8px 3px 6px;
+}
+.picker-achievement { transform: rotate(-8deg); }
+.picker-countdown {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-height: 78px;
+  transform: rotate(6deg);
+  font-weight: 700;
+}
+.picker-countdown > :first-child { font-size: .8rem; }
+.picker-countdown > :last-child { font-size: clamp(1.2rem, 5vw, 2.06rem); }
+.picker-symbols { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.picker-symbols img { width: min(36%, 36px); max-height: 41px; aspect-ratio: 1; object-fit: contain; }
+.picker-symbols img:not([src]) { visibility: hidden; }
+.picker-symbols .picker-star { transform: rotate(-7deg); image-rendering: pixelated; }
+.picker-variants { display: flex; justify-content: center; gap: 8px; }
+.picker-variant, .picker-activate {
+  min-height: 43px;
+  padding: 7px 13px;
+  border: 1px solid #866b52;
+  border-radius: 5px 3px 6px 2px;
+  background: #fbefd0;
+  box-shadow: 1px 2px #997d61;
+}
+.picker-variants [aria-pressed="true"], .picker-activate { background: #ecd3a6; border-color: #4f3c31; }
+.picker-wheel {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 520px;
+  height: clamp(168px, 38dvh, 310px);
+  margin-block: 6px 0;
+  touch-action: none;
+  user-select: none;
+}
+.picker-wheel::before {
+  content: '';
+  position: absolute;
+  inset: 10% 7% 10%;
+  border: 1px dashed #91795694;
+  border-radius: 50%;
+}
+.advent-picker .picker-character {
+  position: absolute;
+  top: var(--around-y);
+  left: var(--around-x);
+  display: grid;
+  place-items: center;
+  width: clamp(39px, 12.5%, 83px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 45%;
+  padding: 0;
+  background: transparent;
+  opacity: var(--around-opacity);
+  transform: translate(-50%, -50%) scale(var(--around-size));
+  transition: top 190ms ease-out, left 190ms ease-out, transform 190ms ease-out, opacity 190ms ease-out;
+}
+.picker-character img { width: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.advent-picker .picker-character[aria-pressed="true"] {
+  z-index: 25 !important;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.24);
+  background: #7d533b1c;
+  box-shadow: inset 0 -2px #7e4939ac;
+}
+.picker-name { font-size: clamp(1.35rem, 4vw, 2.55rem); margin: 0; line-height: 1.05; }
+.picker-detail { font-size: clamp(.85rem, 2.5vw, 1.16rem); margin: 0; color: #624838; }
+.picker-activate { margin: 4px 0 0; min-width: 104px; }
+.picker-ink { position: relative; display: inline-block; max-width: 100%; }
+.picker-ink canvas { display: block; max-width: 100%; height: 1.17em; object-fit: contain; image-rendering: pixelated; }
+.picker-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.advent-picker.picker-playing { background: #000; }
+.picker-playing .picker-bar { background: #000; border-color: #000; }
+.picker-playing .picker-title, .picker-playing .picker-sound { visibility: hidden; }
+.picker-splash {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 72px);
+  background: #000;
+  color: #fcf7ed;
+  padding: 20px;
+}
+.picker-quote {
+  margin: 0;
+  font-size: clamp(1.26rem, 4.7vw, 2.75rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+@media (max-width: 620px) {
+  .picker-bar { grid-template-columns: 60px minmax(0, 1fr) 76px; padding-inline: 10px; }
+  .picker-notebook { grid-template-columns: minmax(0, 1fr); gap: 15px; padding-top: 16px; }
+  .picker-notes {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 0 11px;
+  }
+  .picker-achievement { width: 92px; padding: 10px 7px 8px; transform: rotate(-6deg); }
+  .picker-countdown { width: 106px; min-height: 54px; padding: 8px 4px 5px; transform: rotate(4deg); }
+  .picker-wheel { height: clamp(177px, 35dvh, 220px); }
+}
+@media (prefers-reduced-motion: reduce) { .advent-picker .picker-character { transition: none; } }
