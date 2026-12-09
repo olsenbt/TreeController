@@ -190,7 +190,7 @@ def main():
         parser.error("The link origin must be an HTTPS origin.")
     if local.scheme != "http" or local.hostname != "127.0.0.1" or local.path or local.username or local.query or local.fragment:
         parser.error("The Seattle agent must connect to the local controller on loopback.")
-    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "TreeController-Seattle/2.0"}
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     def call(path, body, timeout):
