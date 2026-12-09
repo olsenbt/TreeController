@@ -16,9 +16,13 @@ const strikes = [
   ['Angled slash', 'diagonal', [.65, .65, .39]], ['Thrust', 'thrust', [0, 0, 1]], ['Block', 'block', [0, 0, 1]],
 ];
 const symbols = ['↗', '↙', '⚡', '✚', '◇', '◌', '✦', '☾'];
-const forceGestures = { push: 'Tap to send a wave or move the phone forward.', pull: 'Tap to draw energy inward or pull the phone toward you.',
-  lightning: 'Tap to cast or arm and move the phone.', heal: 'Tap to cast or lift the phone.', stasis: 'Tap to slow and hold the current animation.',
-  choke: 'Tap to constrict the crimson field.', repulse: 'Tap to send expanding shockwaves.', meditation: 'Tap to begin a slow breathing field.' };
+const drills = {
+  push: ['Push the phone away from you.', 'thrust', -1], pull: ['Draw the phone toward you.', 'thrust', 1],
+  lightning: ['Flick your wrist diagonally.', 'diagonal'], heal: ['Lift the tip of the phone.', 'vertical', 1],
+  stasis: ['Hold the phone still.', 'hold'], choke: ['Flick the tip downward.', 'vertical', -1],
+  repulse: ['Flick your wrist to either side.', 'horizontal'], meditation: ['Hold the phone still and breathe.', 'hold'],
+};
+const duelModes = { free: 'Free Duel', five: 'First to Five', timed: 'Timed Duel', sides: 'Jedi versus Sith' };
 const bladeSliders = { length: 'Length', width: 'Width', stability: 'Stability', intensity: 'Plasma', tint: 'White core' };
 const displaySliders = { brightness: 'Brightness', speed: 'Speed', intensity: 'Energy intensity', particles: 'Particles', stability: 'Stability', frequency: 'Signature events' };
 const volumeLabels = { master: 'Master', music: 'Music', ambient: 'Ambience', effects: 'Effects', hum: 'Saber hum' };
@@ -48,7 +52,7 @@ export function makeGathering(dialog, tree, leave) {
   const preview = { ...gatheringEffect, preview: makeSaberPreview(state) };
   const audio = gatheringAudio();
   let mode = 'entrance', history = [], reached = 0, part = 0, inspect = .54, tilt = -.12, installed = new Set();
-  let crystal = 'blue', family = 0, pendingPart, ability = 'push', armed = false;
+  let crystal = 'blue', family = 0, pendingPart, ability = 'push', drill, repetitions = 0;
   let saved = savedSabers(), activeSave, saveQueue = Promise.resolve();
   let vault = getStored('gathering_vault');
   if (!/^[a-f0-9]{32}$/.test(vault || '')) { vault = ident(); setStored('gathering_vault', vault); }
@@ -58,9 +62,11 @@ export function makeGathering(dialog, tree, leave) {
   let reduce = getStored('gathering_reduced') === 'on';
   let sensitivity = stored('gathering_sensitivity', .56), bladePreview = true;
   let pointer, hold, held = false, ritualTimer;
-  let ceremonyTimers = [], ceremonyPending = false, firstIgnition = true, lastStrike = -Infinity;
+  let ceremonyTimers = [], ceremonyPending = false, firstIgnition = true;
+  const lastStrike = new Map();
   let motionEnabled = false, motionRun = 0, calibrating = false, sensorReady = false, classify, sensorTimeout;
-  let motionAngle = 0, lastMotionAudio = 0, lastUpright = 0, lastOrientation = 0, motionMessage = '';
+  let pose, lastMotionAudio = 0, lastUpright = 0, lastOrientation = 0, motionMessage = '', portraitLocked = false;
+  let impactTimer, action = 0, trainingTime;
   let session, joining, releasing, sending, pollTimer, heartbeat, reconnectTimer, linkGeneration = 0;
   let requestedSlot = 0, room = '', sessionToken = ident(), pending = [], wantedLive = true, notice;
   if (saved.length) setStored('gathering_collection', JSON.stringify(saved));
@@ -74,7 +80,7 @@ export function makeGathering(dialog, tree, leave) {
   const panel = screen => dialog.querySelector(`[data-panel="${screen}"]`);
   for (const [screen, actions] of Object.entries({ crystal: ['select-crystal'], family: ['select-family'],
     assembly: ['install', 'finish-hilt'], blade: ['seal-hilt'], review: ['ceremony', 'review-save'],
-    force: ['cast', 'arm'], display: ['display'] })) {
+    wield: [], force: ['cast', 'arm'], display: ['display'] })) {
     const page = panel(screen);
     const buttons = actions.map($);
     const content = element('div', 'gathering-panel-scroll');
@@ -104,8 +110,12 @@ export function makeGathering(dialog, tree, leave) {
     if (ceremonyPending && next !== 'review' && next !== 'wield') cancelCeremony(true);
     if (remember && mode !== next) history.push(mode);
     leaveEditing();
+    if (mode === 'force' && next !== mode) stopTraining();
+    if (session?.snapshot.arena && !['duel', 'settings'].includes(next)) leaveDuel();
+    $('impact').hidden = true;
     mode = next;
     dialog.dataset.mode = mode;
+    syncPortrait();
     const step = steps.indexOf(mode);
     reached = Math.max(reached, step);
     $('progress').hidden = step < 0;
@@ -117,6 +127,7 @@ export function makeGathering(dialog, tree, leave) {
     for (const candidate of dialog.querySelectorAll('[data-panel]')) candidate.hidden = candidate.dataset.panel !== mode;
     $('scope').hidden = !scopeModes.includes(mode);
     $('hand-controls').hidden = !motionModes.includes(mode);
+    $('ignite').hidden = mode === 'force' || mode === 'duel';
     $('rotate').hidden = mode === 'crystal' || motionModes.includes(mode);
     $('back').hidden = next === 'entrance';
     if (mode === 'crystal') highlightCrystal(crystal, true);
@@ -159,7 +170,8 @@ export function makeGathering(dialog, tree, leave) {
     $('sound').setAttribute('aria-label', audio.count() ? 'Workshop sound' : 'Set up workshop recordings');
     $('motion').setAttribute('aria-pressed', String(motionEnabled));
     $('motion').textContent = motionEnabled ? 'Disable motion' : 'Enable motion controls';
-    $('motion-status').textContent = motionMessage || (motionEnabled ? (calibrating ? 'Hold at a comfortable angle until calibration completes.' : 'Motion ready')
+    $('signal').hidden = !motionEnabled || calibrating;
+    $('motion-status').textContent = motionMessage || (motionEnabled ? (calibrating ? 'Hold comfortably to calibrate.' : 'Motion ready')
       : isSecureContext ? 'Touch controls are ready.' : 'Motion requires HTTPS. Touch controls are ready.');
     $('join').disabled = Boolean(joining);
     $('join').textContent = session ? 'Leave tree' : joining ? 'Connecting…' : 'Join tree';
@@ -167,8 +179,9 @@ export function makeGathering(dialog, tree, leave) {
   }
 
   function drawModel(active = saber().active && (!saber().ceremony || now() - saber().changed >= 3.5)) {
-    const wielding = mode === 'wield' && motionEnabled && !calibrating;
-    model.update(config(), mode, { yaw: wielding ? .54 + saber().orientation * .58 : inspect, pitch: tilt,
+    const tracking = motionModes.includes(mode) && motionEnabled && !calibrating && pose;
+    model.update(config(), mode, { yaw: tracking ? .40 + pose.yaw : inspect, pitch: tracking ? -.12 + pose.pitch : tilt,
+      roll: tracking ? pose.roll : 0,
       visible: active || (mode === 'blade' && bladePreview), part, pending: pendingPart, installed, reduced: reduce });
   }
 
@@ -185,11 +198,7 @@ export function makeGathering(dialog, tree, leave) {
   function highlightCrystal(key, quiet = false) {
     if (!kyber.includes(key)) return;
     crystal = key;
-    const [label, hex, stats, description] = crystals[key];
     crystalRing.show(key);
-    $('crystal-title').textContent = label + ' kyber crystal';
-    $('crystal-stat').textContent = '#' + hex.toUpperCase() + ' · ' + stats;
-    $('crystal-detail').textContent = description;
     if (quiet && key === config().crystal && state.scene !== 'entrance') return;
     configure({ ...config(), crystal: key, signature: '' }, 'crystal');
     previewEvent('preview', .94);
@@ -197,7 +206,15 @@ export function makeGathering(dialog, tree, leave) {
     if (!quiet) { audio.cue('move', .44); audio.cue('crystal', .7, kyber.indexOf(key) - 4); }
   }
 
-  const crystalRing = orbit($('crystals'), kyber.map(key => [key, crystals[key][0], crystals[key][1]]), highlightCrystal, true);
+  function crystalCaption(key) {
+    const [label, hex, stats, description] = crystals[key];
+    $('crystal-title').textContent = label + ' kyber crystal';
+    $('crystal-stat').textContent = '#' + hex.toUpperCase() + ' · ' + stats;
+    $('crystal-detail').textContent = description;
+  }
+
+  const crystalRing = orbit($('crystals'), kyber.map(key => [key, crystals[key][0], crystals[key][1],
+    new URL(`../assets/gathering/kyber/${key}.webp`, import.meta.url)]), highlightCrystal, crystalCaption);
   $('prev-crystal').onclick = () => crystalRing.step(-1);
   $('next-crystal').onclick = () => crystalRing.step(1);
   $('select-crystal').onclick = () => {
@@ -366,11 +383,13 @@ export function makeGathering(dialog, tree, leave) {
   function trigger(kind, input = {}) {
     const moment = now();
     const force = abilities[kind], secret = sequences[kind];
-    if (moment - lastStrike < .22 || ceremonyPending) return;
+    const command = force ? 'force' : secret ? 'sequence' : 'gesture';
+    if (moment - (lastStrike.get(command) ?? -Infinity) < .155 || ceremonyPending) return false;
+    if (mode === 'duel' && !session?.snapshot.arena?.playing) { feedback('Ready up on both devices to start the duel.'); return false; }
     if (!force && !secret && !saber().active) { feedback('Ignite your saber to send a strike.'); return; }
     if (kind === 'purify' && config().crystal !== 'red') { feedback('Purification starts with a red crystal.'); return; }
     if (kind === 'bleed' && config().crystal === 'red') { feedback('Choose a crystal that has yet to bleed.'); return; }
-    lastStrike = moment;
+    lastStrike.set(command, moment);
     const direction = input.direction || 1, strength = input.strength ?? .7, vector = input.vector || [direction, 0, 0];
     const limit = force?.[1] || secret?.[1] || 1.28;
     const event = { kind, limit, time: moment, direction, strength, vector, crystal: config().crystal, blade: config().blade, slot: state.slot, duel: state.duel };
@@ -379,73 +398,150 @@ export function makeGathering(dialog, tree, leave) {
     if (state.duel && !force && !secret) addPreviewClash(state.events, event);
     state.events = [...state.events, event].slice(-8);
     if (kind === 'bleed' || kind === 'purify') saber().config = { ...config(), crystal: kind === 'bleed' ? 'red' : 'white' };
-    send({ command: force ? 'force' : secret ? 'sequence' : 'gesture', kind, direction, strength, vector,
-      timestamp: input.timestamp || Date.now(), blade: config().blade, crystal: config().crystal });
+    const id = ++action;
+    send({ command, kind, direction, strength, vector,
+      angle: saber().orientation, action: id });
     audio.unlock(); audio.cue(kind, strength, pitch());
-    if (strength >= .84 || force) vibrate(force ? [12, 20, 14] : 24);
-    feedback(force?.[0] || secret?.[0] || ({ horizontal: 'Side slash', vertical: direction < 0 ? 'Overhead strike' : 'Rising strike', diagonal: 'Angled slash', thrust: 'Thrust', block: 'Block' })[kind]);
-    if (!force && !secret && !reduce && !reducedMotion.matches) {
-      model.strike(direction);
+    vibrate(force ? [12, 20, 14] : 18);
+    const title = force?.[0] || secret?.[0] || ({ horizontal: 'Side slash', vertical: direction < 0 ? 'Overhead strike' : 'Rising strike', diagonal: 'Angled slash', thrust: 'Thrust', block: 'Block' })[kind];
+    if (motionModes.includes(mode)) {
+      $('action-name').textContent = title;
+      $('impact').hidden = false;
+      acknowledge(id, session ? 'Sending to ' + session.connection.name : 'Preview');
+      $('impact').getAnimations().forEach(animation => animation.cancel());
+      if (!reduce && !reducedMotion.matches) $('impact').animate([{ opacity: .48, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 145 });
+      if (!force && !secret) model.strike(vector, strength);
+    } else {
+      feedback(title);
     }
     render(); redraw();
+    return true;
   }
 
-  function gesture(input) {
-    if (mode === 'force' && armed) {
-      armed = false; $('arm').setAttribute('aria-pressed', 'false');
-      trigger(ability, input);
-    } else trigger(input.kind, input);
+  function acknowledge(id, message) {
+    if (id !== action || $('impact').hidden) return;
+    $('action-link').textContent = message;
+    clearTimeout(impactTimer);
+    impactTimer = setTimeout(() => { $('impact').hidden = true; }, 1800);
   }
 
-  const forceRing = orbit($('abilities'), Object.entries(abilities).map(([key, [name]], index) => [key, name, null, symbols[index]]), selectForce);
+  function gesture(input, sensor = false) {
+    if (mode !== 'force') { trigger(input.kind, input); return; }
+    if (!sensor) { castForce(input); return; }
+    if (!drill || performance.now() < drill.next) return;
+    const [prompt, kind, direction] = drills[ability];
+    if (kind === 'hold') return;
+    if (input.kind === kind && (!direction || input.direction === direction)) completeTraining(input);
+    else $('training-status').textContent = 'Try again. ' + prompt;
+  }
+
+  const forceOptions = Object.entries(abilities).map(([key, [name]], index) => {
+    const option = button(name, () => selectForce(key));
+    option.prepend(element('span', '', symbols[index] + ' '));
+    $('abilities').append(option);
+    return [key, option];
+  });
   function selectForce(key, animate = true) {
+    if (key !== ability) { repetitions = 0; stopTraining(); }
     ability = key;
-    forceRing.show(key);
+    for (const [id, option] of forceOptions) option.setAttribute('aria-pressed', String(key === id));
     $('ability-title').textContent = abilities[key][0];
-    $('ability-detail').textContent = abilities[key][2] + '. ' + forceGestures[key];
+    $('ability-detail').textContent = abilities[key][2] + '.';
     $('force-symbol').textContent = symbols[Object.keys(abilities).indexOf(key)];
-    if (animate) {
-      audio.cue('move', .47);
-      if (!session?.live) previewEvent(key, Math.min(1.2, abilities[key][1]));
-    }
+    trainingPrompt(drills[key][0]);
+    if (animate) audio.cue('move', .47);
   }
-  $('cast').onclick = () => trigger(ability);
-  $('arm').onclick = () => { armed = !armed; $('arm').setAttribute('aria-pressed', String(armed)); if (armed) { feedback(forceGestures[ability]); if (!motionEnabled) enableMotion(); } };
 
-  function onOrientation(event) {
-    if (Number.isFinite(event.gamma)) motionAngle = event.gamma * Math.PI / 180;
+  function trainingPrompt(message) {
+    $('training-status').textContent = message;
+    $('training-progress').value = repetitions / 3;
+  }
+
+  function stopTraining() {
+    drill = undefined;
+    clearTimeout(trainingTime);
+    $('arm').setAttribute('aria-pressed', 'false');
+    $('arm').textContent = 'Train with motion';
+  }
+
+  function castForce(input = {}) {
+    if (trigger(ability, input)) trainingPrompt(abilities[ability][0] + ' cast. ' + drills[ability][0]);
+  }
+
+  function completeTraining(input) {
+    if (!trigger(ability, input)) return;
+    repetitions++;
+    if (repetitions === 3) { stopTraining(); trainingPrompt('Training complete. Three successful casts.'); return; }
+    drill.next = performance.now() + 900;
+    drill.hold = undefined;
+    trainingPrompt(`${repetitions} of 3 casts. ${drills[ability][0]}`);
+  }
+  $('cast').onclick = () => castForce();
+  $('arm').onclick = async () => {
+    if (drill) { stopTraining(); trainingPrompt(drills[ability][0]); return; }
+    if (!motionEnabled && !(await enableMotion())) { trainingPrompt('Motion is unavailable. Use Cast ability to practice.'); return; }
+    if (mode !== 'force') return;
+    repetitions = 0;
+    drill = { next: 0 };
+    $('arm').setAttribute('aria-pressed', 'true');
+    $('arm').textContent = 'End training';
+    trainingPrompt(calibrating ? 'Hold comfortably to calibrate.' : '0 of 3 casts. ' + drills[ability][0]);
+    trainingTime = setTimeout(() => { stopTraining(); trainingPrompt('Training timed out. Start again when ready.'); }, 45000);
+  };
+
+  let sentAngle = 0;
+  function screenAngle() { return window.screen.orientation?.angle ?? Number(window.orientation || 0); }
+
+  function syncPortrait() {
+    const compensate = motionEnabled && motionModes.includes(mode) && navigator.maxTouchPoints > 0 && innerWidth > innerHeight;
+    dialog.toggleAttribute('data-portrait', compensate);
+    if (compensate) dialog.style.setProperty('--portrait-turn', (screenAngle() === 270 || screenAngle() === -90 ? -90 : 90) + 'deg');
   }
 
   function onMotion(event) {
     if (document.hidden || !dialog.open || !motionModes.includes(mode)) return;
     if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
     const timestamp = performance.now();
-    const result = classify(event, timestamp);
+    const angle = dialog.hasAttribute('data-portrait') ? 0 : screenAngle();
+    const result = classify(event, timestamp, angle * Math.PI / 180);
     if (!result) return;
     if (!sensorReady) { sensorReady = true; clearTimeout(sensorTimeout); }
     const fitting = Boolean(result.calibrating);
-    if (fitting !== calibrating) { calibrating = fitting; render(); if (!fitting) feedback('Motion calibrated.'); }
-    if (fitting || (!saber().active && !(mode === 'force' && armed))) return;
+    if (fitting !== calibrating) {
+      calibrating = fitting; render();
+      if (!fitting && drill) trainingPrompt('0 of 3 casts. ' + drills[ability][0]);
+    }
+    if (fitting) return;
+    pose = result.pose;
+    drawModel();
+    $('signal').style.setProperty('--swing-level', Math.round(result.energy * 100) + '%');
     if (timestamp - lastMotionAudio > 66) {
       lastMotionAudio = timestamp;
       audio.hum(saber().active, result.energy, pitch());
     }
+    if (mode === 'force' && drill && drills[ability][1] === 'hold' && timestamp >= drill.next) {
+      drill.hold = result.steady ? drill.hold ?? timestamp : undefined;
+      const progress = Math.min(1, (timestamp - (drill.hold ?? timestamp)) / 750);
+      $('training-progress').value = (repetitions + progress) / 3;
+      if (progress === 1) completeTraining({ strength: .74 });
+    }
+    if (saber().active) saber().orientation = pose.roll;
+    if (result.strike && (saber().active || mode === 'force')) gesture(result.strike, true);
     if (result.upright && timestamp - lastUpright > 975 && saber().active) {
       saber().upright = now() + 1.8; lastUpright = timestamp;
       send({ command: 'upright' });
     }
-    if (saber().active && Math.abs(result.orientation - saber().orientation) > .055 && timestamp - lastOrientation > 65) {
+    if (saber().active && !result.strike && timestamp - lastOrientation > 230 && Math.abs(pose.roll - sentAngle) > .085) {
       lastOrientation = timestamp;
-      saber().orientation = result.orientation;
-      send({ command: 'orientation', angle: result.orientation, timestamp: Date.now() });
-      drawModel();
+      sentAngle = pose.roll;
+      send({ command: 'orientation', angle: pose.roll });
     }
-    if (result.strike) gesture(result.strike);
   }
 
   function startCalibration() {
     leaveEditing();
-    classify = saberMotion({ angle: () => motionAngle, sensitivity: () => sensitivity });
+    classify = saberMotion({ sensitivity: () => sensitivity });
+    pose = undefined;
     calibrating = true;
     motionMessage = '';
     render();
@@ -454,38 +550,56 @@ export function makeGathering(dialog, tree, leave) {
   function stopMotion() {
     motionRun++;
     window.removeEventListener('devicemotion', onMotion);
-    window.removeEventListener('deviceorientation', onOrientation);
     clearTimeout(sensorTimeout);
+    if (portraitLocked) screen.orientation?.unlock?.();
+    portraitLocked = false;
+    pose = undefined;
+    stopTraining();
     motionEnabled = sensorReady = calibrating = false;
     motionMessage = '';
+    syncPortrait();
   }
 
   async function enableMotion() {
     if (motionEnabled) { stopMotion(); audio.hum(saber().active, 0, pitch()); render(); return; }
-    if (!isSecureContext || !window.DeviceMotionEvent) { motionMessage = 'Motion is unavailable here. Use touch controls.'; render(); return; }
+    if (!isSecureContext || !window.DeviceMotionEvent) { motionMessage = 'Motion is unavailable here. Use touch controls.'; render(); return false; }
     audio.unlock();
     leaveEditing();
     const run = ++motionRun;
     try {
-      const motionRequest = DeviceMotionEvent.requestPermission?.() ?? 'granted';
-      const orientationRequest = window.DeviceOrientationEvent?.requestPermission?.() ?? 'granted';
-      const [motionResult, orientationResult] = await Promise.allSettled([motionRequest, orientationRequest]);
-      if (run !== motionRun || !dialog.open) return;
-      if (motionResult.value !== 'granted') { motionMessage = 'Motion access was denied. Use touch controls.'; render(); return; }
-      if (orientationResult.value === 'granted') window.addEventListener('deviceorientation', onOrientation, { passive: true });
+      const permission = DeviceMotionEvent.requestPermission?.() ?? 'granted';
+      const lock = screen.orientation?.lock?.('portrait-primary')?.catch(() => false);
+      if (await permission !== 'granted') {
+        lock?.then(result => { if (result !== false) screen.orientation.unlock?.(); });
+        motionMessage = 'Motion access was denied. Use touch controls.'; return false;
+      }
+      if (run !== motionRun || !dialog.open) return false;
+      lock?.then(result => {
+        if (result === false) return;
+        if (run === motionRun && dialog.open) portraitLocked = true;
+        else screen.orientation.unlock?.();
+      });
     } catch {
-      motionMessage = 'Motion permissions could not be requested. Use touch controls.'; render(); return;
+      motionMessage = 'Motion permissions could not be requested. Use touch controls.'; return false;
+    } finally {
+      if (motionMessage && !motionEnabled) render();
     }
     motionEnabled = true;
+    syncPortrait();
     startCalibration();
     window.addEventListener('devicemotion', onMotion, { passive: true });
     sensorTimeout = setTimeout(() => {
       if (sensorReady) return;
-      stopMotion(); motionMessage = 'No motion data received. Use touch controls.'; render();
+      stopMotion(); motionMessage = 'No motion data received. Use touch controls.';
+      if (mode === 'force') trainingPrompt('Motion is unavailable. Use Cast ability to practice.');
+      render();
     }, 4000);
+    return true;
   }
   $('motion').onclick = enableMotion;
   $('calibrate').onclick = startCalibration;
+  window.addEventListener('resize', syncPortrait, { passive: true });
+  screen.orientation?.addEventListener('change', syncPortrait);
   $('settings-calibrate').onclick = () => { go('wield'); if (motionEnabled) startCalibration(); else enableMotion(); };
 
   $('drag').onpointerdown = event => {
@@ -504,7 +618,9 @@ export function makeGathering(dialog, tree, leave) {
     const start = pointer;
     pointer = undefined;
     if (!motionModes.includes(mode)) return;
-    const dx = event.clientX - start.x, dy = start.y - event.clientY, distance = Math.hypot(dx, dy);
+    let dx = event.clientX - start.x, dy = start.y - event.clientY;
+    if (dialog.hasAttribute('data-portrait')) [dx, dy] = (screenAngle() === 270 || screenAngle() === -90) ? [dy, -dx] : [-dy, dx];
+    const distance = Math.hypot(dx, dy);
     const diagonal = Math.min(Math.abs(dx), Math.abs(dy)) > .55 * Math.max(Math.abs(dx), Math.abs(dy));
     const horizontal = Math.abs(dx) >= Math.abs(dy);
     const kind = distance < 22 ? 'thrust' : diagonal ? 'diagonal' : horizontal ? 'horizontal' : 'vertical';
@@ -674,7 +790,8 @@ export function makeGathering(dialog, tree, leave) {
   sensitivityGrid();
   for (const [id, label] of Object.entries(audioCues)) $('sound-cue').add(new Option(label, id));
   const soundStatus = () => {
-    $('sound-status').textContent = audio.count() ? `${audio.count()} recordings available on this device.` : 'Add original recordings you have permission to use.';
+    const custom = audio.customCount();
+    $('sound-status').textContent = custom ? `${custom} custom ${custom === 1 ? 'recording overrides' : 'recordings override'} the built-in Star Wars effects.` : 'Original Star Wars effects are ready. You can replace individual recordings here.';
     if (dialog.open) render();
   };
   audio.ready.then(soundStatus);
@@ -698,32 +815,62 @@ export function makeGathering(dialog, tree, leave) {
     audio.hum(saber().active && !state.display && motionModes.includes(mode), 0, pitch()); render();
   };
 
+  const fighters = [0, 1].map(slot => {
+    const card = element('article', 'gathering-duelist');
+    const name = element('strong'), status = element('span'), points = element('b');
+    card.append(name, points, status);
+    $('duel-players').append(card);
+    return { card, name, status, points };
+  });
+
   function arenaStatus() {
     const arena = session?.snapshot.arena;
-    $('ready').hidden = !arena || arena.playing || arena.winner !== null;
+    const countdown = arena?.countdown != null;
+    $('duel-board').hidden = !arena;
+    $('duel-lobby').hidden = Boolean(arena);
+    $('duel-meters').hidden = !arena?.playing;
+    $('duel-combat').hidden = !arena?.playing;
+    $('duel-exit').hidden = !arena;
+    $('ready').hidden = !arena || arena.playing || countdown || arena.winner !== null;
     $('ready').disabled = Boolean(arena?.ready[state.slot]);
+    $('ready').textContent = arena?.ready[state.slot] ? 'Ready' : 'Ready up';
     $('rematch').hidden = !arena || arena.winner === null;
-    $('create').disabled = Boolean(state.slot === 1 || arena?.playing);
+    $('create').disabled = Boolean(joining || arena);
+    $('invite').disabled = Boolean(joining);
     if (!arena) {
-      $('duel-status').textContent = session ? 'Create a room, then share its code.' : 'Join the same tree on both devices.';
+      $('duel-status').textContent = session ? 'Host or enter your opponent’s room code.' : 'Connect both phones to the same tree.';
       return;
     }
-    let result = 'Room ' + arena.code + '\n';
-    if (arena.winner !== null) result += arena.winner < 0 ? 'Draw · ' : arena.names[arena.winner] + ' wins · ';
-    result += arena.names.map((name, i) => `${name} (${crystals[arena.sabers[i]][0]}) ${arena.playing || arena.winner !== null ? arena.score[i] : session.snapshot.occupied[i] ? arena.ready[i] ? 'ready' : 'joined' : 'waiting'}`).join('   /   ');
-    if (arena.playing) {
-      const seconds = arena.seconds == null ? '' : `${Math.ceil(arena.seconds)}s · `;
-      result += `\n${seconds}Stamina ${Math.round(arena.stamina[state.slot] * 100)}% · Force ${Math.round(arena.energy[state.slot] * 100)}%`;
-      if (['five', 'sides'].includes(arena.mode)) result += ` · Health ${Math.max(0, 100 - Math.round(arena.score[1 - state.slot] * (arena.mode === 'five' ? 20 : 12.5)))}%`;
-    }
-    $('duel-status').textContent = result;
+    $('duel-mode').textContent = duelModes[arena.mode];
+    $('copy-room').textContent = arena.code;
+    $('stamina').value = arena.stamina[state.slot];
+    $('force-energy').value = arena.energy[state.slot];
+    $('duel-force').disabled = arena.energy[state.slot] < .36;
+    const scored = arena.mode !== 'free' && (arena.playing || arena.winner !== null);
+    fighters.forEach(({ card, name, status, points }, slot) => {
+      const occupied = session.snapshot.occupied[slot];
+      const hue = '#' + (arena.sabers[slot] === 'black' ? 'bbc5e8' : crystals[arena.sabers[slot]][1]);
+      card.style.setProperty('--duelist-hue', hue);
+      name.textContent = occupied ? arena.names[slot] : `Player ${slot + 1}`;
+      points.textContent = scored ? arena.score[slot] : '–';
+      status.textContent = (state.slot === slot ? 'You · ' : '') + (occupied ? arena.playing ? crystals[arena.sabers[slot]][0] : arena.ready[slot] ? 'Ready' : 'Connected' : 'Waiting');
+    });
+    let status = 'Share the room code with your opponent.';
+    if (arena.winner !== null) status = arena.winner < 0 ? 'Round drawn' : arena.names[arena.winner] + ' wins';
+    else if (countdown) status = 'Ignition in ' + Math.max(1, Math.ceil(arena.countdown));
+    else if (arena.playing) status = arena.seconds == null ? 'Duel in progress' : Math.ceil(arena.seconds) + ' seconds left';
+    else if (session.snapshot.occupied.every(Boolean)) status = 'Both players must ready up.';
+    if ($('duel-status').textContent !== status) $('duel-status').textContent = status;
   }
 
   $('create').onclick = async () => {
+    leaveEditing();
+    if (!session) { requestedSlot = 0; room = ''; }
     if (!session && !(await joinTree())) return;
     send({ command: 'duel_create', mode: $('round-mode').value, name: $('player').value });
   };
   $('invite').onclick = async () => {
+    leaveEditing();
     room = $('room').value.trim().toUpperCase();
     if (!/^[A-Z2-9]{4}$/.test(room)) { feedback('Enter the four-character room code.'); return; }
     requestedSlot = 1;
@@ -733,6 +880,25 @@ export function makeGathering(dialog, tree, leave) {
   $('ready').onclick = () => send({ command: 'duel_ready' });
   $('rematch').onclick = () => send({ command: 'duel_rematch' });
   $('duel-force').onclick = () => trigger('push');
+  $('copy-room').onclick = async () => {
+    const code = session?.snapshot.arena?.code;
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); feedback(`Room code ${code} copied.`); }
+    catch { feedback(`Room code ${code}`); }
+  };
+  $('duel-exit').onclick = leaveDuel;
+
+  function leaveDuel() {
+    if (!session?.snapshot.arena) return;
+    if (state.slot === 0) send({ command: 'duel_leave' });
+    else {
+      wantedLive = false;
+      releaseTree('Duel left. Your saber is ready in preview.', false);
+      state.sabers[0] = saber(); state.slot = requestedSlot = 0; room = '';
+      state.duel = false;
+      render(); redraw();
+    }
+  }
 
   function receive(snapshot) {
     session.snapshot = snapshot;
@@ -740,11 +906,12 @@ export function makeGathering(dialog, tree, leave) {
     if (snapshot.notice?.id && snapshot.notice.id !== notice) {
       notice = snapshot.notice.id;
       const kind = snapshot.notice.kind;
-      if (kind === 'clash' || kind === 'victory') { audio.cue(kind, .8, pitch()); vibrate([18, 22, 27]); }
-      if (kind === 'round' && !saber().active) {
+      if (['clash', 'victory', 'hit', 'countdown'].includes(kind)) { audio.cue(kind === 'countdown' ? 'crystal' : kind, .8, pitch()); vibrate([18, 22, 27]); }
+      if (kind === 'round') {
         saber().active = true; saber().changed = now(); saber().ceremony = false;
         audio.cue('ignite', .67); audio.hum(true, 0, pitch());
       }
+      if (kind === 'opponent_left' && mode === 'duel') feedback('Opponent disconnected. Waiting in the lobby.');
     }
     render();
   }
@@ -791,7 +958,12 @@ export function makeGathering(dialog, tree, leave) {
       network(connection.name + ' · workshop connected');
       loadCollection(connection);
       poll(generation);
-      heartbeat = setInterval(() => { if (!document.hidden) send({ command: 'sync' }); }, 1100);
+      let lastSync = -Infinity;
+      heartbeat = setInterval(() => {
+        if (!document.hidden && (session?.snapshot.arena || now() - lastSync > 1)) {
+          lastSync = now(); send({ command: 'sync' });
+        }
+      }, 370);
       return true;
     } catch (error) {
       if (generation === linkGeneration) linkError(error);
@@ -804,11 +976,18 @@ export function makeGathering(dialog, tree, leave) {
 
   function send(intent) {
     if (!session) return;
-    if (intent.command === 'sync' && (sending || pending.length)) return;
-    const transient = ['gesture', 'force', 'sequence', 'upright', 'orientation'].includes(intent.command);
-    const replace = ['crystal', 'config', 'orientation'].includes(intent.command) && pending.at(-1)?.command === intent.command;
+    const telemetry = ['sync', 'upright', 'orientation'];
+    if (telemetry.includes(intent.command) && (sending || pending.length)) return;
+    if (intent.action) {
+      pending = pending.filter(item => !telemetry.includes(item.command));
+      if (pending.filter(item => item.action).length >= 6) {
+        setTimeout(() => acknowledge(intent.action, 'Tree link busy'), 0);
+        return;
+      }
+    }
+    const replace = ['crystal', 'config'].includes(intent.command) && pending.at(-1)?.command === intent.command;
     if (replace) pending.pop();
-    pending.push({ ...intent, expires: transient ? now() + .85 : Infinity });
+    pending.push({ ...intent, expires: intent.action ? now() + 2.25 : Infinity });
     flush();
   }
 
@@ -816,18 +995,33 @@ export function makeGathering(dialog, tree, leave) {
     if (!session || sending || !pending.length) return;
     const current = session;
     const { expires, ...intent } = pending.shift();
-    if (expires < now()) return flush();
+    if (expires < now()) { acknowledge(intent.action, 'Tree link timed out'); return flush(); }
     const request = current.connection.command({ ...current.payload, ...intent });
     sending = request;
     try {
       const snapshot = await request;
       if (current !== session) return;
       receive(snapshot);
+      if (intent.action) {
+        const receipt = snapshot.action;
+        acknowledge(intent.action, receipt?.id === intent.action
+          ? receipt.accepted ? current.connection.name + ' received' : receipt.reason
+          : current.connection.name + ' link responded');
+      }
       if (intent.command === 'display') feedback('Ambient display is running on the tree.');
     } catch (error) {
       if (current !== session) return;
+      if (intent.action) acknowledge(intent.action, 'Tree did not receive action');
       if (error.status === 400) feedback('The controller could not apply that workshop action.');
-      else { releaseTree('', false); linkError(error); }
+      else {
+        const closedDuel = error.status === 409 && state.slot === 1;
+        releaseTree('', false);
+        if (closedDuel) {
+          state.sabers[0] = saber(); state.slot = requestedSlot = 0; room = ''; state.duel = false;
+          network('Duel room closed. Join again with a new code.'); render(); redraw();
+        } else if (error.status === 409) { network('Reconnecting to the workshop…'); retry(); }
+        else linkError(error);
+      }
     } finally {
       if (sending === request) sending = undefined;
       flush();
@@ -837,7 +1031,7 @@ export function makeGathering(dialog, tree, leave) {
   async function poll(generation) {
     const current = session;
     if (!current || generation !== linkGeneration) return;
-    if (!document.hidden && scopeModes.includes(mode)) {
+    if (!document.hidden && scopeModes.includes(mode) && !pending.some(item => item.action)) {
       try {
         const data = await current.connection.frame();
         if (current !== session) return;
@@ -849,7 +1043,7 @@ export function makeGathering(dialog, tree, leave) {
         current.live = false; $('feed').textContent = 'Preview'; redraw();
       }
     }
-    pollTimer = setTimeout(() => poll(generation), 125);
+    pollTimer = setTimeout(() => poll(generation), current.connection.name === 'Seattle' ? 200 : 115);
   }
 
   function releaseTree(message, finish = true) {
@@ -883,7 +1077,11 @@ export function makeGathering(dialog, tree, leave) {
     if (event.target.matches('input, select, button, summary') || event.repeat || !motionModes.includes(mode)) return;
     const binding = { ArrowLeft: ['horizontal', [-1, 0, 0]], ArrowRight: ['horizontal', [1, 0, 0]], ArrowUp: ['vertical', [0, 1, 0]],
       ArrowDown: ['vertical', [0, -1, 0]], KeyT: ['thrust', [0, 0, 1]], KeyB: ['block', [0, 0, 1]] }[event.code];
-    if (event.code === 'Space') { event.preventDefault(); ignition(!saber().active); }
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (mode === 'force') castForce();
+      if (mode === 'wield') ignition(!saber().active);
+    }
     if (binding) { event.preventDefault(); gesture({ kind: binding[0], vector: binding[1], direction: Math.sign(binding[1][0] || binding[1][1]) || 1 }); }
   });
   document.addEventListener('visibilitychange', () => {
@@ -893,7 +1091,7 @@ export function makeGathering(dialog, tree, leave) {
     if (!document.hidden) { if (session) send({ command: 'sync' }); else if (wantedLive) retry(); }
   });
   dialog.addEventListener('close', () => {
-    wantedLive = false; cancelCeremony(false); clearTimeout(hold); clearTimeout(ritualTimer);
+    wantedLive = false; cancelCeremony(false); clearTimeout(hold); clearTimeout(ritualTimer); clearTimeout(impactTimer);
     releaseTree(); stopMotion(); audio.hum(false); audio.ambient(false);
     view.setEffect({ script: 'stop' });
     if (dialog.returnValue === 'advent') leave();

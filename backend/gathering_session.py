@@ -73,7 +73,7 @@ class Workshop:
         self.notice = None
         self.arena = None
         self.resume = None
-        self.last_strike = [-10., -10.]
+        self.last_strike = [{}, {}]
 
     def write(self):
         temporary = self.path.with_suffix(".tmp")
@@ -90,6 +90,7 @@ class Workshop:
         if self.arena:
             round_state = {key: self.arena[key] for key in ("code", "mode", "names", "ready", "score", "stamina", "energy", "winner")}
             round_state["seconds"] = max(0, self.arena["end"] - now) if self.arena["end"] else None
+            round_state["countdown"] = max(0, self.arena["start"] - now) if self.arena["start"] else None
             round_state["playing"] = self.arena["playing"]
             round_state["sabers"] = [entry["config"]["crystal"] for entry in self.players]
         return dict(epoch=self.epoch, duel=self.duel, active=[entry["active"] for entry in self.players],
@@ -113,10 +114,14 @@ class Workshop:
         slot, token = self.station(data)
         command = data.get("command")
         station = self.stations[slot]
+        outcome = None
+        changed = False
         if command == "join":
             config = read_config(data.get("config"))
             if station and station[1] > now and station[0] != token:
                 raise StationUnavailable("That station is in use. Try the other station.")
+            if slot == 0 and self.arena and (not station or station[0] != token):
+                self.close_arena()
             other = self.stations[1 - slot]
             if slot == 1 and (not self.arena or data.get("room") != self.arena["code"]):
                 raise StationUnavailable("Enter the room code from Player 1.")
@@ -135,16 +140,27 @@ class Workshop:
         elif command == "leave":
             self.stations[slot] = None
             self.players[slot]["upright"] = 0
+            if slot == 0:
+                self.close_arena()
             self.tick_arena(now)
             self.write()
             return self.snapshot(now)
-        elif command != "sync":
-            self.apply(slot, command, data, now)
+        else:
+            changed = self.tick_arena(now)
+            if slot == 1 and self.stations[slot] is None:
+                self.write()
+                raise StationUnavailable("The host closed the duel room.")
+            if command != "sync":
+                outcome = self.apply(slot, command, data, now)
         self.stations[slot] = (token, now + LEASE_SECONDS)
-        changed = self.tick_arena(now)
+        changed = self.tick_arena(now) or changed
         if command != "sync" or changed:
             self.write()
-        return self.snapshot(now)
+        result = self.snapshot(now)
+        action = data.get("action")
+        if command in ("gesture", "force", "sequence") and type(action) is int:
+            result["action"] = dict(id=action, accepted=outcome is None, reason=outcome)
+        return result
 
     def apply(self, slot, command, data, now):
         entry = self.players[slot]
@@ -186,6 +202,8 @@ class Workshop:
             self.events.clear()
         elif command in ("duel_create", "duel_ready", "duel_rematch"):
             self.lobby(slot, command, data, now)
+        elif command == "duel_leave" and slot == 0:
+            self.close_arena()
         elif command == "upright":
             entry["upright"] = now + 1.8 if entry["active"] else 0
         elif command == "orientation":
@@ -194,7 +212,10 @@ class Workshop:
                 raise ValueError("Invalid orientation angle.")
             entry["orientation"] = value
         elif command in ("gesture", "force", "sequence"):
-            self.trigger(slot, command, data, now)
+            angle = data.get("angle")
+            if type(angle) in (int, float) and -3.142 <= angle <= 3.142:
+                entry["orientation"] = angle
+            return self.trigger(slot, command, data, now)
         else:
             raise ValueError("Unknown workshop action.")
 
@@ -203,11 +224,21 @@ class Workshop:
         name = data.get("name")
         return name.strip()[:30] or fallback if isinstance(name, str) else fallback
 
+    def close_arena(self):
+        if self.arena:
+            self.arena = None
+            self.duel = False
+            self.stations[1] = None
+            self.events.clear()
+            self.note("room_closed")
+
     def lobby(self, slot, command, data, now):
         if command == "duel_create":
             mode = data.get("mode")
             if slot != 0 or mode not in MODES:
                 raise ValueError("Player 1 must select a duel mode.")
+            if self.arena:
+                raise ValueError("Leave the current room before creating a new one.")
             code = "".join(choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
             self.arena = dict(code=code, mode=mode, names=[self.name(data, "Player 1"), "Player 2"], ready=[False, False])
             self.duel = True
@@ -217,27 +248,42 @@ class Workshop:
         elif not self.arena:
             raise ValueError("Create or join a room first.")
         if command in ("duel_create", "duel_rematch"):
-            self.arena.update(ready=[False, False], playing=False, winner=None, score=[0, 0], stamina=[1., 1.], energy=[1., 1.], end=None, tick=now)
+            if command == "duel_rematch" and self.arena["winner"] is None:
+                return
+            self.events.clear()
+            self.arena.update(ready=[False, False], playing=False, winner=None, score=[0, 0], stamina=[1., 1.], energy=[1., 1.], start=None, end=None, tick=now)
         else:
+            if self.arena["playing"] or self.arena["winner"] is not None:
+                return
             self.arena["ready"][slot] = True
-            if all(self.arena["ready"]) and not self.arena["playing"] and self.arena["winner"] is None:
-                end = now + 60 if self.arena["mode"] == "timed" else None
-                self.arena.update(playing=True, end=end, tick=now)
-                for entry in self.players:
-                    entry.update(active=True, changed=now, ceremony=False)
-                self.note("round")
+            if all(self.arena["ready"]) and self.arena["start"] is None:
+                self.arena["start"] = now + 3
+                self.note("countdown")
 
     def tick_arena(self, now):
         arena = self.arena
         if not arena:
             return False
+        host = self.stations[0]
+        if not host or host[1] <= now:
+            self.close_arena()
+            return True
         if not all(station and station[1] > now for station in self.stations):
             for slot, station in enumerate(self.stations):
                 if not station or station[1] <= now:
                     arena["ready"][slot] = False
-            if arena["playing"]:
-                arena.update(playing=False, end=None)
+            if arena["playing"] or arena["start"] is not None:
+                arena.update(playing=False, start=None, end=None, ready=[False, False], score=[0, 0], stamina=[1., 1.], energy=[1., 1.])
+                self.events.clear()
+                self.note("opponent_left")
                 return True
+        if arena["start"] is not None and now >= arena["start"]:
+            end = now + 60 if arena["mode"] == "timed" else None
+            arena.update(playing=True, start=None, end=end, tick=now)
+            for entry in self.players:
+                entry.update(active=True, changed=now, ceremony=False)
+            self.note("round")
+            return True
         if not arena["playing"]:
             return False
         since = now - arena["tick"]
@@ -278,18 +324,21 @@ class Workshop:
             raise ValueError("Invalid motion vector.")
         length = hypot(*vector) or 1
         vector = [value / length for value in vector]
-        if (now - self.last_strike[slot] < .19 or (command == "gesture" and not entry["active"])
-                or (command == "gesture" and entry["ceremony"] and now - entry["changed"] < 3.5)):
-            return
+        if now - self.last_strike[slot].get(command, -10) < .105:
+            return "Swing again"
+        if command == "gesture" and (not entry["active"] or entry["ceremony"] and now - entry["changed"] < 3.5):
+            return "Ignite the blade first"
         if kind == "purify" and entry["config"]["crystal"] != "red":
             raise ValueError("Use a red crystal to begin purification.")
         if self.duel and self.arena and command in ("gesture", "force"):
             resource = "stamina" if command == "gesture" else "energy"
-            cost = .15 + .18 * strength if command == "gesture" else .36
-            if not self.arena["playing"] or self.arena[resource][slot] < cost:
-                return
+            cost = (.07 if kind == "block" else .10 + .12 * strength) if command == "gesture" else .36
+            if not self.arena["playing"]:
+                return "Waiting for the duel"
+            if self.arena[resource][slot] < cost:
+                return "Recovering stamina" if resource == "stamina" else "Recharging Force"
             self.arena[resource][slot] -= cost
-        self.last_strike[slot] = now
+        self.last_strike[slot][command] = now
         self.scene = "saber"
         self.events = [event for event in self.events if now - event["time"] < FORCE.get(event["kind"], SEQUENCES.get(event["kind"], TRANSIENTS.get(event["kind"], 1.28)))]
         if command == "sequence":

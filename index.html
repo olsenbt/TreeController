@@ -252,17 +252,18 @@
             <canvas id="gathering-model"></canvas>
           </div>
           <div class="gathering-stage-label"><strong id="gathering-color-name">Blue</strong><span id="gathering-configuration">Single blade</span></div>
+          <div class="gathering-impact" id="gathering-impact" role="status" hidden><strong id="gathering-action-name"></strong><span id="gathering-action-link"></span></div>
           <button type="button" id="gathering-rotate" class="gathering-inspect">Rotate hilt</button>
         </div>
         <div class="gathering-stage-controls" id="gathering-hand-controls" hidden>
           <button type="button" class="gathering-primary" id="gathering-ignite" aria-keyshortcuts="Space">Ignite saber</button><button type="button" id="gathering-motion" aria-pressed="false">Enable motion controls</button>
-          <button type="button" id="gathering-calibrate" hidden>Recalibrate</button><span id="gathering-motion-status" role="status"></span>
+          <button type="button" id="gathering-calibrate" hidden>Recalibrate</button><div class="gathering-sensor"><span id="gathering-motion-status" role="status"></span><div class="gathering-signal" id="gathering-signal" hidden aria-hidden="true"><i></i></div></div>
         </div>
       </section>
       <section class="gathering-panel gathering-crystal-panel" data-panel="crystal" hidden>
         <h3>Kyber chamber</h3>
         <div class="gathering-ring" id="gathering-crystals" aria-label="Kyber crystals" tabindex="0">
-          <div class="gathering-pedestal" aria-hidden="true"><i></i><b></b></div><div class="gathering-orbit"></div>
+          <div class="gathering-pedestal" aria-hidden="true"><img alt="" draggable="false"><b></b></div><div class="gathering-orbit"></div>
         </div>
         <div class="gathering-ring-caption">
           <button type="button" id="gathering-prev-crystal" aria-label="Previous crystal">←</button>
@@ -296,24 +297,32 @@
       </section>
       <section class="gathering-panel" data-panel="wield" aria-labelledby="gathering-wield-title" hidden>
         <h3 id="gathering-wield-title">Wield your saber</h3>
-        <p>Use small wrist movements. Swipe over the hilt to slash or tap it to thrust.</p>
+        <p>Flick your wrist to strike. You can also swipe across the saber or tap it to thrust.</p>
         <div class="gathering-options" data-strikes></div>
         <div class="gathering-actions"><button type="button" data-go="force">Force training</button><button type="button" data-go="display">Display mode</button><button type="button" data-go="review">Save saber</button></div>
       </section>
       <section class="gathering-panel" data-panel="force" aria-labelledby="gathering-force-title" hidden>
         <h3 id="gathering-force-title">Training holocron</h3>
-        <div class="gathering-ring gathering-force-ring" id="gathering-abilities" aria-label="Force abilities"><span id="gathering-force-symbol" aria-hidden="true">✧</span><div class="gathering-orbit"></div></div>
-        <h4 id="gathering-ability-title"></h4><p id="gathering-ability-detail"></p>
-        <button type="button" class="gathering-primary" id="gathering-cast">Activate ability</button><button type="button" id="gathering-arm" aria-pressed="false">Arm motion gesture</button>
+        <div class="gathering-holocron"><span id="gathering-force-symbol" aria-hidden="true">✧</span><div><h4 id="gathering-ability-title"></h4><p id="gathering-ability-detail"></p></div></div>
+        <div class="gathering-options gathering-abilities" id="gathering-abilities" aria-label="Force abilities"></div>
+        <div class="gathering-training" id="gathering-training"><p id="gathering-training-status" role="status"></p><progress id="gathering-training-progress" max="1" value="0" aria-label="Training gesture progress"></progress></div>
+        <button type="button" class="gathering-primary" id="gathering-cast">Cast ability</button><button type="button" id="gathering-arm" aria-pressed="false">Train with motion</button>
       </section>
       <section class="gathering-panel" data-panel="duel" aria-labelledby="gathering-duel-title" hidden>
         <h3 id="gathering-duel-title">Duel arena</h3>
-        <label class="gathering-field">Player name<input id="gathering-player" maxlength="30" placeholder="Player name"></label>
-        <div class="gathering-actions"><select id="gathering-round-mode" aria-label="Duel mode"><option value="free">Free Duel</option><option value="five">First to Five</option><option value="timed">Timed Duel</option><option value="sides">Jedi versus Sith</option></select><button type="button" id="gathering-create">Create duel</button></div>
-        <div class="gathering-actions"><input id="gathering-room" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" id="gathering-invite">Join duel</button></div>
-        <div class="gathering-duel-status" id="gathering-duel-status" role="status">Join the same tree on both devices.</div>
-        <div class="gathering-actions"><button type="button" id="gathering-ready" hidden>Ready</button><button type="button" id="gathering-rematch" hidden>Rematch</button><button type="button" id="gathering-duel-force">Force Push</button></div>
-        <div class="gathering-options" data-strikes></div>
+        <div id="gathering-duel-lobby">
+          <label class="gathering-field">Call sign<input id="gathering-player" maxlength="30" placeholder="Player name" autocomplete="off"></label>
+          <div class="gathering-actions"><select id="gathering-round-mode" aria-label="Duel mode"><option value="free">Free Duel</option><option value="five">First to Five</option><option value="timed">Timed Duel</option><option value="sides">Jedi versus Sith</option></select><button type="button" id="gathering-create">Host a duel</button></div>
+          <div class="gathering-actions"><input id="gathering-room" maxlength="4" placeholder="Room code" aria-label="Room code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" id="gathering-invite">Join duel</button></div>
+        </div>
+        <div class="gathering-duel-board" id="gathering-duel-board" hidden>
+          <div class="gathering-duel-code"><span id="gathering-duel-mode"></span><button type="button" id="gathering-copy-room" aria-label="Copy duel room code"></button></div>
+          <div class="gathering-duel-players" id="gathering-duel-players"></div>
+          <div class="gathering-duel-meters" id="gathering-duel-meters"><label>Stamina <progress id="gathering-stamina" max="1" value="1"></progress></label><label>Force <progress id="gathering-force-energy" max="1" value="1"></progress></label></div>
+        </div>
+        <div class="gathering-duel-status" id="gathering-duel-status" role="status">Connect both phones to the same tree.</div>
+        <div class="gathering-actions"><button type="button" class="gathering-primary" id="gathering-ready" hidden>Ready</button><button type="button" class="gathering-primary" id="gathering-rematch" hidden>Rematch</button><button type="button" id="gathering-duel-exit" hidden>Leave duel</button></div>
+        <div id="gathering-duel-combat" hidden><button type="button" id="gathering-duel-force">Force Push</button><div class="gathering-options" data-strikes></div></div>
       </section>
       <section class="gathering-panel" data-panel="vault" hidden>
         <h3>Lightsaber vault</h3><label class="gathering-field">Household profile<input id="gathering-owner" maxlength="30" placeholder="Household"></label>
@@ -336,6 +345,7 @@
         <fieldset><legend>Motion</legend><div class="gathering-sliders" id="gathering-sensitivity"></div>
         <label class="gathering-check"><input type="checkbox" id="gathering-reduced"> Reduce workshop motion</label>
         <button type="button" id="gathering-settings-calibrate">Recalibrate motion</button>
+        <p>In iPhone Safari, use Portrait Orientation Lock in Control Center if the screen rotates during a swing.</p>
         <p>If iPhone shows Undo Typing, turn off Shake to Undo in Accessibility → Touch.</p></fieldset>
         <fieldset><legend>Sound</legend><div class="gathering-sliders" id="gathering-volumes"></div>
         <div class="gathering-actions"><select id="gathering-sound-cue" aria-label="Audio cue"></select><label class="gathering-upload">Add recording<input type="file" id="gathering-sound-file" accept="audio/*"></label></div>

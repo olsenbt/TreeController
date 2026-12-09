@@ -204,8 +204,8 @@ def gesture(event, p, age):
     x, y, z, radius, _, distance, grain = p
     kind, slot, direction, strength = (event[key] for key in ("kind", "slot", "direction", "strength"))
     origin = (-.32 if slot == 0 else .32) if event["duel"] else 0
-    width = .11 + .15 * strength + .07 * event.get("width", .5)
-    progress = age * (1.05 + .65 * strength) * (1.32 if event.get("blade") == "shoto" else 1)
+    width = .16 + .16 * strength + .09 * event.get("width", .5)
+    progress = .08 + age * (1.55 + .72 * strength) * (1.23 if event.get("blade") == "shoto" else 1)
     if kind == "horizontal":
         travel = (x - origin) * ((1 if slot == 0 else -1) if event["duel"] else direction)
         gap = travel + (.05 if event["duel"] else .58) + .15 * (y - .51) - .13 * z - progress
@@ -234,8 +234,11 @@ def gesture(event, p, age):
         return hit * clamp(1 - age / .95), GOLD, .85 * hit
     hot = ridge(gap, width)
     trail = ridge(gap + .11, width + .12 + .09 * strength + .023 * event.get("pommel", 0))
-    power = max(hot, trail * (.42 + .44 * strength)) * clamp(1 - age / 1.28)
-    return power, CRYSTALS[event["crystal"]], hot * (.66 + .33 * strength)
+    wake = .29 * strength * clamp(1 - age / .22)
+    if event["duel"]:
+        wake *= clamp(.48 + (x if slot else -x) * 3)
+    power = max(wake, hot, trail * (.48 + .44 * strength)) * clamp(1 - age / 1.28)
+    return power, CRYSTALS[event["crystal"]], max(wake * .42, hot * (.72 + .27 * strength))
 
 
 def force(kind, p, age):

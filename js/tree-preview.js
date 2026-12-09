@@ -162,8 +162,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     scheduleAnimation();
   }
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
+  function resize([{ contentRect: rect }]) {
     if (!rect.width || !rect.height) return;
     w = rect.width; h = rect.height;
     const dpr = Math.min(2, devicePixelRatio || 1);

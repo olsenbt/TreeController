@@ -68,11 +68,19 @@ function build(config, screen, preview) {
     const power = side ? secondarySettings : settings;
     const crystal = side ? config.secondary : config.crystal;
     const length = (blade === 'shoto' ? 1.66 : 2.74) + power.length * 2.6;
-    if (showConfiguration) beams.push({start:[base,1.36,0],end:[base + (blade === 'dual' ? (side ? .62 : -.62) : 0),1.36 + length,0],crystal,width:power.width});
-    if (showConfiguration && blade === 'double') beams.push({start:[0,-1.49,0],end:[0,-1.49-length*.86,0],crystal:config.secondary,width:power.width});
+    if (showConfiguration) {
+      turnedPart(faces, [band(0,.237),band(.044,.219),band(.081,.143)], [base,1.35,0], parts[0], charcoal, false);
+      beams.push({start:[base,1.432,0],end:[base,1.432 + length,0],crystal,width:power.width});
+    }
+    if (showConfiguration && blade === 'double') {
+      turnedPart(faces, [band(0,.143),band(.042,.22),band(.08,.237)], [0,-1.55,0], parts[4], charcoal, false);
+      beams.push({start:[0,-1.551,0],end:[0,-1.551-length*.86,0],crystal:config.secondary,width:power.width});
+    }
     if (showConfiguration && blade === 'crossguard') for (const sign of [-1,1]) {
-      beams.push({start:[sign*.22, .83,0],end:[sign*1.03,1.06,0],crystal,width:power.width*.65});
-      turnedPart(faces,[band(0,.13),band(.10,.14),band(.26,.12)],[sign*.30,.71,0],parts[0],metal[parts[0]],false);
+      const nozzle = [], along = ([x,y,z]) => [sign*(.18 + y*.97 + x*.24), .94 + y*.24 - x*.97, z];
+      turnedPart(nozzle,[band(0,.145),band(.20,.145),band(.26,.103)],[0,0,0],parts[0],metal[parts[0]],false);
+      for (const face of nozzle) faces.push({ ...face, vertices: face.vertices.map(along) });
+      beams.push({start:along([0,.261,0]),end:along([0,1.01,0]),crystal,width:power.width*.65});
     }
   }
   return {faces, beams};
@@ -82,12 +90,12 @@ export function saberModel(canvas) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let assembly, signature, target, width = 0, height = 0, dpr = 1;
-  let task = 0, last = 0, yaw = .54, pitch = -.12, blade = 0;
-  let strikeStart = -Infinity, strikeDirection = 1;
+  let task = 0, last = 0, yaw = .54, pitch = -.12, heldRoll = 0, blade = 0;
+  let strikeStart = -Infinity, strikeVector = [1, 0, 0], strength = 0, trail = [];
 
   function queue() { if (!task && target && width && height) task = requestAnimationFrame(draw); }
-  new ResizeObserver(() => {
-    const bounds = canvas.getBoundingClientRect();
+  new ResizeObserver(([entry]) => {
+    const bounds = entry.contentRect;
     width = bounds.width; height = bounds.height; dpr = Math.min(2, devicePixelRatio || 1);
     if (!width || !height) return;
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
@@ -99,20 +107,24 @@ export function saberModel(canvas) {
     if (!target || !width || !height || document.hidden) return;
     const dt = Math.min(42, now-last || 16);
     last = now;
-    const smooth = reduced.matches || target.reduced ? 1 : 1 - Math.exp(-dt/62);
+    const staticPose = reduced.matches || target.reduced;
+    const smooth = staticPose ? 1 : 1 - Math.exp(-dt/37);
     const wantedBlade = target.visible ? 1 : 0;
     yaw += (target.yaw - yaw) * smooth;
     pitch += (target.pitch - pitch) * smooth;
-    blade += (wantedBlade - blade) * smooth;
+    heldRoll += (target.roll - heldRoll) * smooth;
+    blade += (wantedBlade - blade) * (staticPose ? 1 : 1 - Math.exp(-dt/76));
     canvas.dataset.bladeVisible = String(blade > .14 && assembly.beams.length > 0);
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const age = clamp((now-strikeStart)/320,0,1);
-    const slash = reduced.matches || target.reduced ? 0 : strikeDirection * Math.sin(age*Math.PI) * .22;
-    const roll = (assembly.beams.length ? -.17 : -.06) + slash;
+    const age = clamp((now-strikeStart)/305,0,1);
+    const snap = staticPose ? 0 : Math.sin(age*Math.PI)**1.3 * (.70 + strength*.50);
+    const tip = pitch + snap * (strikeVector[1] * .86 - strikeVector[2] * 1.06);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(tip), sp = Math.sin(tip);
+    const roll = (assembly.beams.length ? -.17 : -.06) + heldRoll - snap * strikeVector[0];
     function world([x,y,z]) {
       const dx=x*cy+z*sy, dz=z*cy-x*sy;
       const dy=y*cp-dz*sp, depth=y*sp+dz*cp;
-      return [dx*Math.cos(roll)-dy*Math.sin(roll),dx*Math.sin(roll)+dy*Math.cos(roll),depth];
+      const reach = 1 + snap * Math.max(0,strikeVector[2])*.15;
+      return [(dx*Math.cos(roll)-dy*Math.sin(roll))*reach,(dx*Math.sin(roll)+dy*Math.cos(roll))*reach,depth];
     }
     const all = assembly.faces.flatMap(face => face.vertices);
     if (target.visible || blade > .05) for (const beam of assembly.beams) all.push(beam.start,beam.end);
@@ -129,18 +141,18 @@ export function saberModel(canvas) {
       return [width*.5+(x*p-(xmax+xmin)*.5)*scale,height*.48-(y*p-(ymax+ymin)*.5)*scale];
     };
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,width,height);
-    for (const beam of assembly.beams) {
-      if (blade < .025) break;
+    const rays = blade < .025 ? [] : assembly.beams.map(beam => {
       const {start, end, crystal} = beam;
-      const [ax,ay]=screen(world(start)), [bx,by]=screen(world(start.map((value,i)=>value+(end[i]-value)*blade)));
-      const color = '#'+crystals[crystal][1], line=clamp(scale*(.055+beam.width*.08),3,12);
-      ctx.lineCap='round';
-      ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
-      for (const [power, wide, shade] of [[.12,line*4,color],[.38,line*2.25,color],[.95,line*1.2,crystal==='black'?'#ebf5ff':color],[1,line*.67,crystal==='black'?'#10141b':'#f8fdff']]) {
-        ctx.globalAlpha=power*blade; ctx.strokeStyle=shade; ctx.lineWidth=wide;
-        ctx.shadowColor=color; ctx.shadowBlur=wide*1.05;
-        ctx.stroke();
-      }
+      return { a: screen(world(start)), b: screen(world(start.map((value,i)=>value+(end[i]-value)*blade))),
+        color: '#'+crystals[crystal][1], dark: crystal === 'black', line: clamp(scale*(.055+beam.width*.08),3,12) };
+    });
+    const main = rays[0];
+    if (!staticPose && main && age < 1) trail.push({ ...main, time: now });
+    trail = trail.filter(ray => now - ray.time < 105).slice(-7);
+    for (const ray of trail) {
+      ctx.beginPath(); ctx.moveTo(...ray.a); ctx.lineTo(...ray.b);
+      ctx.strokeStyle = ray.color; ctx.lineWidth = ray.line * 2.2; ctx.lineCap = 'round';
+      ctx.globalAlpha = .20 * (1 - (now-ray.time)/105); ctx.stroke();
     }
     ctx.globalAlpha=1; ctx.shadowBlur=0;
     const faces=assembly.faces.map(({vertices,material,lit})=>{
@@ -160,14 +172,27 @@ export function saberModel(canvas) {
       ctx.closePath(); ctx.fillStyle=face.color; ctx.fill();
       ctx.strokeStyle=face.color; ctx.lineWidth=.53; ctx.stroke();
     }
-    if (Math.abs(target.yaw-yaw)>.002 || Math.abs(target.pitch-pitch)>.002 || Math.abs(wantedBlade-blade)>.004 || age<1) queue();
+    for (const { a, b, color, dark, line } of rays) {
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+      for (const [power, wide, shade] of [[.18,line*3,color],[.7,line*1.45,color],[1,line,dark?'#e8faff':color],[1,line*.58,dark?'#0b111b':'#fff']]) {
+        ctx.globalAlpha=power*blade; ctx.strokeStyle=shade; ctx.lineWidth=wide;
+        ctx.shadowColor=color; ctx.shadowBlur=wide*1.15; ctx.stroke();
+      }
+      ctx.globalAlpha = blade * .94; ctx.fillStyle = color; ctx.shadowBlur = line * 1.5;
+      ctx.beginPath(); ctx.arc(b[0],b[1],line*.49,0,tau); ctx.fill();
+      ctx.fillStyle = dark ? '#0b111b' : '#fff'; ctx.beginPath(); ctx.arc(b[0],b[1],line*.28,0,tau); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha=1;
+    if (Math.abs(target.yaw-yaw)>.002 || Math.abs(target.pitch-pitch)>.002 || Math.abs(target.roll-heldRoll)>.002 || Math.abs(wantedBlade-blade)>.004 || age<1 || trail.length) queue();
   }
   return {
     update(config, screen, preview) {
       const next=JSON.stringify([config,screen,preview.part,preview.pending,[...preview.installed]]);
       if (next!==signature) { signature=next; assembly=build(config,screen,preview); }
-      target=preview; queue();
+      target={ roll: 0, ...preview }; queue();
     },
-    strike(direction) { strikeStart=performance.now(); strikeDirection=direction; queue(); },
+    strike(vector, power) { strikeStart=performance.now(); strikeVector=vector; strength=power; trail=[]; queue(); },
   };
 }

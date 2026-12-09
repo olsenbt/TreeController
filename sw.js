@@ -1,10 +1,14 @@
-const CACHE = 'tree-controller-v30';
+const CACHE = 'tree-controller-v31';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
   'heatblast', 'wildmutt', 'diamondhead', 'xlr8', 'grey_matter',
   'four_arms', 'stinkfly', 'ripjaws', 'upgrade', 'ghostfreak',
 ].flatMap(alien => ['-silhouette.webp', '.webp', '-show.mp3'].map(suffix => './assets/omnitrix/' + alien + suffix));
+const GATHERING_MEDIA = [
+  ...['blue', 'green', 'red', 'purple', 'yellow', 'white', 'cyan', 'orange', 'magenta'].map(id => `./assets/gathering/kyber/${id}.webp`),
+  ...['ignite', 'idle', 'retract', 'swing', 'swing-alt', 'block', 'clash', 'force', 'lightning', 'droid'].map(id => `./assets/gathering/audio/${id}.mp3`),
+];
 const APP_SHELL = [
   './', './index.html', './manifest.json', './css/styles.css', './css/omnitrix.css', './css/marvel.css', './js/index.js',
   './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js', './js/storage.js',
@@ -15,7 +19,7 @@ const APP_SHELL = [
   './js/advent-picker.js', './css/advent-picker.css',
   './js/gathering.js', './js/gathering-preview.js', './js/gathering-motion.js', './js/gathering-audio.js', './css/gathering.css',
   './js/gathering-controls.js', './js/gathering-design.js', './assets/gathering/workshop.webp',
-  './js/gathering-model.js', './assets/gathering/jedi.svg', './assets/gathering/crystal.webp', './assets/gathering/bungee.ttf',
+  './js/gathering-model.js', './assets/gathering/jedi.svg', './assets/gathering/bungee.ttf', ...GATHERING_MEDIA,
   './assets/isaac/gift.json', './assets/isaac/isaac-face.webp',
   MARVEL_CATALOG, MARVEL_RECORDINGS, './assets/marvel/telemetry-layout.json',
   './assets/marvel/plex-sans.woff2', './assets/marvel/plex-mono.woff2',

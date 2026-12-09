@@ -6,8 +6,12 @@ export const audioCues = {
 };
 
 const categories = { workshop: 'ambient', music: 'music', idle: 'hum' };
-const aliases = { confirm: 'crystal', rise: 'build', horizontal: 'swing', vertical: 'swing', diagonal: 'swing', thrust: 'swing',
-  push: 'force', pull: 'force', lightning: 'force', heal: 'force', stasis: 'force', choke: 'force', repulse: 'force', meditation: 'force' };
+const aliases = { confirm: 'crystal', rise: 'build', horizontal: 'swing', vertical: 'swing-alt', diagonal: 'swing-alt', thrust: 'swing',
+  push: 'force', pull: 'force', heal: 'force', stasis: 'force', choke: 'force', repulse: 'force', meditation: 'force', hit: 'block', round: 'lock' };
+const recordings = { journey: 'droid', move: 'droid', crystal: 'droid', part: 'block', build: 'force', lock: 'clash',
+  ignite: 'ignite', idle: 'idle', swing: 'swing', 'swing-alt': 'swing-alt', retract: 'retract', block: 'block', clash: 'clash',
+  force: 'force', lightning: 'lightning', victory: 'droid' };
+const audioURL = name => new URL(`../assets/gathering/audio/${name}.mp3`, import.meta.url);
 
 function library() {
   return new Promise((resolve, reject) => {
@@ -50,14 +54,26 @@ export function gatheringAudio() {
         bus[channel] = context.createGain(); bus[channel].connect(master);
       }
       configure();
+      for (const name of new Set(Object.values(recordings))) void sample(name);
     }
     if (context.state !== 'running') context.resume().catch(() => {});
   }
 
-  function buffer(name) {
-    if (!buffers.has(name)) buffers.set(name, ready.then(() => files.get(name)?.arrayBuffer())
-      .then(bytes => bytes ? context.decodeAudioData(bytes) : null).catch(() => null));
-    return buffers.get(name);
+  const builtIn = new Map();
+  function sample(name) {
+    if (!builtIn.has(name)) builtIn.set(name, fetch(audioURL(name)).then(response => {
+      if (!response.ok) throw Error('Recording unavailable');
+      return response.arrayBuffer();
+    }).then(bytes => context.decodeAudioData(bytes)).catch(() => { builtIn.delete(name); return null; }));
+    return builtIn.get(name);
+  }
+
+  async function buffer(name) {
+    await ready;
+    const file = files.get(name) || (name === 'swing-alt' ? files.get('swing') : null);
+    if (!file) return recordings[name] ? sample(recordings[name]) : null;
+    if (!buffers.has(file)) buffers.set(file, file.arrayBuffer().then(bytes => context.decodeAudioData(bytes)).catch(() => null));
+    return buffers.get(file);
   }
 
   function configure(values = {}) {
@@ -102,7 +118,7 @@ export function gatheringAudio() {
 
   async function cue(id, strength = .7) {
     if (!context || !enabled) return;
-    const name = Object.hasOwn(audioCues, id) ? id : aliases[id];
+    const name = Object.hasOwn(recordings, id) || Object.hasOwn(audioCues, id) ? id : aliases[id];
     if (!name) return;
     const stamp = context.currentTime;
     if (recent.has(name) && stamp - recent.get(name) < .07) return;
@@ -113,7 +129,9 @@ export function gatheringAudio() {
     source.buffer = data;
     gain.gain.value = .72 + strength * .22;
     source.connect(gain).connect(bus.effects);
-    source.start();
+    const shortDroid = !files.has(name) && recordings[name] === 'droid' && ['move', 'crystal'].includes(name);
+    if (shortDroid) source.start(0, name === 'move' ? .05 : .18, .22);
+    else source.start();
   }
 
   function ambient(value) {
@@ -123,7 +141,8 @@ export function gatheringAudio() {
 
   return {
     unlock, configure, cue, hum, ambient, ready,
-    count: () => files.size,
+    count: () => new Set([...Object.keys(recordings), ...files.keys()]).size,
+    customCount: () => files.size,
     enable(value) { enabled = value; configure(); ambient(ambience); hum(humming, humEnergy); },
     async install(id, file) {
       if (!Object.hasOwn(audioCues, id) || !file?.size || file.size > 12 * 1024 * 1024) throw Error('Choose an audio file up to 12 MB.');
@@ -137,7 +156,7 @@ export function gatheringAudio() {
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error);
       });
-      files.set(id, file); buffers.delete(id);
+      buffers.delete(files.get(id)); files.set(id, file);
     },
   };
 }

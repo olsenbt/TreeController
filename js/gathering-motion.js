@@ -1,100 +1,91 @@
-const clamp = value => Math.max(0, Math.min(1, value));
-const usable = (value, axes) => axes.some(axis => Number.isFinite(value?.[axis]));
+const radians = Math.PI / 180;
+const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
+const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const xyz = ['x', 'y', 'z'];
+const gyroAxes = ['alpha', 'beta', 'gamma'];
+const has = (sample, keys) => keys.some(key => Number.isFinite(sample?.[key]));
+const values = (sample, keys) => keys.map(key => Number.isFinite(sample?.[key]) ? sample[key] : 0);
 
-export function saberMotion({ calibrate = true, angle = () => 0, sensitivity = () => .56 } = {}) {
-  let gravity;
-  let lastSwing = -Infinity;
-  let armed = true;
-  let stillSince;
-  let neutral;
-  let filtered = [0, 0, 0];
-  let lastTime;
-  let turn = 0;
-  let impulse, noise = .08;
+export function saberMotion({ sensitivity = () => .56 } = {}) {
+  let last, started, steady, gravity, reference, pitch = 0, roll = 0, yaw = 0;
+  let filtered = [0, 0, 0], jab = 0, stroke, previous, quiet = true, noise = 0;
 
-  return (event, time) => {
-    const rotation = event.rotationRate;
-    const raw = event.accelerationIncludingGravity;
-    const acceleration = event.acceleration;
-    const axes = ['x', 'y', 'z'];
-    const hasGravity = usable(raw, axes);
-    const hasLinear = usable(acceleration, axes);
-    const hasRotation = usable(rotation, ['alpha', 'beta', 'gamma']);
-    if (!hasGravity && !hasLinear && !hasRotation) return null;
-
-    const axis = (data, key) => Number.isFinite(data?.[key]) ? data[key] : 0;
-    const measured = axes.map(key => axis(raw, key));
-    if (hasGravity) {
-      gravity ||= measured;
-      const weight = Math.min(.24, (event.interval || 16) / (230 + (event.interval || 16)));
-      gravity = gravity.map((previous, index) => previous + (measured[index] - previous) * weight);
-    }
-    const linear = hasLinear ? axes.map(key => axis(acceleration, key)) : measured.map((value, index) => value - (gravity?.[index] || 0));
-    // The phone's long edge is the blade. Z rotation slices across the screen.
-    // X rotation pitches the tip up or down when the phone is held in portrait.
-    const alpha = axis(rotation, 'alpha'), beta = axis(rotation, 'beta'), gamma = axis(rotation, 'gamma');
+  return (event, time, screenAngle = 0) => {
+    const hasGravity = has(event.accelerationIncludingGravity, xyz);
+    const hasAcceleration = has(event.acceleration, xyz);
+    const hasGyro = has(event.rotationRate, gyroAxes);
+    if (!hasGravity && !hasAcceleration && !hasGyro) return null;
+    const dt = clamp((time - (last ?? time - 16)) / 1000, .004, .06);
+    if (time - last > 260) { filtered = [0, 0, 0]; stroke = undefined; quiet = true; }
+    last = time;
+    started ??= time;
+    const measured = values(event.accelerationIncludingGravity, xyz);
+    const [alpha, beta, gamma] = values(event.rotationRate, gyroAxes);
     const spin = Math.hypot(alpha, beta, gamma);
-    const stationary = Math.hypot(...linear) < 2.6 && spin < 42;
-    if (!neutral && !calibrate) neutral = { roll: 0, orientation: angle() };
-    if (!neutral) {
-      if (stationary) stillSince ??= time;
-      else stillSince = undefined;
-      if (stillSince === undefined || time - stillSince < 480) return { calibrating: true };
-      neutral = { roll: gravity ? Math.atan2(gravity[0] * (Math.sign(gravity[1]) || 1), Math.abs(gravity[1])) : 0, orientation: angle() };
+    gravity ??= measured;
+    const linear = hasAcceleration ? values(event.acceleration, xyz) : measured.map((value, index) => value - gravity[index]);
+    const linearSize = Math.hypot(...linear);
+    const still = linearSize < 2.4 && spin < 42;
+    const pull = 1 - Math.exp(-dt / (still ? .085 : .56));
+    gravity = gravity.map((value, index) => value + (measured[index] - value) * pull);
+    const [gx, gy, gz] = gravity;
+    const flat = Math.hypot(gx, gy);
+    const gravityRoll = Math.atan2(-gx, -gy) + screenAngle;
+    const gravityPitch = Math.atan2(gz, flat);
+    if (!reference) {
+      steady = still ? steady ?? time : undefined;
+      if (time - (steady ?? time) < 310 && time - started < 2100) return { calibrating: true };
+      reference = { roll: gravityRoll, pitch: gravityPitch, screenAngle };
     }
-    // Rotate the phone axes into the user's initial holding position.
-    const ref = neutral.roll;
-    const cos = Math.cos(ref), sin = Math.sin(ref);
-    const x = linear[0] * cos - linear[1] * sin, y = linear[1] * cos + linear[0] * sin, z = linear[2];
-    const rotationSide = (-alpha * cos - beta * sin) / 80;
-    const rotationUp = (beta * cos - alpha * sin) / 86;
-    const useRotation = Math.hypot(rotationSide, rotationUp) >= .40;
-    const sideways = useRotation ? rotationSide : x / 6.4;
-    const upwards = useRotation ? rotationUp : y / 6.4;
-    const depth = z / (spin < 86 ? 7 : 20);
-    filtered = [sideways, upwards, depth].map((value, index) => .65 * value + .35 * filtered[index]);
-    const [across, rise, push] = filtered.map(Math.abs);
-    const energy = Math.max(Math.hypot(across, rise) * .91, push);
-    const elapsed = Math.min(.065, Math.max(0, (time - (lastTime ?? time)) / 1000));
-    lastTime = time;
-    if (spin < 72) turn += gamma * elapsed * Math.PI / 180;
-    const threshold = 1.06 - .45 * clamp(sensitivity()) + Math.min(.18, noise * .48);
-    if (energy < .38 && spin < 55) {
-      if (stationary) noise = noise * .96 + energy * .04;
-      if (time - lastSwing > 125) armed = true;
-      stillSince ??= time;
-    } else stillSince = undefined;
+
+    const screenShift = screenAngle - reference.screenAngle;
+    roll = wrap(roll - alpha * dt * radians + screenShift);
+    reference.screenAngle = screenAngle;
+    pitch = clamp(pitch - beta * dt * radians, -1.24, 1.24);
+    yaw = clamp(yaw + gamma * dt * radians, -1.65, 1.65) * Math.exp(-dt * (spin < 24 ? .82 : .07));
+    if (hasGravity && Math.abs(Math.hypot(...measured) - 9.81) < 2.8 && linearSize < 4) {
+      const correction = 1 - Math.exp(-dt / (hasGyro ? .34 : .075));
+      if (flat > 3.1) roll = wrap(roll + wrap(gravityRoll - reference.roll - roll) * correction);
+      pitch += (gravityPitch - reference.pitch - pitch) * correction;
+    }
+    const cos = Math.cos(screenAngle), sin = Math.sin(screenAngle);
+    const side = -alpha / 102, lift = beta / 112;
+    const sideways = (side + linear[0] / 10) * cos - (lift + linear[1] / 14) * sin;
+    const vertical = (lift + linear[1] / 14) * cos + (side + linear[0] / 10) * sin;
+    jab += (linear[2] / (spin > 130 ? 14 : 6.6) - jab) * .72;
+    const axis = [sideways, vertical, jab];
+    const smooth = 1 - Math.exp(-dt / .019);
+    filtered = filtered.map((value, index) => value + (axis[index] - value) * smooth);
+    const energy = Math.hypot(...filtered);
+    if (still) noise += (Math.min(.42, energy) - noise) * .02;
+    const threshold = 1.13 - clamp(sensitivity()) * .63 + noise * .39;
+    const unit = filtered.map(value => value / (energy || 1));
+    if (energy < threshold * .52) quiet = true;
+    const reversal = previous && unit.reduce((dot, value, index) => dot + value * previous.unit[index], 0) < -.55;
+    if (!stroke && energy > threshold * .72 && (!previous || time - previous.time >= 145 && (quiet || reversal))) {
+      stroke = { started: time, samples: 0, vector: [0, 0, 0], peak: 0 };
+    }
 
     let strike;
-    if (!impulse && energy >= threshold * .79 && armed && time - lastSwing >= 225) {
-      impulse = { start: time, peak: 0, vector: [0,0,0], samples: 0, rotation: false };
+    if (stroke) {
+      stroke.samples++;
+      stroke.peak = Math.max(stroke.peak, energy);
+      stroke.vector = stroke.vector.map((value, index) => value + filtered[index]);
+      const [x, y, z] = stroke.vector;
+      const length = Math.hypot(x, y, z);
+      if (stroke.samples >= 2 && stroke.peak >= threshold && length / stroke.samples >= threshold * .67) {
+        const across = Math.abs(x), up = Math.abs(y);
+        const kind = Math.abs(z) > Math.hypot(x, y) * 1.16 ? 'thrust' : Math.min(across, up) > Math.max(across, up) * .58 ? 'diagonal' : across >= up ? 'horizontal' : 'vertical';
+        const direction = Math.sign(kind === 'thrust' ? z : kind === 'horizontal' ? x : y) || 1;
+        const vector = stroke.vector.map(value => value / length);
+        strike = { kind, direction, vector, strength: .5 + .5 * clamp((stroke.peak - threshold) / 1.65) };
+        previous = { time, unit: vector };
+        quiet = false;
+        stroke = undefined;
+      } else if (time - stroke.started > 105 || energy < threshold * .37) stroke = undefined;
     }
-    if (impulse) {
-      const age = time - impulse.start;
-      if (energy >= threshold * .67 && age <= 95) {
-        impulse.peak = Math.max(impulse.peak, energy);
-        impulse.samples++;
-        impulse.rotation ||= useRotation;
-        for (let i=0; i<3; i++) impulse.vector[i] += filtered[i];
-      }
-      if (age >= 48 || (age >= 25 && energy < threshold * .49)) {
-        const [vx,vy,vz] = impulse.vector;
-        const horizontal = Math.abs(vx), vertical = Math.abs(vy), forward = Math.abs(vz);
-        const length = Math.hypot(vx,vy,vz);
-        if (impulse.peak >= threshold && impulse.samples >= 2 && length / impulse.samples >= threshold * .52) {
-          const thrust = !impulse.rotation && forward > Math.hypot(vx,vy) * 1.12;
-          const diagonal = Math.min(horizontal, vertical) >= Math.max(horizontal, vertical) * .56;
-          const kind = thrust ? 'thrust' : diagonal ? 'diagonal' : horizontal >= vertical ? 'horizontal' : 'vertical';
-          const signed = thrust ? vz : kind === 'horizontal' ? vx : vy;
-          strike = { kind, direction: signed < 0 ? -1 : 1, vector: impulse.vector.map(value => value / length),
-            strength: .38 + .62 * clamp((impulse.peak - threshold) / 2.35), timestamp: Date.now() };
-          lastSwing = time; armed = false;
-        }
-        impulse = undefined;
-      }
-    }
-    const upright = Boolean(stillSince !== undefined && time - stillSince >= 460 && gravity && Math.abs(gravity[1]) > 7.2);
-    const orientation = Math.atan2(Math.sin(angle() - neutral.orientation + turn), Math.cos(angle() - neutral.orientation + turn));
-    return { strike, upright, orientation, energy: clamp(Math.max(energy / 2.2, spin / 330)) };
+
+    return { strike, steady: still && energy < threshold * .52, pose: { roll, pitch, yaw },
+      upright: flat > 7.3 && Math.abs(gx) < 2.8 && spin < 26, energy: clamp(energy / (threshold * 1.8)), threshold: 1 / 1.8 };
   };
 }
