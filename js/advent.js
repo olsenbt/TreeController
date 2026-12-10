@@ -100,7 +100,8 @@ export function calendarEffects(archive, originals, season) {
     scheduled[2] = { day: 3, key: 'calendar-3', name: 'Omnitrix', activity: 'omnitrix' };
     scheduled[3] = { day: 4, key: 'calendar-4', name: 'S.H.I.E.L.D.', activity: 'marvel' };
     for (const effect of december2026) scheduled[effect.day - 1] = effect;
-    scheduled[9] = { day: 10, key: 'calendar-10', name: 'Jurassic Park', activity: 'jurassic' };
+    scheduled[9] = { day: 10, key: 'calendar-10', name: 'The Gathering', activity: 'gathering' };
+    scheduled[10] = { day: 11, key: 'calendar-11', name: 'Jurassic Park', activity: 'jurassic' };
   }
   return scheduled;
 }

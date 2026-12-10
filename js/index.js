@@ -37,11 +37,10 @@ const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
 const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
-  $('effect-list').querySelector('[aria-controls="gathering"]')?.focus({ preventScroll: true });
+  focusActivityOpener('gathering');
 });
 const openJurassic = makeJurassic($('jurassic'), jurassicConnection, () => {
-  const opener = currentPage === 'advent' ? $('calendar').querySelector('[data-day="10"]') : $('effect-list').querySelector('[aria-controls="jurassic"]');
-  opener?.focus({ preventScroll: true });
+  focusActivityOpener('jurassic');
 }, () => {
   if (treeCredential && current.script === parkEffect.script) void reconcileParkPlayback();
 });
@@ -65,7 +64,6 @@ const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: open
   isaac: () => privatePicker.open(isaacGift), 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
 const adventByScript = new Map([...adventEffects, gatheringEffect, parkEffect].map(effect => [effect.script, effect]));
-const workshopCard = { ...gatheringEffect, activity:'gathering', key:'gathering-workshop' };
 const activityEmblems = { gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
 const effectByKey = new Map([
   ...[...effects, ...experiments].map(effect => [effect.script, effect]),
@@ -302,9 +300,7 @@ function makeActivityCard(effect) {
 function renderEffects() {
   const archive = effectFilter === 'archive';
   const unlocked = calendar.filter(effect => dayState(effect.day) === 'opened');
-  const standardGift = privateGift && standardCalendar[privateGift.day - 1];
-  if (standardGift && standardGift.activity !== 'jurassic' && dayState(privateGift.day) === 'opened') unlocked.push(standardGift);
-  if (season === 2026 && calendar[9] && dayState(10) !== 'locked') unlocked.push(workshopCard);
+  if (privateGiftReplacesDay() && dayState(privateGift.day) === 'opened') unlocked.push(standardCalendar[privateGift.day - 1]);
   const unlockedScripts = new Set(unlocked.map(effect => effect.script));
   const list = archive ? advent : [
     ...unlocked,
@@ -316,6 +312,12 @@ function renderEffects() {
   $('experiments').hidden = !devMode || archive;
   $('experiment-list').replaceChildren(...(devMode ? experiments.map(makeCard) : []));
   syncSelection();
+}
+
+function focusActivityOpener(activity) {
+  const opener = currentPage === 'advent' ? $('calendar').querySelector(`[data-activity="${activity}"]`)
+    : $('effect-list').querySelector(`[aria-controls="${activity}"]`);
+  opener?.focus({ preventScroll: true });
 }
 
 function updateFilter(buttons, active) {
@@ -960,12 +962,18 @@ async function loadAdvent() {
 
 function refreshCalendar() {
   calendar = [...standardCalendar];
-  if (privateGift && privateGift.day !== isaacGift?.day && calendar[privateGift.day - 1] && calendar[privateGift.day - 1].activity !== 'jurassic') {
+  if (privateGiftReplacesDay()) {
     const { day, name } = privateGift;
     calendar[day - 1] = { day, name, key: 'calendar-' + day, activity: 'private-advent' };
   }
   renderAdvent();
   renderEffects();
+}
+
+function privateGiftReplacesDay() {
+  if (!privateGift || privateGift.day === isaacGift?.day) return false;
+  const scheduled = standardCalendar[privateGift.day - 1];
+  return scheduled && !['gathering', 'jurassic'].includes(scheduled.activity);
 }
 
 function setPrivateGift(next) {
