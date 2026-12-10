@@ -22,6 +22,8 @@ from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_ma
 from frame_output import BLACK, read_frame, write_frame
 from gathering_effect import SCRIPT as GATHERING_EFFECT
 from gathering_session import StationUnavailable, Workshop, read_config
+from jurassic_effect import SCRIPT as JURASSIC_EFFECT
+from jurassic_session import Park, StationBusy
 from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from marvel_effects import EFFECTS as MARVEL_EFFECTS
 from seattle_link import install_seattle_link
@@ -117,6 +119,7 @@ runtime = TemporaryDirectory(prefix="tree-effects-")
 runtime_path = Path(runtime.name)
 frame_path = runtime_path / "output.rgb"
 gathering = Workshop(runtime_path / "gathering.json")
+park = None
 positions = None
 controller = Path(os.environ.get("TREE_PYTHON", sys.executable))
 
@@ -448,6 +451,9 @@ def run_effect(script):
         with lock:
             gathering.write()
             return start_gathering()
+    if script == JURASSIC_EFFECT:
+        with lock:
+            return start_park(playback_state())
     if script in ADVENT_EFFECTS:
         return start_effect(script, ROOT / "advent_effects.py", (script, "--positions", "led_positions.json"))
     if script in SEASONAL_EFFECTS:
@@ -486,23 +492,26 @@ def expire_gathering(epoch):
             return
         if gathering.display or gathering.resume is None:
             return
-        previous = gathering.resume
-        script = previous.get("script", "stop")
-        params = {"effect": previous.get("effect", script), "label": previous.get("label", "")}
-        with app.test_request_context("/run_script?" + urlencode(params)):
-            try:
-                if script in {"set_colors", "set_lights", "set_gradient"} and previous.get("colors"):
-                    if script == "set_gradient":
-                        result = start_effect(script, ROOT / "gradient.py", previous["colors"], one_shot=True, colors=previous["colors"])
-                    else:
-                        result = write_colors(script, previous["colors"])
+        restore_effect(gathering.resume)
+
+
+def restore_effect(previous):
+    script = previous.get("script", "stop")
+    params = {"effect": previous.get("effect", script), "label": previous.get("label", "")}
+    with app.test_request_context("/run_script?" + urlencode(params)):
+        try:
+            if script in {"set_colors", "set_lights", "set_gradient"} and previous.get("colors"):
+                if script == "set_gradient":
+                    result = start_effect(script, ROOT / "gradient.py", previous["colors"], one_shot=True, colors=previous["colors"])
                 else:
-                    result = run_effect(script)
-                if isinstance(result, tuple) and result[1] >= 400:
-                    turn_off()
-            except Exception:
-                app.logger.exception("Could not restore the tree after the workshop")
+                    result = write_colors(script, previous["colors"])
+            else:
+                result = run_effect(script)
+            if isinstance(result, tuple) and result[1] >= 400:
                 turn_off()
+        except Exception:
+            app.logger.exception("Could not restore the previous tree effect")
+            turn_off()
 
 
 def schedule_gathering_expiry(epoch, seconds=12.2):
@@ -548,6 +557,99 @@ def gathering_input():
             abort(400, str(error))
         except StationUnavailable as error:
             abort(409, str(error))
+
+
+def start_park(previous, operator=None):
+    global park
+    now = monotonic()
+    if operator or not park or not park.state['ambient']:
+        park = Park(runtime_path / 'jurassic.json', now)
+    park.resume = previous if previous['script'] != JURASSIC_EFFECT else OFF
+    if operator:
+        park.join(operator, now)
+    else:
+        park.owner = None
+        park.state['ambient'] = park.state['ambient'] or 'nublar'
+    park.write(now)
+    result = start_effect(JURASSIC_EFFECT,ROOT / 'jurassic_effect.py',(str(park.path),'--positions','led_positions.json'))
+    if result[1] == 200:
+        park.runner = object()
+        schedule_park(park, park.runner)
+    return result
+
+
+def schedule_park(current, runner):
+    timer = Timer(.30, tick_park, (current, runner))
+    timer.daemon = True
+    timer.start()
+
+
+def tick_park(current, runner):
+    with lock:
+        if current is not park or runner is not current.runner or playback.get('script') != JURASSIC_EFFECT or playback_state()['state'] != 'ready':
+            return
+        now = monotonic()
+        if current.owner and current.expires <= now:
+            current.owner = None
+            current.room = None
+        if not current.keep_running:
+            restore_effect(current.resume or OFF)
+            return
+        current.tick(now)
+        current.write(now)
+    schedule_park(current,runner)
+
+
+@app.route('/jurassic',methods=['POST'])
+def jurassic_command():
+    require_auth()
+    data = json_input()
+    command, token = data.get('command'), data.get('token')
+    if not isinstance(command,str) or len(command)>32 or not isinstance(token,str) or len(token)!=32:
+        abort(400,'Invalid park request.')
+    with lock:
+        now = monotonic()
+        current = playback_state()
+        running = park and current['script']==JURASSIC_EFFECT and current['state']=='ready'
+        try:
+            if command == 'join':
+                if running:
+                    park.join(token,now)
+                else:
+                    _, status = start_park(current,token)
+                    if status != 200:
+                        abort(status,'Could not start the park renderer.')
+                    now = monotonic()
+            elif not running:
+                abort(409,'The park is no longer on the selected tree.')
+            else:
+                park.authorized(token,now)
+                if command == 'leave':
+                    park.owner = None
+                    park.room = None
+                    if not park.keep_running:
+                        restore_effect(park.resume or OFF)
+                else:
+                    park.tick(now)
+                    park.command(command,data,now)
+                    if command != 'sync':
+                        park.write(now)
+            return jsonify(park.snapshot(now))
+        except StationBusy as error:
+            abort(409,str(error))
+        except ValueError as error:
+            abort(400,str(error))
+
+
+@app.route('/jurassic/audio',methods=['POST'])
+def jurassic_audio():
+    token = json_input().get('token')
+    if not isinstance(token,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{24}',token):
+        abort(404,'Audio room unavailable.')
+    with lock:
+        if not park or not park.room or playback.get('script') != JURASSIC_EFFECT or not compare_digest(token,park.room):
+            abort(404,'Audio room unavailable.')
+        return jsonify(park.snapshot(monotonic(),audio=True))
 
 
 @app.route("/gathering/collection", methods=["GET", "POST"])

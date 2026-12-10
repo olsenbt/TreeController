@@ -9,6 +9,8 @@ import { makeMarvel } from './marvel.js';
 import { makeAdventPicker } from './advent-picker.js';
 import { makeGathering } from './gathering.js';
 import { gatheringEffect } from './gathering-preview.js';
+import { makeJurassic, watchJurassicAudio } from './jurassic.js';
+import { parkEffect } from './jurassic-world.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
 const LOCAL_APP = 'http://10.0.0.145:8000';
@@ -35,9 +37,18 @@ const $ = id => document.getElementById(id);
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
 const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
-  if (location.hash !== '#advent') history.pushState(null, '', '#advent');
-  switchPage();
-  $('calendar').querySelector('[data-day="10"]')?.focus({ preventScroll: true });
+  $('effect-list').querySelector('[aria-controls="gathering"]')?.focus({ preventScroll: true });
+});
+const openJurassic = makeJurassic($('jurassic'), jurassicConnection, () => {
+  const opener = currentPage === 'advent' ? $('calendar').querySelector('[data-day="10"]') : $('effect-list').querySelector('[aria-controls="jurassic"]');
+  opener?.focus({ preventScroll: true });
+}, () => {
+  if (treeCredential && current.script === parkEffect.script) void reconcileParkPlayback();
+});
+const openParkSpeakers = watchJurassicAudio($('jurassic-speakers'), async (tree, token) => {
+  const route = tree === 'local' ? (localHub ? LOCAL_APP : SEATTLE_LINK) : trees.olympia.api;
+  const response = await requestApi('/jurassic/audio', undefined, undefined, { token }, 4500, route);
+  return response.json();
 });
 const privatePicker = makeAdventPicker({
   play,
@@ -50,10 +61,12 @@ const privatePicker = makeAdventPicker({
     $('effect-list').querySelector('[aria-controls="advent-character-picker"]')?.focus({ preventScroll: true });
   },
 });
-const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering,
+const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, jurassic: openJurassic,
   isaac: () => privatePicker.open(isaacGift), 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
-const adventByScript = new Map([...adventEffects, gatheringEffect].map(effect => [effect.script, effect]));
+const adventByScript = new Map([...adventEffects, gatheringEffect, parkEffect].map(effect => [effect.script, effect]));
+const workshopCard = { ...gatheringEffect, activity:'gathering', key:'gathering-workshop' };
+const activityEmblems = { gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
 const effectByKey = new Map([
   ...[...effects, ...experiments].map(effect => [effect.script, effect]),
   ...adventEffects.map(effect => [effect.key, effect]),
@@ -268,15 +281,15 @@ function makeCard(effect) {
 function makeActivityCard(effect) {
   const marvel = effect.activity === 'marvel';
   const hiddenGift = effect.activity === 'private-advent';
-  const gathering = effect.activity === 'gathering';
   const isaac = effect.activity === 'isaac';
-  const control = button('effect-card ' + (marvel ? 'shield-card' : gathering ? 'gathering-card' : isaac ? 'isaac-card' : hiddenGift ? '' : 'omnitrix-card'));
-  const emblem = marvel || gathering || isaac ? node('img', 'activity-emblem') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
+  const themed = activityEmblems[effect.activity];
+  const control = button('effect-card ' + (marvel ? 'shield-card' : themed ? effect.activity + '-card' : hiddenGift ? '' : 'omnitrix-card'));
+  const emblem = marvel || themed ? node('img', 'activity-emblem') : hiddenGift ? icon('gift') : node('span', 'omnitrix-card-dial');
   if (marvel) {
     emblem.src = marvelMedia('shield');
     emblem.alt = '';
-  } else if (gathering || isaac) {
-    emblem.src = gathering ? './assets/gathering/jedi.svg' : './assets/isaac/isaac-face.webp';
+  } else if (themed) {
+    emblem.src = themed;
     emblem.alt = '';
   } else emblem.setAttribute('aria-hidden', 'true');
   control.append(emblem, node('span', 'effect-name', effect.name));
@@ -290,7 +303,8 @@ function renderEffects() {
   const archive = effectFilter === 'archive';
   const unlocked = calendar.filter(effect => dayState(effect.day) === 'opened');
   const standardGift = privateGift && standardCalendar[privateGift.day - 1];
-  if (standardGift && dayState(privateGift.day) === 'opened') unlocked.push(standardGift);
+  if (standardGift && standardGift.activity !== 'jurassic' && dayState(privateGift.day) === 'opened') unlocked.push(standardGift);
+  if (season === 2026 && calendar[9] && dayState(10) !== 'locked') unlocked.push(workshopCard);
   const unlockedScripts = new Set(unlocked.map(effect => effect.script));
   const list = archive ? advent : [
     ...unlocked,
@@ -332,7 +346,12 @@ async function requestApi(path, credential, effectKey, payload, timeout = 10000,
     }
     const response = await fetch(url, options);
     if (!response.ok) {
-      const error = new Error('Tree request rejected');
+      let message = 'Tree request rejected';
+      if (path === '/jurassic' && [400,409].includes(response.status)) {
+        const details = new DOMParser().parseFromString(await response.text(),'text/html').querySelector('p')?.textContent;
+        if (details && details.length <= 170) message = details;
+      }
+      const error = new Error(message);
       error.status = response.status;
       throw error;
     }
@@ -347,6 +366,14 @@ async function api(path, credential, effectKey) {
 }
 
 function gatheringConnection(previewOnly = false) {
+  return experienceConnection(gatheringEffect,'/gathering',previewOnly);
+}
+
+function jurassicConnection(previewOnly = false) {
+  return experienceConnection(parkEffect,'/jurassic',previewOnly);
+}
+
+function experienceConnection(effect, path, previewOnly) {
   if (previewOnly) return { count: pixelCount, layout: activeLayout };
   if (!treeCredential) return null;
   const credential = treeCredential;
@@ -354,12 +381,14 @@ function gatheringConnection(previewOnly = false) {
   const generation = connectionGeneration;
   const valid = () => selection === selectedTree && credential === treeCredential && generation === connectionGeneration;
   return {
+    id: selection,
     name: trees[selection].name,
     count: pixelCount,
+    layout: activeLayout,
     async command(payload) {
       if (payload.command === 'join') await drainInput();
       if (!valid()) throw Error('Tree selection changed');
-      const response = await requestApi('/gathering', credential, undefined, payload, 4500);
+      const response = await requestApi(path, credential, undefined, payload, 5200);
       return response.json();
     },
     async frame() {
@@ -381,10 +410,22 @@ function gatheringConnection(previewOnly = false) {
       frameGeneration++;
       liveFrame = inputPreview = undefined;
       painter.reset();
-      current = lastPlayed = gatheringEffect;
+      current = lastPlayed = effect;
       syncPlayback();
     },
   };
+}
+
+async function reconcileParkPlayback() {
+  const credential = treeCredential;
+  const selection = connectionGeneration;
+  try {
+    const next = JSON.parse(await api('/status?format=json',credential));
+    if (selection === connectionGeneration && credential === treeCredential && current.script === parkEffect.script) {
+      const known = next.script === 'stop' ? off : adventByScript.get(next.script) || effectByScript.get(next.script) || effectByKey.get(next.script);
+      if (known) { current=known; liveFrame=undefined; syncPlayback(); }
+    }
+  } catch {}
 }
 
 function scheduleFrame() {
@@ -867,11 +908,11 @@ function renderAdvent() {
     control.dataset.state = state;
     control.dataset.day = effect.day;
     control.setAttribute('aria-label', 'December ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
-    if (state !== 'locked' && ['isaac', 'gathering'].includes(effect.activity)) {
+    if (state !== 'locked' && activityEmblems[effect.activity]) {
       control.dataset.activity = effect.activity;
       const emblem = node('img', 'activity-emblem');
       emblem.alt = '';
-      emblem.src = effect.activity === 'isaac' ? './assets/isaac/isaac-face.webp' : './assets/gathering/jedi.svg';
+      emblem.src = activityEmblems[effect.activity];
       control.append(emblem);
     } else control.append(icon(state === 'locked' ? 'lock' : state === 'opened' ? 'check' : 'gift'));
     control.addEventListener('click', () => openCalendarDay(effect));
@@ -919,7 +960,7 @@ async function loadAdvent() {
 
 function refreshCalendar() {
   calendar = [...standardCalendar];
-  if (privateGift && privateGift.day !== isaacGift?.day && calendar[privateGift.day - 1]) {
+  if (privateGift && privateGift.day !== isaacGift?.day && calendar[privateGift.day - 1] && calendar[privateGift.day - 1].activity !== 'jurassic') {
     const { day, name } = privateGift;
     calendar[day - 1] = { day, name, key: 'calendar-' + day, activity: 'private-advent' };
   }
@@ -1283,7 +1324,8 @@ $('pokemon-more').addEventListener('click', () => {
   renderPokemon();
 });
 
-window.addEventListener('hashchange', switchPage);
+window.addEventListener('hashchange', () => { switchPage(); openParkSpeakers(); });
+openParkSpeakers();
 window.addEventListener('popstate', switchPage);
 history.scrollRestoration = 'manual';
 for (const link of document.querySelectorAll('a[href^="#"]')) {

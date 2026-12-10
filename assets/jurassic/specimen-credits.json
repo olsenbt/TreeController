@@ -1,0 +1,113 @@
+[
+  {
+    "specimen": "brachiosaurus",
+    "title": "Brachiosaurus altithorax",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/f972f554-26cc-4c9c-93b0-0f58b6015de2",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "triceratops",
+    "title": "Triceratops horridus",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/d36ccf73-05b9-4b16-83a1-cfe231ef7166",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "gallimimus",
+    "title": "Gallimimus bullatus",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/38a46979-091e-427d-9ebc-712305e87475",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "parasaurolophus",
+    "title": "Parasaurolophus walkeri",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/9c1fe46c-4c17-45b5-9075-88c7a5fb7798",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "dilophosaurus",
+    "title": "Dilophosaurus wetherilli",
+    "artist": "Robert Gay",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://www.phylopic.org/images/cbf3da38-ac71-48a5-b455-23c822c22e9a",
+    "attribution": "Robert Gay, modified from FunkMonk (Michael B.H.) and T. Michael Keesey."
+  },
+  {
+    "specimen": "stegosaurus",
+    "title": "Stegosaurus stenops",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://www.phylopic.org/images/95778172-ab3b-49a5-8f41-52a8db03a832",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "ankylosaurus",
+    "title": "Ankylosaurus magniventris",
+    "artist": "Itai Fein",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.phylopic.org/images/8a8a2525-e97d-4505-8085-7958f8d36137"
+  },
+  {
+    "specimen": "rex",
+    "title": "Tyrannosaurus rex",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/ff4f8bd4-7788-41f0-87bc-4fc42bb1da72",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "raptor",
+    "title": "Velociraptor mongoliensis",
+    "artist": "Chris Masna",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://www.phylopic.org/images/687923ee-3a11-432b-b2fb-7ffd188c16be",
+    "attribution": "Christian A. Masnaghetti"
+  },
+  {
+    "specimen": "spinosaurus",
+    "title": "Spinosaurus aegyptiacus",
+    "artist": "Rhiannon Dixon",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.phylopic.org/images/a6bedf44-cf1c-4a92-b90c-2a16bd7ca6b2",
+    "attribution": "Tasman Dixon"
+  },
+  {
+    "specimen": "carnotaurus",
+    "title": "Carnotaurus sastrei",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "source": "https://www.phylopic.org/images/9cd6e394-ea75-4d75-bfb6-8ba4bc855aa3",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "compy",
+    "title": "Compsognathus longipes",
+    "artist": "John Conway",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.phylopic.org/images/36c77c59-0069-4b2a-b2ae-a213cd94ab1d",
+    "attribution": "John Conway"
+  },
+  {
+    "specimen": "pteranodon",
+    "title": "Pteranodon longiceps",
+    "artist": "Scott Hartman",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.phylopic.org/images/0433aae5-9d7b-4a19-9de3-767c38ed9412",
+    "attribution": "Scott Hartman"
+  },
+  {
+    "specimen": "mosasaurus",
+    "title": "Mosasaurus hoffmannii",
+    "artist": "T.K. Robinson",
+    "license": "https://creativecommons.org/licenses/by-nc/3.0/",
+    "source": "https://www.phylopic.org/images/9e15a3ad-56bc-416e-a2bc-6a27914dd586",
+    "attribution": "T. K. Robinson"
+  }
+]

@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v31';
+const CACHE = 'tree-controller-v32';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -20,6 +20,8 @@ const APP_SHELL = [
   './js/gathering.js', './js/gathering-preview.js', './js/gathering-motion.js', './js/gathering-audio.js', './css/gathering.css',
   './js/gathering-controls.js', './js/gathering-design.js', './assets/gathering/workshop.webp',
   './js/gathering-model.js', './assets/gathering/jedi.svg', './assets/gathering/bungee.ttf', ...GATHERING_MEDIA,
+  './js/jurassic.js', './js/jurassic-world.js', './js/jurassic-visuals.js', './js/jurassic-audio.js', './css/jurassic.css',
+  './assets/jurassic/park.json', './assets/jurassic/emblem.svg', './assets/jurassic/wordmark.svg',
   './assets/isaac/gift.json', './assets/isaac/isaac-face.webp',
   MARVEL_CATALOG, MARVEL_RECORDINGS, './assets/marvel/telemetry-layout.json',
   './assets/marvel/plex-sans.woff2', './assets/marvel/plex-mono.woff2',
@@ -27,6 +29,7 @@ const APP_SHELL = [
 ];
 const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
 const marvelMedia = new URL('./assets/marvel/', self.registration.scope).href;
+const jurassicMedia = new URL('./assets/jurassic/', self.registration.scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -49,7 +52,18 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia))) return;
+  if (request.method !== 'GET' || (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia) && !request.url.startsWith(jurassicMedia))) return;
+  if (request.url.startsWith(jurassicMedia) && !shellUrls.has(request.url) && !request.headers.has('Range')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const existing = await cache.match(request);
+      if (existing) return existing;
+      const fresh = await fetch(request);
+      if (fresh.ok && fresh.status === 200) await cache.put(request, fresh.clone()).catch(() => {});
+      return fresh;
+    })());
+    return;
+  }
   event.respondWith(fetch(request).catch(async () => {
     const cache = await caches.open(CACHE);
     return (await cache.match(request)) || Response.error();

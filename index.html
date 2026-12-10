@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./css/marvel.css">
   <link rel="stylesheet" href="./css/advent-picker.css">
   <link rel="stylesheet" href="./css/gathering.css">
+  <link rel="stylesheet" href="./css/jurassic.css">
   <script defer src="./js/iro.js"></script>
   <script type="module" src="./js/index.js"></script>
 </head>
@@ -214,6 +215,67 @@
     <p id="action-detail"></p>
     <div class="panel-actions"><button type="button" class="secondary-button close-dialog">Close</button><button type="button" class="primary-button" id="action-confirm"></button></div>
   </dialog>
+  <dialog id="jurassic" aria-labelledby="jp-heading">
+    <header class="jp-header">
+      <div class="jp-brand"><img src="./assets/jurassic/emblem.svg" width="45" height="45" alt=""><div><h2 id="jp-heading"><img class="jp-wordmark" src="./assets/jurassic/wordmark.svg" width="200" height="40" alt="Jurassic Park"></h2><span>INGEN PARK CONTROL SYSTEM <b>V.3.2</b></span></div></div>
+      <div class="jp-terminal-controls"><button type="button" id="jp-sound" aria-label="Mute park audio" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span>Sound</span></button><button type="button" data-jp-tab="settings" aria-label="Park settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button><button type="button" id="jp-exit">Exit</button></div>
+    </header>
+    <div class="jp-banner"><div><i aria-hidden="true"></i><strong id="jp-condition">ALL ANIMALS CONTAINED</strong><span id="jp-notice" role="status"></span></div><button type="button" id="jp-stop">Emergency stop</button></div>
+    <nav class="jp-tabs" aria-label="Park control modules">
+      <button type="button" data-jp-tab="map">Park map</button><button type="button" data-jp-tab="archive">Animal database</button><button type="button" data-jp-tab="security">Security</button><button type="button" data-jp-tab="power">Power grid</button><button type="button" data-jp-tab="tour">Tour vehicles</button><button type="button" data-jp-tab="incident">Incidents</button><button type="button" data-jp-tab="display">Displays</button><button type="button" data-jp-tab="logs">System logs</button>
+    </nav>
+    <div class="jp-viewport" id="jp-viewport">
+      <section data-jp-panel="map" aria-label="Isla Nublar park map">
+        <div class="jp-map-layout">
+          <div class="jp-panel jp-map-panel"><header class="jp-panel-title"><h3>Isla Nublar <em>/</em> Animal paddocks</h3><span>SAT-LINK 01</span></header>
+            <div class="jp-map-frame jp-crt"><canvas id="jp-map" aria-hidden="true"></canvas><div id="jp-map-markers" class="jp-map-markers"></div><span class="jp-compass" aria-hidden="true">N<br>↑</span><span class="jp-map-grid" aria-hidden="true">NUBLAR / GRID G7</span></div>
+            <div class="jp-map-caption"><span><i class="jp-dot"></i> Animal paddock</span><span><i class="jp-square"></i> Park facility</span><label>Go to <select id="jp-map-select" aria-label="Choose a park location"></select></label></div>
+          </div>
+          <div class="jp-operations-side">
+            <section class="jp-panel"><header class="jp-panel-title"><h3>Park systems</h3><span>LIVE STATUS</span></header><dl id="jp-systems" class="jp-status-list"></dl></section>
+            <section class="jp-panel"><header class="jp-panel-title"><h3>Weather station</h3><span>WX / 17</span></header><div class="jp-weather"><div><strong id="jp-weather-name"></strong><span id="jp-weather-info"></span></div><select id="jp-weather-control" aria-label="Set simulated weather"></select></div></section>
+            <section class="jp-panel"><header class="jp-panel-title"><h3 id="jp-location-title">Visitor Center</h3><span id="jp-location-tag">FACILITY</span></header><div id="jp-location" class="jp-detail"></div></section>
+            <section class="jp-panel jp-map-log"><header class="jp-panel-title"><h3>System log</h3><button type="button" data-jp-tab="logs">Open log</button></header><ol id="jp-log-short" class="jp-log"></ol></section>
+          </div>
+        </div>
+      </section>
+      <section data-jp-panel="archive" aria-label="InGen Genetic Archive" hidden>
+        <div class="jp-archive-layout">
+          <div class="jp-panel jp-archive-index"><header class="jp-panel-title"><h3>Genetic archive</h3><span>14 RECORDS</span></header><label class="jp-search">Search specimens <input type="search" id="jp-search" placeholder="Name or designation" autocomplete="off"></label><div class="jp-specimen-list" id="jp-specimen-list"></div></div>
+          <div class="jp-panel jp-profile"><header class="jp-panel-title"><h3>Specimen record</h3><span>RESEARCH / LEVEL 5</span></header>
+            <div class="jp-specimen-scan jp-crt"><span id="jp-specimen-number"></span><div id="jp-dino" role="img"></div><div id="jp-scale-person" title="Human height, 1.75 meters" aria-label="Human scale reference"></div><strong id="jp-scale-text"></strong></div>
+            <div class="jp-commandbar"><button type="button" id="jp-vocal" class="jp-primary">▶ Play vocalization</button><button type="button" id="jp-locate">Locate animal</button><button type="button" id="jp-encounter">Initiate encounter</button><button type="button" id="jp-specimen-ambient">Ambient observation</button></div>
+            <div class="jp-detail"><h3 id="jp-specimen-name"></h3><p id="jp-specimen-scientific"></p><dl id="jp-specimen-facts" class="jp-facts"></dl><p id="jp-specimen-notes" class="jp-advisory"></p></div>
+          </div>
+        </div>
+      </section>
+      <section data-jp-panel="security" aria-label="Security and spatial scan" hidden>
+        <div class="jp-two-col">
+          <div class="jp-panel"><header class="jp-panel-title"><h3>Security camera</h3><span id="jp-camera-clock"></span><button type="button" id="jp-scan-jump">Flashlight ↓</button></header><div class="jp-camera-frame jp-crt"><canvas id="jp-camera" aria-label="Simulated security footage"></canvas><span id="jp-camera-watermark"></span></div><div class="jp-commandbar jp-camera-controls"><label>Camera feed <select id="jp-camera-feed"></select></label><button type="button" data-jp-camera="rex">CAM 08</button><button type="button" data-jp-camera="raptor">CAM 09</button><button type="button" data-jp-camera="compy">CAM 12</button></div><p id="jp-camera-status" class="jp-advisory"></p></div>
+          <div class="jp-panel" id="jp-flashlight-panel"><header class="jp-panel-title"><h3>Spatial flashlight</h3><span>TRACK / 3D</span></header><div class="jp-tree-wrap jp-crt"><canvas id="jp-tree" aria-label="Spatial LED tree preview"></canvas><canvas id="jp-radar" aria-label="Top-down scan coverage"></canvas><span id="jp-tree-feed">SIMULATION</span></div>
+            <div class="jp-detail"><div class="jp-commandbar"><button type="button" id="jp-beam" class="jp-primary" aria-pressed="false">Switch on flashlight</button><button type="button" id="jp-motion" aria-pressed="false">Aim with phone</button></div><label class="jp-slider">Direction<input type="range" id="jp-angle" min="-180" max="180" value="0"><output id="jp-angle-value">0°</output></label><label class="jp-slider">Beam width<input type="range" id="jp-width" min="12" max="125" value="38"><output id="jp-width-value">38%</output></label><p id="jp-beam-status"></p></div>
+          </div>
+        </div>
+      </section>
+      <section data-jp-panel="power" aria-label="Island electrical grid" hidden>
+        <div class="jp-two-col"><div class="jp-panel"><header class="jp-panel-title"><h3>Main power station</h3><span>ISLAND GRID</span></header><div class="jp-detail"><div class="jp-meter-card"><div><strong id="jp-load">97%</strong><p>GRID LOAD</p></div><meter id="jp-load-bar" max="100" value="97" aria-label="Current electrical load"></meter></div><div class="jp-commandbar"><button type="button" id="jp-main">Isolate main power</button><button type="button" data-jp-command="reboot">Reboot systems</button></div><div id="jp-circuits" class="jp-circuits"></div></div></div>
+        <div class="jp-panel"><header class="jp-panel-title"><h3>Emergency generator</h3><span id="jp-generator-state">STANDBY</span></header><div class="jp-detail"><p>Auxiliary power feeds cameras, communications, motion sensors, and the selected priority circuit.</p><div class="jp-commandbar"><button type="button" id="jp-generator" class="jp-primary">Start generator</button><label>Priority circuit <select id="jp-priority"></select></label></div><div id="jp-power-objectives"></div></div></div></div>
+      </section>
+      <section data-jp-panel="tour" aria-label="Explorer tour dispatch" hidden>
+        <div class="jp-two-col"><div class="jp-panel"><header class="jp-panel-title"><h3>Explorer 04</h3><span id="jp-tour-mode">DOCKED</span></header><div class="jp-tour-hero jp-crt"><div><span>JURASSIC PARK / MOTOR POOL</span><h3 id="jp-tour-stop">Tour dispatch</h3><p id="jp-tour-line">Choose a route to send the Explorer through Isla Nublar.</p></div></div><div class="jp-commandbar"><button type="button" class="jp-primary" data-jp-command="tour" data-jp-key="scenic">Scenic tour</button><button type="button" data-jp-command="tour" data-jp-key="live">Live operations tour</button><button type="button" id="jp-tour-next" data-jp-command="tour_next" hidden>Continue route</button><button type="button" id="jp-tour-stop-button" data-jp-command="operations" hidden>Return to garage</button></div></div>
+        <div class="jp-panel"><header class="jp-panel-title"><h3>Route manifest</h3><span>07 STOPS</span></header><ol id="jp-tour-route" class="jp-route"></ol></div></div>
+      </section>
+      <section data-jp-panel="incident" aria-label="Incident director and recovery" hidden>
+        <div id="jp-crisis" class="jp-crisis" hidden><header><div><span id="jp-incident-code"></span><h3 id="jp-incident-name"></h3></div><strong id="jp-incident-phase"></strong></header><p id="jp-incident-description"></p><div class="jp-crisis-monitor"><canvas id="jp-crisis-camera" aria-label="Incident camera"></canvas><div id="jp-water" class="jp-water" aria-label="The water glass ripples with approaching footsteps"><i></i><i></i><i></i></div><span id="jp-crisis-camera-label"></span></div><div class="jp-commandbar"><button type="button" data-jp-tab="security">Cameras & flashlight</button><button type="button" data-jp-tab="power">Power grid</button></div><div id="jp-objectives" class="jp-objectives"></div><div id="jp-breakers"></div></div>
+        <div id="jp-incident-library" class="jp-panel"><header class="jp-panel-title"><h3>Containment crisis archive</h3><span>OPERATOR SIMULATIONS</span></header><div id="jp-incidents" class="jp-incident-list"></div></div>
+      </section>
+      <section data-jp-panel="display" aria-label="Ambient display programs" hidden><div class="jp-panel"><header class="jp-panel-title"><h3>Ambient display programs</h3><button type="button" data-jp-command="operations">Resume operations</button></header><p class="jp-advisory">Ambient programs stay on the tree after you leave the terminal. Sudden encounters and loud calls are suspended.</p><div id="jp-displays" class="jp-display-grid"></div></div></section>
+      <section data-jp-panel="logs" aria-label="System and archive logs" hidden><div class="jp-two-col"><div class="jp-panel"><header class="jp-panel-title"><h3>System log</h3><span>ISLA NUBLAR</span></header><ol id="jp-log-all" class="jp-log jp-full-log"></ol></div><div class="jp-panel"><header class="jp-panel-title"><h3>Restricted transmissions</h3><span>LEVEL 5</span></header><div id="jp-secrets" class="jp-secret-grid"></div><div class="jp-detail" id="jp-secret-content" hidden></div></div></div></section>
+      <section data-jp-panel="settings" aria-label="Park settings" hidden><div class="jp-two-col"><div class="jp-panel"><header class="jp-panel-title"><h3>Simulation settings</h3><span>OPERATOR PROFILE</span></header><div id="jp-settings" class="jp-detail"></div></div><div class="jp-panel"><header class="jp-panel-title"><h3>Audio routing</h3><span>STEREO MIX</span></header><div class="jp-detail jp-audio-options"><div id="jp-volume"></div><label>Output <select id="jp-audio-output"><option value="personal">Personal · this device</option><option value="room">Control Room · second device</option></select></label><button type="button" id="jp-play-score">▶ Preview Jurassic Park theme</button><div id="jp-room-panel" hidden><p>Open the audio link on a TV or computer, then enable speakers on that device.</p><a id="jp-room-url" target="_blank" rel="noopener">Open speaker link</a><button type="button" id="jp-room-copy">Copy link</button></div><p id="jp-audio-status" role="status"></p><a href="./assets/jurassic/SOURCES.md" target="_blank" rel="noopener">Media and specimen credits</a></div></div></div></section>
+    </div>
+    <footer class="jp-footer"><div><span>OPERATOR / ADMINISTRATOR</span><strong id="jp-connection" role="status">PARK SIMULATION</strong></div><span>SECURITY LEVEL 5</span><button type="button" id="jp-link">Connect tree</button></footer>
+  </dialog>
+  <dialog id="jurassic-speakers" class="jp-speakers" aria-labelledby="jp-speakers-heading"><img src="./assets/jurassic/emblem.svg" width="79" height="79" alt=""><h2 id="jp-speakers-heading">Control Room Audio</h2><p id="jp-speakers-status" role="status">Waiting for the operator’s signal.</p><button type="button" id="jp-speakers-play">Enable speakers</button><button type="button" id="jp-speakers-close">Close</button></dialog>
   <dialog id="gathering" aria-labelledby="gathering-heading">
     <header class="gathering-header">
       <button type="button" id="gathering-back" aria-label="Back to previous workshop screen">←</button>

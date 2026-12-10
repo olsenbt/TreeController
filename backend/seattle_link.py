@@ -17,7 +17,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from uuid import uuid4
 
 READ = {"test", "verify", "status", "layout", "frame", "run_script", "set_lights", "set_colors", "set_gradient", "gathering/collection"}
-WRITE = {"paint", "palette", "gathering", "gathering/collection"}
+WRITE = {"paint", "palette", "gathering", "gathering/collection", "jurassic", "jurassic/audio"}
 MEDIA = re.compile(r"private_advent/[a-zA-Z0-9_-]+\.(?:png|webp|mp3|wav|svg)")
 KEY = re.compile(r"[0-9a-f]{64}")
 MAX_BODY = 32000

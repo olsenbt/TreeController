@@ -1,0 +1,161 @@
+import { parkMedia } from './jurassic-world.js';
+
+const species = new Set(['brachiosaurus','triceratops','gallimimus','parasaurolophus','dilophosaurus','stegosaurus','ankylosaurus','rex','raptor','spinosaurus','carnotaurus','compy','pteranodon','mosasaurus','frill','distant']);
+const replacement = { click:'relay', scan:'relay', fence:'static', restored:'welcome', radio:'static', bells:'gate', alarm:'relay', helicopter:'vehicle', fan:'generator' };
+const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','raptor','brachiosaurus','dilophosaurus','frill','denied','expense','mirror',
+  'triceratops','gallimimus','parasaurolophus','stegosaurus','ankylosaurus','spinosaurus','carnotaurus','compy','pteranodon','mosasaurus','distant','footstep','breath',
+  'rain','jungle','wind','thunder','generator','gate','metal','relay','failed','static','vehicle','shutdown','helicopter','alarm','bells',
+  'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security']);
+
+export function jurassicAudio() {
+  let context, output, muted = false, routed = true, ready = false, session, sequence = 0, generation = 0, score;
+  let levels = { ambience:.62, roar:.65, music:.46 };
+  const buffers = new Map(), active = new Set(), loops = new Map();
+
+  function unlock() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return false;
+    if (!context) {
+      context = new Audio(); output = context.createGain();
+      const limiter = context.createDynamicsCompressor(); limiter.threshold.value = -15; limiter.ratio.value = 12;
+      output.connect(limiter).connect(context.destination);
+      updateVolume();
+    }
+    void context.resume().then(() => { ready = context.state === 'running'; }).catch(() => {});
+    for (const cue of ['theme','journey','welcome','jungle','rain','relay','rex','raptor','footstep','static']) void load(cue);
+    return true;
+  }
+
+  function load(key) {
+    if (!buffers.has(key)) {
+      buffers.set(key, fetch(parkMedia('audio',key,'mp3')).then(response => {
+        if (!response.ok) throw Error('Audio cue unavailable');
+        return response.arrayBuffer();
+      }).then(bytes => context.decodeAudioData(bytes)).catch(() => { buffers.delete(key); return null; }));
+    }
+    return buffers.get(key);
+  }
+
+  function updateVolume() {
+    if (context) output.gain.setTargetAtTime(muted || !routed ? 0 : .83, context.currentTime,.035);
+  }
+
+  function chain(buffer,pan,volume) {
+    const source = context.createBufferSource(), level = context.createGain();
+    source.buffer = buffer;
+    level.gain.value = volume;
+    source.connect(level);
+    if (context.createStereoPanner) {
+      const stereo = context.createStereoPanner(); stereo.pan.value = pan;
+      level.connect(stereo).connect(output);
+    } else level.connect(output);
+    active.add(source);
+    source.onended = () => { active.delete(source); source.disconnect(); };
+    return { source, level };
+  }
+
+  async function cue(key, intensity = .65, pan = 0, options={}) {
+    if (!context || muted || !routed) return false;
+    const frame = generation;
+    const actual = audioAssets.has(key) ? key : replacement[key];
+    if (!actual) return false;
+    let buffer = await load(actual);
+    if (!buffer && replacement[key] && replacement[key] !== actual) buffer = await load(replacement[key]);
+    if (!buffer || frame !== generation || muted || !routed) return false;
+    const volume = options.music ? levels.music * .74 : species.has(key) ? levels.roar : 1;
+    const { source } = chain(buffer,pan,volume * intensity);
+    if (options.music) {
+      if (score) { try { score.stop(); } catch {} }
+      score = source;
+    }
+    const offset = Math.max(0, Math.min(buffer.duration-.02, options.offset || 0));
+    if (options.length) source.start(0,offset,Math.min(buffer.duration-offset,options.length));
+    else source.start(0,offset);
+    return true;
+  }
+
+  function layers(wanted) {
+    for (const [key, entry] of loops) if (!(key in wanted)) {
+      entry.cancelled = true;
+      if (entry.track) { entry.track.level.gain.setTargetAtTime(0,context.currentTime,.25); entry.track.source.stop(context.currentTime+1.1); }
+      loops.delete(key);
+    }
+    if (!context || muted || !routed) return;
+    for (const [key, volume] of Object.entries(wanted)) {
+      const existing = loops.get(key);
+      if (existing) {
+        existing.volume = volume;
+        existing.track?.level.gain.setTargetAtTime(volume,context.currentTime,.38);
+        continue;
+      }
+      const entry = { track: null, volume, cancelled:false };
+      loops.set(key,entry);
+      load(key).then(buffer => {
+        if (!buffer || entry.cancelled || loops.get(key)!==entry) return;
+        entry.track=chain(buffer,0,0);
+        entry.track.source.loop=true; entry.track.source.start();
+        entry.track.level.gain.setTargetAtTime(entry.volume,context.currentTime,.38);
+      });
+    }
+  }
+
+  function stop() {
+    generation++;
+    for (const entry of loops.values()) entry.cancelled = true;
+    loops.clear();
+    for (const source of active) { try { source.stop(); } catch {} }
+    active.clear(); score = null;
+  }
+
+  function configure(value) { levels = { ...levels, ...value }; }
+
+  function update(state) {
+    configure(state.settings);
+    if (!context) return;
+    if (state.session !== session) { session = state.session; sequence = 0; }
+    const phase = state.incident?.phase;
+    const quiet = ['blackout','approach','eyes','quiet','hunt','attack'].includes(phase);
+    const rainy = ['rain','thunder','cyclone'].includes(state.weather) || state.ambient==='storm';
+    const wanted = {};
+    if (routed && !muted && !quiet) {
+      wanted.jungle = levels.ambience * (rainy ? .16 : state.ambient === 'territory' ? .50 : .54);
+      if (rainy) wanted.rain = levels.ambience * .65;
+      if (state.weather==='cyclone') wanted.wind = levels.ambience * .39;
+      if (state.generator==='online' && !state.main) wanted.generator = levels.ambience * .30;
+      if (state.main && state.available?.fences && !state.ambient) wanted.generator = levels.ambience * .075;
+      if (phase==='backup' || phase==='damage') wanted.alarm = levels.ambience * .26;
+    }
+    layers(wanted);
+    if (quiet && score) { try { score.stop(); } catch {} score=null; }
+    for (const event of state.events) {
+      if (event.id <= sequence) continue;
+      sequence = event.id;
+      if (state.now - event.start > 2.75 || muted || !routed) continue;
+      const { kind, detail, pan } = event;
+      if (state.ambient && ['rex','raptor','thunder','alarm'].includes(kind) && !state.settings.ambientSurprise) continue;
+      if (kind==='arrival') {
+        void cue(state.tour ? 'journey' : 'theme',.76,0,{music:true});
+        if (state.tour) void cue('dispatch-tour',.55);
+      } else if (kind==='restored') void cue('welcome',.74,0,{music:true});
+      else if (kind==='radio') {
+        void cue('static',.24,pan,{length:.44});
+        const dispatch = detail==='approach' || /outside|position|approach/i.test(detail) ? 'approach'
+          : /recover|checklist/i.test(detail) ? 'recovery' : /power|auxiliary/i.test(detail) ? 'power' : 'security';
+        void cue('dispatch-'+dispatch,.73,pan);
+      } else {
+        const amount = kind==='footstep' ? Math.min(1,.23+.12*(Number(detail)||2)) : kind==='rex' && phase==='attack' ? 1 : .66;
+        void cue(kind, amount, pan);
+        if (phase==='surge' && kind==='relay') void cue('dispatch-fence',.56,-.25);
+        if (phase==='storm' && kind==='thunder') void cue('dispatch-storm',.45,-.15);
+        if (phase==='blackout' && kind==='shutdown') void cue('dispatch-power',.52,-.38);
+      }
+    }
+  }
+
+  return { unlock, cue, update, stop, configure,
+    theme() { if (unlock()) void cue('theme',.71,0,{music:true}); },
+    enabled() { return !muted; }, ready() { return ready; },
+    mute(value) { muted=value; updateVolume(); if (muted) stop(); else unlock(); },
+    route(value) { routed=value; updateVolume(); if (!routed) stop(); else unlock(); },
+  };
+}

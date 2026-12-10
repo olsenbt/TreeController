@@ -1,0 +1,49 @@
+{
+  "species": [
+    ["brachiosaurus","Brachiosaurus","Brachiosaurus altithorax","Sauropod","Late Jurassic","Herbivore","Floodplain canopy","Grazing",1,24,4,"Low",3,26,26,"86aa57","High browse. Quiet observation is preferred when the herd is feeding."],
+    ["triceratops","Triceratops","Triceratops horridus","Ceratopsian","Late Cretaceous","Herbivore","Open woodland","Resting",2,9,3,"Moderate",2,45,24,"c69764","Approach from the side. Keep the feeding zone clear of tour vehicles."],
+    ["gallimimus","Gallimimus","Gallimimus bullatus","Ornithomimid","Late Cretaceous","Omnivore","Open plains","Grazing",3,6,2,"Low",18,69,34,"ebc76b","The herd changes direction as a unit. Keep the eastern migration corridor open."],
+    ["parasaurolophus","Parasaurolophus","Parasaurolophus walkeri","Hadrosaur","Late Cretaceous","Herbivore","River plain","Grazing",4,10,3,"Low",6,67,54,"55c0ae","Calls resonate through the crest. Monitor the river herd from the opposite bank."],
+    ["dilophosaurus","Dilophosaurus","Dilophosaurus wetherilli","Theropod","Early Jurassic","Carnivore","Wet jungle","Curious",5,6,2,"High",3,23,68,"a8ce56","InGen phenotype. Treat the frill display as a warning. Do not approach the fence."],
+    ["stegosaurus","Stegosaurus","Stegosaurus stenops","Stegosaur","Late Jurassic","Herbivore","Fern lowland","Patrolling",6,7,3,"Moderate",4,37,79,"d89454","Dorsal plates are visible above the brush. Stay outside tail range."],
+    ["ankylosaurus","Ankylosaurus","Ankylosaurus magniventris","Ankylosaur","Late Cretaceous","Herbivore","Forest floor","Grazing",7,7,2,"Moderate",3,62,77,"aa9966","Do not agitate the animal while it feeds. Watch for the tail club."],
+    ["rex","Tyrannosaurus rex","Tyrannosaurus rex","Theropod","Late Cretaceous","Carnivore","Temperate floodplain","Patrolling",8,12,4,"Maximum",1,48,53,"eeb45b","TR-001 / REXY. Maintain continuous perimeter monitoring and investigate unexpected motion."],
+    ["raptor","Velociraptor","Velociraptor mongoliensis","Dromaeosaur","Late Cretaceous","Carnivore","Dense scrub","Hunting",9,3.8,1.8,"Maximum",3,33,41,"9fd778","InGen phenotype. Never depend on a single camera. Check the flanks for pack activity."],
+    ["spinosaurus","Spinosaurus","Spinosaurus aegyptiacus","Spinosaur","Mid Cretaceous","Carnivore","River channels","Patrolling",10,14,5,"Maximum",1,64,62,"d66f51","Keep river gates closed. A sail above the water may be the only warning."],
+    ["carnotaurus","Carnotaurus","Carnotaurus sastrei","Abelisaurid","Late Cretaceous","Carnivore","Dry woodland","Alert",11,8,3,"High",2,55,31,"f0785f","Short-range acceleration is extreme. Maintain a clear service-road buffer."],
+    ["compy","Compsognathus","Compsognathus longipes","Theropod","Late Jurassic","Carnivore","Understory","Curious",12,1,0.35,"Moderate",12,28,54,"a7d858","Count the entire group. Check mesh apertures and feeding hatches."],
+    ["pteranodon","Pteranodon","Pteranodon longiceps","Pterosaur","Late Cretaceous","Piscivore","Coastal cliffs","Patrolling",13,5.6,1.8,"High",5,54,15,"a1bbce","The listed size is wingspan. Keep the overhead containment roof energized."],
+    ["mosasaurus","Mosasaurus","Mosasaurus hoffmannii","Mosasaur","Late Cretaceous","Carnivore","Saltwater lagoon","Hunting",14,15,3,"Maximum",1,52,89,"7daed7","Never enter the lagoon service platform while the animal is feeding."]
+  ],
+  "facilities": [
+    ["visitor","Visitor Center",47,64,"Main control room and guest muster point.","sunset","radio"],
+    ["residence","Hammond’s Residence",43,45,"Private quarters above the central service road.","amber","jungle"],
+    ["lab","Research Laboratory",44,72,"Genetic research and specimen monitoring.","ocean","fan"],
+    ["embryo","Embryo Storage",34,70,"Cryogenic storage bank. Level 5 access required.","ocean","fan"],
+    ["shed","Maintenance Shed",40,86,"Manual breakers and maintenance access.","emergency","generator"],
+    ["main","Main Power Station",68,44,"Feeds fence energizers, communications and site lighting.","sunset","generator"],
+    ["generator","Emergency Generator",33,88,"Auxiliary power for priority circuits.","emergency","generator"],
+    ["pen","Raptor Pen",24,41,"Secondary holding pen and veterinary observation.","territory","raptor"],
+    ["dock","East Dock",81,44,"Marine evacuation route. Check communications before dispatch.","storm","rain"],
+    ["helipad","Helipad",48,12,"North ridge airlift and evacuation staging area.","nublar","wind"],
+    ["garage","Tour Vehicle Garage",52,71,"Explorer fleet charging and dispatch.","amber","generator"],
+    ["river","Jungle River",59,68,"Lowland crossing and aquatic observation point.","ocean","rain"]
+  ],
+  "systems": [["fences","Perimeter fences",36],["cameras","Security cameras",12],["lighting","Paddock lighting",17],["comms","Communications",9],["sensors","Motion sensors",11],["helipad","Helipad beacon",12]],
+  "weather": [["clear","Clear skies"],["overcast","Overcast"],["rain","Tropical rain"],["thunder","Thunderstorm"],["cyclone","Tropical cyclone"],["night","Nighttime"]],
+  "difficulty": [["tourist","Tourist"],["manager","Park Manager"],["admin","System Administrator"],["specialist","Containment Specialist"],["chaos","Chaos Theory"]],
+  "incidents": {
+    "rex":["001","Tyrannosaurus Breakout","Restore emergency power and re-energize the Rex perimeter.",[[0,"normal"],[20,"storm"],[35,"surge"],[45,"blackout"],[50,"backup"],[60,"approach"],[75,"eyes"],[82,"attack"],[84,"damage"],[100,"recover"]],["generator","fences","rexgate"]],
+    "raptors":["002","Clever Girl","Use the flashlight to locate three raptors. Lock each gate once its animal is located.",[[0,"watch"],[9,"surge"],[18,"hunt"],[24,"recover"]],["raptor1","raptor2","raptor3"]],
+    "dock":["003","East Dock","Restore the radio circuit and secure the dock gate.",[[0,"storm"],[10,"headlights"],[21,"eyes"],[30,"frill"],[34,"recover"]],["comms","dockgate"]],
+    "sabotage":["004","System Sabotage","Terminate the unauthorized process and reboot the security terminal.",[[0,"watch"],[7,"corrupt"],[16,"surge"],[23,"recover"]],["terminate","reboot"]],
+    "generator":["005","Emergency Generator Failure","Reset the breakers in the displayed order and start the backup generator.",[[0,"surge"],[8,"blackout"],[14,"failed"],[22,"recover"]],["breakers","generator"]],
+    "kitchen":["006","The Kitchen","Keep the flashlight off and close the service doors while the raptors look away.",[[0,"quiet"],[10,"hunt"],[20,"recover"]],["kitchen1","kitchen2"]],
+    "evac":["007","Island Evacuation","Restore the helipad beacon, secure the East Dock and clear the evacuation route.",[[0,"storm"],[14,"surge"],[25,"evacuate"],[32,"recover"]],["helipad","dockgate","route"]],
+    "blackout":["093","The Nublar Blackout","Restore the generator, cameras and fences, then close the Rex gate.",[[0,"normal"],[112,"storm"],[225,"surge"],[286,"blackout"],[290,"backup"],[313,"approach"],[354,"eyes"],[370,"attack"],[372,"damage"],[411,"recover"]],["generator","cameras","fences","rexgate"]]
+  },
+  "tour": [["visitor","Arrival at Jurassic Park","The Explorer clears the entrance gates."],["brachiosaurus","Brachiosaurus Valley","Look up. A Brachiosaurus is feeding above the canopy."],["gallimimus","Gallimimus Plains","The herd is crossing the valley. Hold position."],["triceratops","Triceratops Paddock","Give the herd a moment as we pass the feeding site."],["dilophosaurus","Dilophosaurus Enclosure","Watch the tree line for a flash of color."],["rex","Tyrannosaurus Rex Paddock","The Rex has moved beyond the viewing area."],["visitor","Return to Visitor Center","The Explorer returns as the sun sets over Isla Nublar."]],
+  "ambient": [["nublar","Isla Nublar","Tropical canopy and wildlife","23543a","88a75e"],["amber","Amber Fossil","Honeyed light around a fossil silhouette","84420c","ffbd54"],["sunset","Cretaceous Sunset","Slow gold to violet gradients","a44f54","ffc680"],["storm","Tropical Storm","Blue rainfall and softened lightning","234967","74b0c5"],["territory","Raptor Territory","Tracking shadows across the jungle","213c2b","92a552"],["emergency","Emergency Protocol","Slow red perimeter sweeps","5f191b","ef5638"],["ocean","Prehistoric Ocean","Deep-water caustics and roaming silhouettes","0b3962","53cdd7"],["christmas","Jurassic Christmas","Red, green and gold with prehistoric movement","a52c30","dbb66c"]],
+  "secrets": [["life","Life Finds a Way","Golden double helix and hatching trails"],["dna","Mr. DNA","Genetic archive lesson and DNA cascade"],["denied","Ah Ah Ah!","Access denied by a mischievous programmer"],["expense","Spared No Expense","A gold and white systems showcase"],["clever","Clever Girl","An unexpected raptor at your flank"],["mirror","Objects in Mirror","Explorer headlights and an approaching Rex"],["fossil","Amber Fossil","An ancient mosquito trapped in amber"],["ruled","When Dinosaurs Ruled the Earth","A Rex silhouette beneath falling gold"],["festive","Jurassic Christmas","Festive colors and bells"]],
+  "objectives":{"generator":"Start emergency generator","fences":"Restore fence circuit","rexgate":"Lock Rex containment gate","raptor1":"Lock Raptor Gate 01","raptor2":"Lock Raptor Gate 02","raptor3":"Lock Raptor Gate 03","comms":"Restore communications","dockgate":"Secure East Dock gate","terminate":"Terminate unauthorized process","reboot":"Reboot security systems","breakers":"Reset auxiliary breakers","kitchen1":"Lock service door A","kitchen2":"Lock service door B","helipad":"Restore helipad beacon","route":"Clear evacuation route","cameras":"Restore cameras"}
+}
