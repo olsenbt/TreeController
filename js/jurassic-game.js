@@ -176,6 +176,8 @@ export function makeParkGame(dialog, getConnection, { freeplay, exit, restore })
     const view = { zone:selected, weather, signal:outage ? 'offline' : signal === 'breach' && settings.reduced ? 'critical' : signal, reduced:settings.reduced, paused:paused || document.hidden || (signal === 'breach' && settings.reduced) };
     $('feed').dataset.zone = selected;
     $('feed').dataset.signal = view.signal;
+    $('feed').toggleAttribute('data-breach', state.state === 'failed');
+    $('feed').toggleAttribute('data-scare', state.state === 'failed' && !settings.reduced);
     set('shift-name', mission.title);
     set('shift-date', `${mission.time} · ${weatherNames[weather]}`);
     set('progress', `${state.won} / ${mission.calls.length} calls cleared`);
@@ -191,10 +193,10 @@ export function makeParkGame(dialog, getConnection, { freeplay, exit, restore })
     for (const [key, control] of cameraButtons) {
       const item = pending.find(incident => incident.zone === key);
       const crew = Object.values(crews).find(entry => entry?.zone === key);
-      const status = item?.critical ? 'At risk' : crew ? 'En route' : item ? 'Needs you' : 'Quiet';
+      const status = state.state !== 'active' ? key === state.failed ? 'Breached' : 'Closed' : item?.critical ? 'At risk' : crew ? 'En route' : item ? 'Needs you' : 'Quiet';
       control.setAttribute('aria-pressed', String(key === selected));
-      control.toggleAttribute('data-alert', Boolean(item && !crew));
-      control.toggleAttribute('data-critical', Boolean(item?.critical));
+      control.toggleAttribute('data-alert', state.state === 'active' && Boolean(item && !crew));
+      control.toggleAttribute('data-critical', state.state === 'active' ? Boolean(item?.critical) : key === state.failed);
       control.lastChild.textContent = status;
       control.disabled = paused || state.state !== 'active';
     }
