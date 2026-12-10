@@ -252,11 +252,38 @@ def crisis(state,pixel,t,now):
     return base
 
 
+def shift_light(mission, pixel, t, now, heading):
+    _, y, _, angle, _, grain, _ = pixel
+    signal = mission['signal']
+    age = max(0, now - mission['since'])
+    distance = wrap(angle - heading)
+    weather = mission['weather']
+    base = jungle(pixel, t, {'clear':.77,'dusk':.50,'storm':.33,'night':.19}[weather])
+    if weather in ('storm','night'):
+        add(base, BLUE, .27 * rain(pixel,t,weather == 'storm'))
+    add(base, PALETTES[mission['zone']], .25 * ridge(distance,.84) * wave(y*6+t*.85+grain*.08))
+    if signal == 'breach':
+        power = .28 if mission['reduced'] else .75
+        add(base, RED, (.26 + power * ridge(age - .25,.75)) * (.42 + .58 * ridge(distance,.91)))
+        add(base, WARM, power * eyes(pixel, heading, .52) * ridge(age - .22,.84))
+    elif signal == 'critical':
+        add(base, RED, (.28 + .39 * wave(t*4.4)) * (.22 + .78 * ridge(distance,.96)))
+    elif signal in ('call','offline'):
+        add(base, WARM if signal == 'call' else CYAN, (.18 + .41 * wave(t*2.75)) * ridge(distance,.96))
+    elif signal == 'responding':
+        add(base, CYAN, .62 * ridge(distance,.93) * ridge(y-(age*.48)%1,.30))
+    elif signal in ('clear','complete'):
+        add(base, GREEN, .38 * wave(y*9-t*3) * (1 if signal == 'complete' else ridge(distance,.93)))
+    return base
+
+
 def effect_for(state,pixel,t,now):
     x,y,z,angle,_,grain,sector=pixel
     scene=state['scene']
     tour=state['tour']
     weather=state['weather']
+    if mission := state.get('mission'):
+        return shift_light(mission, pixel, t, now, state['_mission_heading'])
     if state['incident']:
         base=crisis(state,pixel,t,now)
     elif state['ambient']:
@@ -342,6 +369,8 @@ def renderer(points,path):
                 current['_enclosures']=[(key,current['animals'][key]['angle'],zone['lights'],not zone['fence'],zone['escaped'])
                                          for key,zone in current['paddocks'].items() if zone['lights'] or not zone['fence'] or zone['escaped']]
                 current['_visible']=[creature for creature in current['animals'].values() if creature.get('reveal',0)>current['now']]
+                if mission := current.get('mission'):
+                    current['_mission_heading']=current['animals'][mission['zone']]['angle']
                 state=current
                 timestamp=changed
         except (OSError,ValueError,KeyError):

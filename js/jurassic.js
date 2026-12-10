@@ -1,7 +1,7 @@
 import { getStored, setStored } from './storage.js';
 import { initTreePreview } from './tree-preview.js';
 import { catalog, clock, clamp, angle, defaults, parkEffect, parkMedia, previewPark } from './jurassic-world.js';
-import { cameraPainter, islandPainter, treeScene } from './jurassic-visuals.js';
+import { islandPainter, treeScene } from './jurassic-visuals.js';
 import { jurassicAudio } from './jurassic-audio.js';
 
 const title = text => text.replace(/_/g,' ').replace(/^./,first=>first.toUpperCase());
@@ -10,6 +10,7 @@ const stamp = time => new Date(time*1000).toLocaleTimeString([], { hour:'2-digit
 const pad = value => String(value).padStart(2,'0');
 const phaseNames = { normal:'Normal operations',watch:'Monitoring perimeter',storm:'Storm approaching',surge:'Electrical instability',blackout:'Total power failure',backup:'Emergency power',approach:'Something is approaching',eyes:'Motion detected',attack:'Animal at the perimeter',damage:'Critical system failure',recover:'Restore the park',hunt:'Animals in motion',headlights:'East Dock signal lost',frill:'Animal at the dock',corrupt:'System integrity compromised',failed:'Generator start failure',quiet:'Quiet zone',evacuate:'Inbound helicopter',restored:'Park restored' };
 const weatherText = {clear:'Visibility unrestricted',overcast:'Cloud cover building offshore',rain:'Rainfall over the central valley',thunder:'Lightning and electrical instability',cyclone:'Severe winds crossing Isla Nublar',night:'Night-vision feed available'};
+const liveFeeds = ['brachiosaurus','triceratops','rex','raptor'];
 
 function element(tag,className,text) {
   const node=document.createElement(tag);
@@ -42,7 +43,8 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
   const $=id=>dialog.querySelector('#jp-'+id);
   const view=initTreePreview($('tree'));
   const audio=jurassicAudio();
-  const camera=cameraPainter($('camera')), crisisCamera=cameraPainter($('crisis-camera'));
+  const cameras = new Map();
+  let cameraModule;
   const moving=matchMedia('(prefers-reduced-motion: reduce)');
   const panelKeys=[...dialog.querySelectorAll('[data-jp-panel]')].map(panel=>panel.dataset.jpPanel);
   const saved=storedSettings();
@@ -65,6 +67,7 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     if (!panelKeys.includes(target))return;
     if (direct) modeByUser=true;
     panel=target;
+    for(const [id, camera] of cameras) if ((id === 'camera' ? 'security' : 'incident') !== panel) camera.hidden();
     for(const region of dialog.querySelectorAll('[data-jp-panel]'))region.hidden=region.dataset.jpPanel!==panel;
     for(const button of dialog.querySelectorAll('.jp-tabs [data-jp-tab]')){
       if(button.dataset.jpTab===panel){button.setAttribute('aria-current','page');if(direct && (button.offsetLeft<button.parentNode.scrollLeft || button.offsetLeft+button.offsetWidth>button.parentNode.scrollLeft+button.parentNode.clientWidth))button.parentNode.scrollLeft=button.offsetLeft-10;}
@@ -81,7 +84,8 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
   function build() {
     map=islandPainter($('map'),data);
     options($('map-select'),[...data.facilities.map(([key,name])=>[key,name]),...data.species.map(([key,name])=>[key,name])]);
-    options($('camera-feed'),[...data.species.map(row=>[row[0],`CAM ${pad(row[8])} · ${row[1]}`]),...data.facilities.map(([key,name],index)=>[key,`CAM ${pad(index+15)} · ${name}`])]);
+    options($('camera-feed'),data.species.filter(row=>liveFeeds.includes(row[0])).map(row=>[row[0],`CAM ${pad(row[8])} · ${row[1]}`]));
+    $('camera-feed').value=cameraId;
     options($('weather-control'),data.weather);
     options($('priority'),data.systems);
     for(const row of [...data.species,...data.facilities]) {
@@ -164,11 +168,12 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
       const details=element('dl','jp-facts');
       facts(details,[['Population',species[12]],['Position',quadrant],['Behavior',animal?.behavior||species[8]],['Security',species[11]],['Fence voltage',voltage?'10,000 V':'0 V'],['Integrity',zone.integrity+'%'],['Motion',state.available.sensors?'Active':'Offline'],['Cameras',state.available.cameras?'Online':'Battery only'],['Feeding',state.now<zone.feeding?'In progress':'Scheduled'],['Containment',zone.escaped?'Breached':voltage?'Secure':'At risk']]);
       const actions=element('div','jp-commandbar');
-      actions.append(control('View camera','camera',selected),control('Locate animal','locate',selected),control('Run diagnostic','diagnostic',selected),control(zone.lights?'Floodlights off':'Floodlights on','flood',selected),control('Feed animal','feed',selected),control('Encounter','encounter',selected),control(zone.fence?'Disarm fence':'Arm fence','fence',selected),control('Specimen file','archive',selected));
+      if(liveFeeds.includes(selected))actions.append(control('View camera','camera',selected));
+      actions.append(control('Locate animal','locate',selected),control('Run diagnostic','diagnostic',selected),control(zone.lights?'Floodlights off':'Floodlights on','flood',selected),control('Feed animal','feed',selected),control('Encounter','encounter',selected),control(zone.fence?'Disarm fence':'Arm fence','fence',selected),control('Specimen file','archive',selected));
       if(zone.escaped)actions.append(control('Secure animal','secure',selected));
       $('location').replaceChildren(details,actions);
     }else if(facility){
-      const actions=element('div','jp-commandbar');actions.append(control('View camera','camera',selected),control('Facility ambience','facility',selected));
+      const actions=element('div','jp-commandbar');actions.append(control('Facility ambience','facility',selected));
       if(['main','generator','shed'].includes(selected))actions.append(control('Open power grid','tab','power'));
       if(selected==='garage')actions.append(control('Tour dispatch','tab','tour'));
       if(selected==='embryo')actions.append(control('Open restricted file','restricted'));
@@ -188,7 +193,7 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
 
   function profile(force=false) {
     const row=data.species.find(entry=>entry[0]===specimen);
-    const [key,name,scientific,group,period,diet,habitat,behavior,index,length,height,security,population,,,hue,notes]=row;
+    const [key,name,scientific,group,period,diet,habitat,behavior,index,length,,security,population,,,,notes]=row;
     const zone=state.paddocks[key];
     const signature=[specimen,zone.escaped,zone.fence,state.available.fences,state.animals[key]?.behavior].join(':');
     if(!force && signature===profileSignature)return;
@@ -197,14 +202,14 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     setText('specimen-name',name);setText('specimen-scientific',scientific);
     setText('scale-text',`${length} m ${key==='pteranodon'?'WINGSPAN':'LENGTH'}  /  HUMAN 1.75 m`);
     setText('specimen-notes','Containment advisory · '+notes);
-    $('dino').style.setProperty('--dino',`url("${parkMedia('specimens',key,'webp')}")`);
-    $('dino').style.setProperty('--dino-tone','#'+hue);
-    $('dino').setAttribute('aria-label',name+' silhouette');
-    scaleImage.src=parkMedia('specimens',key,'webp');
+    $('dino').src=parkMedia('paleo',key,'webp');
+    $('dino').alt=`Paleoart reconstruction of ${name}`;
+    scaleImage.src=$('dino').src;
     facts($('specimen-facts'),[['Classification',group],['Diet',diet],['Period',period],['Habitat',habitat],['Behavior',state.animals[key]?.behavior||behavior],['Security',security],['Paddock',pad(index)],['Population',population],['Containment',zone.escaped?'Breached':zone.fence && state.available.fences?'Secure':'At risk']]);
   }
 
   function chooseCamera(key) {
+    if(!liveFeeds.includes(key))return;
     const index=data.species.find(row=>row[0]===key)?.[8]??(data.facilities.findIndex(row=>row[0]===key)+15);
     cameraId=key;$('camera-feed').value=key;
     setText('camera-watermark',`CAM ${pad(index)} / ${(data.species.find(row=>row[0]===key)?.[1]||data.facilities.find(row=>row[0]===key)?.[1]||'PERIMETER').toUpperCase()}`);
@@ -242,7 +247,7 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     const [code,name,description]=data.incidents[incident.key];
     setText('incident-code',`INGEN / INCIDENT ${code}`);setText('incident-name',name);
     setText('incident-description',description);setText('incident-phase',(phaseNames[incident.phase]||'Stand by').toUpperCase());
-    setText('crisis-camera-label',incident.key==='dock'?'CAM 23 / EAST DOCK':incident.key==='kitchen'?'CAM 15 / SERVICE KITCHEN':incident.key==='raptors'?'CAM 09 / RAPTOR PEN':'CAM 08 / REX PERIMETER');
+    setText('crisis-camera-label',['kitchen','raptors'].includes(incident.key)?'CAM 09 / RAPTOR HOLDING':'CAM 08 / REX PERIMETER');
     $('water').hidden=!['rex','blackout'].includes(incident.key);
     recovery($('objectives'),incident);recovery($('power-objectives'),incident);
     const layout=incident.key==='generator' && incident.phase==='recover' ? state.breakers.join('') + ':' + incident.breakerIndex : '';
@@ -286,7 +291,7 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     }
     if(panel==='security'){
       setText('camera-clock',stamp(Date.now()/1000));
-      setText('camera-status',state.available.cameras?'Camera network online. Select a feed to monitor its enclosure.':'Main network offline. Cameras 08, 09 and 12 have backup night vision.');
+      setText('camera-status',state.available.cameras?'Camera network online. Select a paddock to watch.':'Main network offline. Paddock cameras are on battery power.');
       setText('beam-status',state.found.length?`Raptors located ${state.found.length}/3. Lock gates in Incidents.`:beam.on?'Sweep the spotlight to search the branches.':'Switch on the flashlight to scan the tree.');
     }
     if(panel==='tour'){
@@ -329,14 +334,35 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     if(!moving.matches){ctx.strokeStyle='#8bd3a78c';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(time)*radius,cy+Math.cos(time)*radius);ctx.stroke();}
   }
 
+  function showCamera(id, zone, signal) {
+    const canvas=$(id);
+    if(canvas.parentNode.dataset.zone!==zone)canvas.parentNode.dataset.zone=zone;
+    if(!cameraModule)cameraModule=import('./jurassic-camera.js').catch(()=>null);
+    if(!cameras.has(id)) {
+      cameras.set(id, { hidden(){} });
+      void cameraModule.then(module=>{
+        if(module)cameras.set(id,module.parkCamera(canvas));
+        else canvas.dataset.mode='poster';
+      });
+    }
+    const camera=cameras.get(id);
+    const weather={clear:'clear',overcast:'dusk',rain:'storm',thunder:'storm',cyclone:'storm',night:'night'}[state.weather] || 'clear';
+    camera.show?.({zone,weather:state.main?weather:'night',signal,reduced:state.settings.reduced || moving.matches});
+  }
+
   function paint(now) {
     task=0;
     if(!dialog.open)return;
     if(state && !document.hidden && now-lastDraw>75){
       lastDraw=now;const time=moving.matches?0:now/1000;
       if(panel==='map')map(state,time);
-      if(panel==='security') {const index=data.species.find(row=>row[0]===cameraId)?.[8]??(data.facilities.findIndex(row=>row[0]===cameraId)+15);camera(state,time,cameraId,index);drawRadar(time);}
-      if(panel==='incident' && state.incident){const key={raptors:'raptor',kitchen:'raptor',dock:'dilophosaurus',evac:'spinosaurus'}[state.incident.key]||'rex';crisisCamera(state,time,key,key==='raptor'?9:key==='dilophosaurus'?5:8);}
+      if(panel==='security'){showCamera('camera',cameraId, state.paddocks[cameraId].escaped?'critical':state.available.cameras?'normal':'offline');drawRadar(time);}
+      if(panel==='incident' && state.incident){
+        const {key,phase}=state.incident;
+        const zone=['raptors','kitchen'].includes(key)?'raptor':'rex';
+        const signal=['attack','hunt'].includes(phase) ? state.settings.reduced ? 'critical' : 'breach' : ['blackout','corrupt'].includes(phase) ? 'offline' : 'normal';
+        showCamera('crisis-camera',zone,signal);
+      }
     }
     task=requestAnimationFrame(paint);
   }
@@ -559,6 +585,7 @@ export function makeJurassic(dialog, getConnection, leave, recoverPlayback) {
     generation++;current=null;connecting=false;reconnectCountdown=0;
     clearTimeout(heartbeat);clearTimeout(frames);clearTimeout(beamTimer);beamTimer=0;cancelAnimationFrame(task);
     audio.stop();stopSensor();view.setEffect({script:'stop'});view.setFrame(undefined);
+    for(const camera of cameras.values())camera.hidden();
     if(old)void queue.catch(()=>{}).then(()=>old.command({command:'leave',token:operator})).catch(()=>{}).then(()=>recoverPlayback?.());
     leave?.();
   });

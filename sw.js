@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v33';
+const CACHE = 'tree-controller-v34';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -21,6 +21,7 @@ const APP_SHELL = [
   './js/gathering-controls.js', './js/gathering-design.js', './assets/gathering/workshop.webp',
   './js/gathering-model.js', './assets/gathering/jedi.svg', './assets/gathering/bungee.ttf', ...GATHERING_MEDIA,
   './js/jurassic.js', './js/jurassic-world.js', './js/jurassic-visuals.js', './js/jurassic-audio.js', './css/jurassic.css',
+  './js/jurassic-game.js', './js/jurassic-shifts.js', './js/jurassic-camera.js', './css/jurassic-game.css', './assets/jurassic/paleo-credits.json',
   './assets/jurassic/park.json', './assets/jurassic/emblem.svg', './assets/jurassic/wordmark.svg',
   './assets/isaac/gift.json', './assets/isaac/isaac-face.webp',
   MARVEL_CATALOG, MARVEL_RECORDINGS, './assets/marvel/telemetry-layout.json',

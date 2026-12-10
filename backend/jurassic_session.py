@@ -351,6 +351,9 @@ class Park:
     def tick(self, now):
         state = self.state
         self.failure_until = {key:end for key,end in self.failure_until.items() if end > now}
+        if state.get('mission'):
+            self.last_step = now
+            return
         if state['scene'] and state['scene'].get('until',now+1) <= now:
             state['scene'] = None
         state['events'][:] = [event for event in state['events'][-45:] if now-event['start'] < 18]
@@ -435,6 +438,10 @@ class Park:
             raise ValueError('Invalid park selection.')
         if command == 'sync':
             return
+        if command == 'shift':
+            self.shift_signal(key, data, now)
+            return
+        state.pop('mission', None)
         if command == 'settings':
             self.set_controls(data.get('values'))
         elif command == 'stop':
@@ -561,6 +568,21 @@ class Park:
             self.room = token_urlsafe(18) if data.get('on') is True else None
         else:
             raise ValueError('Unknown park control.')
+
+    def shift_signal(self, signal, data, now):
+        zone, weather, reduced = data.get('zone'), data.get('weather'), data.get('reduced')
+        if (signal not in ('normal','call','responding','clear','critical','breach','complete','offline')
+                or zone not in ('triceratops','raptor','rex','brachiosaurus')
+                or weather not in ('clear','dusk','storm','night') or type(reduced) is not bool):
+            raise ValueError('Invalid shift signal.')
+        state = self.state
+        previous = state.get('mission', {})
+        if previous.get('zone') == zone and previous.get('signal') == signal:
+            since = previous['since']
+        else:
+            since = now
+        state['mission'] = dict(signal=signal, zone=zone, weather=weather, reduced=reduced, since=since)
+        state.update(incident=None, ambient=None, scene=None, tour=None, events=[])
 
     def secret(self, key, now):
         self.emit({'denied':'denied','mirror':'footstep','clever':'raptor','ruled':'rex','dna':'arrival','festive':'bells'}.get(key,'restored'),now,key)

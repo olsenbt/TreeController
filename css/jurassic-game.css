@@ -1,0 +1,185 @@
+#jurassic-game {
+  --ink:#f3f2e7; --quiet:#a9bdb0; --dim:#7c9788; --surface:#13211d; --line:#33483e;
+  --amber:#f3cc91; --alarm:#ff9b83; --mint:#a9dcad;
+  color-scheme:dark; color:var(--ink); font: .91rem/1.45 Park Sans,system-ui,sans-serif;
+  padding:0; margin:auto; width:min(1340px,calc(100% - 24px)); height:min(915px,calc(100dvh - 24px));
+  max-width:none; max-height:none; border:1px solid #43544b; border-radius:12px; overflow:hidden;
+  background:#0d1714; box-shadow:0 29px 100px #020605bc;
+}
+#jurassic-game[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#jurassic-game::backdrop{background:#090f0ee8;backdrop-filter:blur(7px)}
+#jurassic-game *{box-sizing:border-box}
+#jurassic-game [hidden]{display:none!important}
+#jurassic-game :is(h2,h3,p,ol,dl){margin:0}
+#jurassic-game :is(button,input){font:inherit;color:var(--ink)}
+#jurassic-game button{appearance:none;min-height:44px;border:1px solid #456359;background:#23352d;border-radius:5px;padding:8px 12px;cursor:pointer;font-weight:650;text-align:left;touch-action:manipulation}
+#jurassic-game button:hover:not(:disabled){background:#324b3f;border-color:#83a893}
+#jurassic-game button:disabled{opacity:.52;cursor:default}
+#jurassic-game button:focus-visible,#jurassic-game input:focus-visible,#jurassic-game a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+#jurassic-game .jg-primary{background:#f0cf99;color:#202617;border-color:#ffdfac;font-weight:750}
+#jurassic-game .jg-primary:hover:not(:disabled){background:#ffe2aa;color:#15251b}
+#jurassic-game .jg-text-button{background:transparent;color:var(--quiet);border-color:transparent;min-height:41px;padding-inline:0}
+#jurassic-game [aria-pressed='true']{border-color:#9ecba8;background:#254435}
+#jurassic-game .icon{width:18px;height:18px}
+.jg-header,.jg-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 17px;background:#14211d;z-index:3}
+.jg-header{border-bottom:1px solid var(--line)}
+.jg-identity{display:flex;align-items:center;gap:10px;line-height:1.13;font-weight:700;margin-right:auto;white-space:nowrap}
+.jg-identity small{display:block;color:var(--quiet);font-weight:500;font-size:.67rem}
+.jg-header-actions{display:flex;gap:5px}
+#jurassic-game .jg-header button{min-height:38px;min-width:39px;display:grid;place-items:center;padding:6px 10px;font-size:.78rem}
+#jurassic-game #jg-back{font-size:1.45rem;line-height:.8}
+.jg-footer{min-height:49px;border-top:1px solid var(--line);color:#c6d9c9;font:.71rem/1.25 Park Mono,monospace}
+#jurassic-game .jg-footer button{min-height:31px;font-size:.72rem}
+.jg-content{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#667a69 #122018}
+.jg-content>section{min-width:0}
+
+.jg-home{min-height:100%;display:grid;align-items:end;isolation:isolate;position:relative;padding:clamp(24px,5vw,67px)}
+.jg-home-image{position:absolute;inset:0;z-index:-2;background:#29382d url('../assets/jurassic/terrain/rex-feed.webp') center 41%/cover no-repeat}
+.jg-home::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#09100ffa,#101a15e6 29%,#0a110f79 55%,#0b15152a 85%),linear-gradient(0deg,#08110ff2,transparent 47%)}
+.jg-home-main{width:min(580px,100%);display:grid;gap:12px}
+.jg-wordmark{filter:invert(1) sepia(.23) drop-shadow(0 2px 4px #000a);width:min(235px,72%);height:auto}
+.jg-home h2,.jg-section-lead h2,.jg-debrief h2{font-weight:760;font-size:clamp(2.3rem,6vw,5.7rem);line-height:.97;letter-spacing:-.059em}
+.jg-home-main p{color:#c7d5c7;max-width:39ch;font-size:1.1rem;margin-bottom:8px}
+#jurassic-game #jg-play{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(440px,100%);min-height:54px;font-size:1rem}
+.jg-home-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(440px,100%)}
+#jurassic-game .jg-home-modes button{display:grid;gap:3px;background:#1d3026df;min-height:72px;padding:10px 11px}
+.jg-home-modes button span{color:#b8c9bf;font-size:.74rem;line-height:1.27;font-weight:480}
+
+.jg-briefing,.jg-settings,.jg-debrief{max-width:1050px;margin:0 auto;padding:clamp(16px,4vw,51px)}
+.jg-section-lead{margin-bottom:20px}
+.jg-section-lead h2,.jg-debrief h2{font-size:clamp(2rem,4.9vw,3.95rem);margin:0 0 7px!important}
+.jg-section-lead p{color:#bfd1c4;max-width:62ch}
+.jg-shifts{display:grid;gap:7px}
+#jurassic-game .jg-shifts button{display:grid;grid-template-columns:49px minmax(0,1fr) auto;align-items:center;gap:11px;background:#172820;min-height:75px}
+#jurassic-game .jg-shifts button:hover:not(:disabled){background:#2e4a3b}
+.jg-shift-number{font: .71rem Park Mono,monospace;color:var(--amber)}
+.jg-shifts strong,.jg-shifts small{display:block}
+.jg-shifts strong{font-size:1.1rem}.jg-shifts small{font-weight:490;color:#bacfc1;line-height:1.31}
+.jg-shifts em{color:#c8efc7;font-style:normal;font-size:.75rem;white-space:nowrap}
+.jg-how{margin-top:20px;padding:14px;border-top:1px solid #4c6857;color:#c5d6c9}
+.jg-how h3{font-size:1rem;color:#ecf0e4;margin-bottom:4px!important}
+.jg-how ol{padding-left:20px}
+
+.jg-play{display:grid;grid-template-columns:minmax(0,2fr) minmax(285px,1fr);gap:13px;align-content:start;padding:13px;min-height:100%}
+.jg-monitor-group,.jg-field{min-width:0}
+.jg-monitor-group{display:grid;align-content:start;gap:7px}
+.jg-shift-bar{display:flex;align-items:center;gap:9px;background:#16271f;padding:8px 10px;border:1px solid #3a5145;border-radius:5px}
+.jg-shift-bar>div{display:flex;gap:9px;align-items:baseline;min-width:0;margin-right:auto}
+.jg-shift-bar>div strong{line-height:1.15}
+.jg-shift-bar>div span,.jg-shift-bar>span{font:.65rem/1.3 Park Mono,monospace;color:#b7cdbb;text-align:right}
+#jurassic-game .jg-shift-bar button{min-height:32px;padding:3px 9px;font-size:.73rem}
+.jg-feed{height:clamp(300px,56dvh,610px);position:relative;overflow:hidden;border:1px solid #3c544c;border-radius:6px;isolation:isolate;background:#253632 url('../assets/jurassic/terrain/rex-feed.webp') center/cover no-repeat}
+.jg-feed canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.jg-feed canvas:not([data-mode='live']){visibility:hidden}
+.jg-feed[data-zone='triceratops']{background-image:url('../assets/jurassic/terrain/triceratops-feed.webp')}
+.jg-feed[data-zone='raptor']{background-image:url('../assets/jurassic/terrain/raptor-feed.webp')}
+.jg-feed[data-zone='brachiosaurus']{background-image:url('../assets/jurassic/terrain/brachiosaurus-feed.webp')}
+.jg-feed::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 45px #060d0a66;background:linear-gradient(#0715116c,transparent 23%,transparent 69%,#050f0bc4)}
+.jg-camera-header,.jg-camera-caption{position:absolute;z-index:3;left:12px;right:12px;pointer-events:none;text-shadow:0 1px 4px #07110a,0 1px 12px #030905}
+.jg-camera-header{top:10px;display:flex;justify-content:space-between;gap:8px;align-items:start}
+.jg-camera-header>div{display:grid;gap:1px}
+.jg-camera-header span{color:#d5e7d6;font:.65rem/1.2 Park Mono,monospace;letter-spacing:.06em}
+.jg-camera-header strong{font-size:1.03rem;color:#fbfff0}
+.jg-feed-state::before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#a8efad;box-shadow:0 0 8px #72c490}
+.jg-camera-caption{bottom:9px;font:.71rem/1.4 Park Mono,monospace;color:#e3ebde}
+.jg-signal{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.24;background:repeating-linear-gradient(transparent 0 3px,#17281e52 3px 4px)}
+.jg-feed[data-signal='offline'] canvas{filter:grayscale(.8) brightness(.44) contrast(1.17)}
+.jg-feed[data-signal='offline'] .jg-signal{opacity:.95;transform:skewX(-3deg);background:repeating-linear-gradient(transparent 0 2px,#9bc3ae24 3px 4px,transparent 5px 13px)}
+.jg-feed[data-signal='critical']{border-color:#d89773}.jg-feed[data-signal='critical'] .jg-feed-state::before,.jg-feed[data-signal='offline'] .jg-feed-state::before{background:#ffc489;box-shadow:0 0 8px #f3b065}
+.jg-feed[data-signal='breach']::after{box-shadow:inset 0 0 28px 7px #a831281a}
+.jg-cameras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#jurassic-game .jg-cameras button{display:grid;gap:4px;align-content:center;min-width:0;text-overflow:ellipsis;overflow:hidden;padding:6px 7px;line-height:1.15;min-height:52px}
+.jg-cameras small{display:block;font:.65rem/1 Park Mono,monospace;color:#a9c2b1;white-space:nowrap}
+.jg-cameras strong{display:block;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jurassic-game .jg-cameras button[data-alert]{border-color:#c1976d}
+.jg-cameras button[data-alert] small::after{content:' ●';color:#fac68b}
+#jurassic-game .jg-cameras button[data-critical]{border-color:#f48269;background:#4e302b}
+.jg-cameras button[data-critical] small::after{color:#ffaf95}
+
+.jg-field{display:grid;gap:8px;align-content:start}
+.jg-task,.jg-pause-panel{min-height:214px;padding:14px;border:1px solid #4c6855;border-radius:6px;background:linear-gradient(160deg,#1c3328,#15241e 63%);box-shadow:0 3px 18px #07110b4f}
+.jg-task-heading{display:flex;align-items:start;justify-content:space-between;gap:9px;margin-bottom:9px}
+.jg-task-heading>div{min-width:0}
+.jg-task-heading span{color:#baddc4;font:.67rem/1.3 Park Mono,monospace}
+.jg-task-heading h3{margin-top:2px!important;font-size:clamp(1.14rem,2vw,1.51rem);line-height:1.08}
+#jg-task-time{font-size:.84rem;white-space:nowrap;color:#ffcf96;background:#394436;padding:4px 6px;border-radius:3px}
+#jg-task-time:empty{display:none}
+.jg-task[data-critical]{border-color:#ed9e82;background:linear-gradient(155deg,#442a26,#211e19 71%)}
+.jg-task[data-critical] #jg-task-time{background:#653a2f;color:#ffd5b9}
+.jg-task #jg-observation{color:#f1f1e4;margin-bottom:8px;min-height:1.2em}
+.jg-task #jg-coaching{color:#afd9b8;margin-bottom:8px;font-size:.82rem;line-height:1.34}
+.jg-actions{display:grid;gap:5px;margin-top:10px}
+#jurassic-game .jg-actions button{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:.81rem;line-height:1.16;padding:8px}
+.jg-actions small{color:#b6cebd;font-size:.66rem;font-weight:500;white-space:nowrap}
+.jg-actions .jg-primary small{color:#3b4931}
+.jg-crews,.jg-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.jg-crews>div,.jg-stats>div{display:grid;gap:2px;padding:8px 9px;min-width:0;border:1px solid #3b5749;border-radius:4px;background:#172820}
+.jg-crews span,.jg-stats dt{color:#b4cebc;font:.67rem Park Mono,monospace}
+.jg-crews strong{font-size:.76rem;line-height:1.15;color:#e4eee1}
+.jg-dispatch{min-height:39px;padding:7px 9px;color:#bed3c1;background:#0e1e17;font:.75rem/1.38 Park Mono,monospace;border-left:2px solid #79a88a}
+.jg-dispatch[data-alert]{border-color:#e09373;color:#ffd4bb}
+.jg-pause-panel{display:grid;gap:8px;min-height:auto}
+.jg-debrief{display:grid;gap:12px;margin-top:6%;max-width:750px}
+.jg-debrief>span{color:var(--amber);font:.82rem Park Mono,monospace}
+.jg-debrief>p{color:#d0dfd1;max-width:65ch}
+.jg-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-block:7px!important}
+.jg-stats dd{margin:0;font-size:1.22rem;font-weight:720}
+.jg-debrief-actions{display:flex;flex-wrap:wrap;gap:7px}
+
+.jg-archive{display:grid;grid-template-columns:minmax(230px,.78fr) minmax(0,1.8fr);gap:13px;align-items:start;padding:clamp(10px,3vw,38px);max-width:1260px;margin:0 auto}
+.jg-archive .jg-section-lead h2{font-size:clamp(1.65rem,4vw,2.85rem)}
+.jg-archive .jg-section-lead{margin-bottom:11px}
+.jg-search{display:grid;gap:4px;margin:7px 0;color:var(--quiet);font-size:.75rem}
+#jurassic-game .jg-search input{border:1px solid #567061;min-height:42px;border-radius:5px;background:#101c17;padding:8px 10px;width:100%;font-size:.86rem}
+.jg-records{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#jurassic-game .jg-records button{display:flex;justify-content:space-between;gap:7px;line-height:1.15;min-height:39px;padding:6px 8px;font-size:.81rem}
+.jg-records small{align-self:center;white-space:nowrap;color:#b8cbbc;font:.63rem Park Mono,monospace}
+.jg-record{background:#162721;border:1px solid #536e5e;border-radius:7px;overflow:hidden;min-width:0}
+.jg-record-image{min-height:220px;height:clamp(220px,41dvh,385px);position:relative;isolation:isolate;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at center,#5a6750,#232f25 74%)}
+.jg-record-image img{width:100%;height:100%;min-height:0;object-fit:contain;object-position:center 58%;filter:drop-shadow(0 13px 16px #0005)}
+.jg-record-image span{position:absolute;top:10px;left:12px;padding:3px 7px;background:#11211dd9;color:#deebd9;font:.66rem Park Mono,monospace;border-radius:3px}
+.jg-record-body{padding:13px}
+.jg-record-body h2{font-size:clamp(1.6rem,3.9vw,2.6rem);line-height:1.05;letter-spacing:-.037em}
+#jg-scientific{color:#b7cdbb;margin:3px 0 9px!important;font-style:italic}
+.jg-record-body dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0!important}
+.jg-record-body dl>div{background:#102018;padding:6px 8px;border-left:2px solid #5d866c}
+.jg-record-body dt{color:#b2ccba;font-size:.73rem}.jg-record-body dd{margin:0;font-weight:620}
+.jg-record-body a{display:inline-block;color:#b9d9bf;font-size:.72rem;margin-top:8px;text-underline-offset:3px}
+.jg-settings>label{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #476855;background:#192a21;padding:11px 14px;margin:7px 0;border-radius:5px}
+.jg-settings>label small{color:#b6cdbd;display:block}.jg-settings input{appearance:auto;width:22px;height:22px;flex:none;accent-color:#d9c58d}
+.jg-settings>a{display:inline-block;color:var(--quiet);margin-top:12px;text-underline-offset:3px}
+#jp-dino{width:82%;height:77%;background:none;mask:none;object-fit:contain;object-position:center bottom}
+.jp-camera-frame,.jp-crisis-monitor{background:#1d2e26 center/cover no-repeat}
+:is(.jp-camera-frame,.jp-crisis-monitor)[data-zone='rex']{background-image:url('../assets/jurassic/terrain/rex-feed.webp')}
+:is(.jp-camera-frame,.jp-crisis-monitor)[data-zone='raptor']{background-image:url('../assets/jurassic/terrain/raptor-feed.webp')}
+.jp-camera-frame[data-zone='triceratops']{background-image:url('../assets/jurassic/terrain/triceratops-feed.webp')}
+.jp-camera-frame[data-zone='brachiosaurus']{background-image:url('../assets/jurassic/terrain/brachiosaurus-feed.webp')}
+:is(.jp-camera-frame,.jp-crisis-monitor) canvas:not([data-mode='live']){visibility:hidden}
+#jurassic-game #jg-portrait[hidden]{display:none}
+.jg-record[data-locked] .jg-record-image{height:52px;min-height:0;background:#1d3429}
+
+@media(max-width:770px){
+  #jurassic-game{width:100%;height:100dvh;border-radius:0}
+  .jg-header,.jg-footer{padding-inline:9px}.jg-footer{min-height:43px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .jg-home{padding:19px 15px}.jg-home-image{background-position:58% 26%}.jg-home::before{background:linear-gradient(0deg,#09110ffb 9%,#101d16ea 29%,#0c1611b0 51%,#101b1521 83%)}
+  .jg-home-main{gap:9px}.jg-home-main p{font-size:.91rem;margin-bottom:3px}.jg-home h2{font-size:clamp(2.4rem,10.5vw,4.1rem)}
+  .jg-home-modes{gap:5px}.jg-home-modes button{min-height:58px!important}
+  .jg-play{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:7px;min-height:0}
+  .jg-monitor-group,.jg-field{gap:5px}
+  .jg-shift-bar{padding:4px 6px}.jg-shift-bar>div{display:grid;gap:2px;align-items:start}.jg-shift-bar>div span,.jg-shift-bar>span{font-size:.60rem;text-align:left}
+  .jg-feed{height:clamp(168px,30.5dvh,334px)}.jg-camera-header{left:9px;right:9px;top:8px}.jg-camera-caption{bottom:6px;left:9px;right:9px;font-size:.64rem}
+  #jurassic-game .jg-cameras button{min-height:43px;padding:5px 4px;gap:2px}.jg-cameras strong{font-size:.73rem}.jg-cameras small{font-size:.59rem}
+  .jg-task,.jg-pause-panel{min-height:0;padding:8px}.jg-task-heading{margin-bottom:4px}.jg-task #jg-observation{margin-bottom:4px;font-size:.85rem;line-height:1.3}
+  .jg-task #jg-coaching{font-size:.73rem;margin:3px 0;line-height:1.27}
+  .jg-actions{margin-top:6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #jurassic-game .jg-actions button{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-height:40px;padding:4px 6px;font-size:.76rem}
+  .jg-actions small{font-size:.58rem}.jg-crews>div{padding:4px 7px;min-height:36px}
+  .jg-dispatch{font-size:.64rem;min-height:27px;padding:4px 6px}
+  .jg-archive{grid-template-columns:minmax(0,1fr);gap:7px}.jg-records{display:flex;overflow:auto;scrollbar-width:thin;padding-bottom:3px;max-width:100%}
+  #jurassic-game .jg-records button{min-width:108px;flex:0 0 auto;display:grid;min-height:39px}
+  .jg-record-image{min-height:155px;height:30dvh}.jg-section-lead{margin-bottom:10px}
+}
+@media(max-height:675px) and (max-width:770px){
+  .jg-feed{height:clamp(114px,23dvh,190px)}.jg-dispatch:empty{display:none}
+  .jg-header,.jg-footer{padding-block:4px}.jg-footer{min-height:33px}.jg-home{padding-top:9px}
+}

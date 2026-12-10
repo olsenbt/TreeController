@@ -71,6 +71,7 @@ export function jurassicAudio() {
     const offset = Math.max(0, Math.min(buffer.duration-.02, options.offset || 0));
     if (options.length) source.start(0,offset,Math.min(buffer.duration-offset,options.length));
     else source.start(0,offset);
+    if (options.wait) await new Promise(resolve => source.addEventListener('ended', resolve, { once:true }));
     return true;
   }
 

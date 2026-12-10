@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./css/advent-picker.css">
   <link rel="stylesheet" href="./css/gathering.css">
   <link rel="stylesheet" href="./css/jurassic.css">
+  <link rel="stylesheet" href="./css/jurassic-game.css">
   <script defer src="./js/iro.js"></script>
   <script type="module" src="./js/index.js"></script>
 </head>
@@ -215,14 +216,88 @@
     <p id="action-detail"></p>
     <div class="panel-actions"><button type="button" class="secondary-button close-dialog">Close</button><button type="button" class="primary-button" id="action-confirm"></button></div>
   </dialog>
+  <dialog id="jurassic-game" aria-labelledby="jg-heading" data-screen="home">
+    <header class="jg-header">
+      <button type="button" id="jg-back" aria-label="Back to park menu" hidden>‹</button>
+      <span class="jg-identity"><img src="./assets/jurassic/emblem.svg" width="36" height="36" alt=""><span id="jg-heading">Isla Nublar <small>Park Control</small></span></span>
+      <div class="jg-header-actions"><button type="button" id="jg-sound" aria-label="Mute park audio" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button><button type="button" id="jg-exit" aria-label="Exit Jurassic Park">Exit</button></div>
+    </header>
+    <div class="jg-content" id="jg-content">
+      <section class="jg-home" data-jg-screen="home">
+        <div class="jg-home-image" aria-hidden="true"></div>
+        <div class="jg-home-main">
+          <img class="jg-wordmark" src="./assets/jurassic/wordmark.svg" width="350" height="70" alt="Jurassic Park">
+          <h2>Park Control</h2>
+          <p>Take the control room. Watch the paddocks, read the wildlife, and bring your crew home.</p>
+          <button type="button" id="jg-play" class="jg-primary">Play park shifts <span aria-hidden="true">↗</span></button>
+          <div class="jg-home-modes">
+            <button type="button" data-jg-open="archive"><strong>Specimen archive</strong><span id="jg-archive-count">Browse the field records</span></button>
+            <button type="button" id="jg-freeplay"><strong>Freeplay</strong><span>Run the park on your terms</span></button>
+          </div>
+          <button type="button" class="jg-text-button" data-jg-open="settings">Game settings</button>
+        </div>
+      </section>
+      <section class="jg-briefing" data-jg-screen="briefing" hidden>
+        <header class="jg-section-lead"><h2>Park shifts</h2><p>Complete a shift to open the next assignment and earn new specimen records.</p></header>
+        <div class="jg-shifts" id="jg-shifts"></div>
+        <section class="jg-how"><h3>How to run a shift</h3><ol><li>Open a camera when a call comes in.</li><li>Read the observation, then dispatch the ranger or technician.</li><li>Follow up until the call clears. Both crews can work at the same time.</li></ol></section>
+      </section>
+      <section class="jg-play" data-jg-screen="shift" hidden>
+        <div class="jg-monitor-group">
+          <div class="jg-shift-bar"><div><strong id="jg-shift-name"></strong><span id="jg-shift-date"></span></div><span id="jg-progress"></span><button type="button" id="jg-pause">Pause</button></div>
+          <div class="jg-feed" id="jg-feed">
+            <canvas id="jg-camera" aria-label="Live 3D paddock view"></canvas>
+            <div class="jg-camera-header"><div><span id="jg-camera-id"></span><strong id="jg-camera-name"></strong></div><span id="jg-camera-state" class="jg-feed-state">LIVE</span></div>
+            <div class="jg-signal" aria-hidden="true"></div>
+            <p id="jg-camera-caption" class="jg-camera-caption"></p>
+          </div>
+          <nav id="jg-sector-nav" class="jg-cameras" aria-label="Paddock cameras"></nav>
+        </div>
+        <div class="jg-field">
+          <div id="jg-pause-panel" class="jg-pause-panel" hidden><h3>Shift paused</h3><p>The crews and incoming calls will wait here.</p><button type="button" id="jg-resume" class="jg-primary">Resume shift</button><button type="button" id="jg-quit">End shift</button></div>
+          <div id="jg-task" class="jg-task">
+            <header class="jg-task-heading"><div><span id="jg-task-state"></span><h3 id="jg-task-title"></h3></div><span id="jg-task-time"></span></header>
+            <p id="jg-observation"></p><p id="jg-coaching" hidden></p>
+            <div class="jg-actions" id="jg-actions"></div>
+          </div>
+          <div class="jg-crews" id="jg-crews">
+            <div><span>Ranger</span><strong id="jg-ranger">Available</strong></div><div><span>Technician</span><strong id="jg-tech">Available</strong></div>
+          </div>
+          <p id="jg-dispatch" class="jg-dispatch" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section data-jg-screen="debrief" class="jg-debrief" hidden>
+        <span id="jg-result-code"></span><h2 id="jg-result"></h2><p id="jg-result-description"></p>
+        <dl id="jg-stats" class="jg-stats"></dl><p id="jg-research" hidden></p>
+        <div class="jg-debrief-actions"><button type="button" id="jg-next-shift" class="jg-primary">Next shift</button><button type="button" id="jg-retry">Replay shift</button><button type="button" data-jg-open="archive">View archive</button></div>
+      </section>
+      <section data-jg-screen="archive" class="jg-archive" hidden>
+        <div class="jg-archive-browser"><header class="jg-section-lead"><h2>Specimen archive</h2><p id="jg-record-count"></p></header><label class="jg-search"><span>Find a specimen</span><input id="jg-search" type="search" placeholder="Search by name" autocomplete="off"></label><div id="jg-records" class="jg-records"></div></div>
+        <article class="jg-record" id="jg-record" hidden>
+          <div class="jg-record-image"><img id="jg-portrait" alt=""><span id="jg-record-number"></span></div>
+          <div class="jg-record-body"><h2 id="jg-record-name"></h2><p id="jg-scientific"></p><p id="jg-record-locked" hidden></p>
+            <button type="button" id="jg-vocal" class="jg-primary">▶ Play vocalization</button><dl id="jg-facts"></dl><p id="jg-note"></p><a id="jg-credit" target="_blank" rel="noopener">Image credit</a>
+          </div>
+        </article>
+      </section>
+      <section data-jg-screen="settings" class="jg-settings" hidden>
+        <header class="jg-section-lead"><h2>Game settings</h2></header>
+        <label><span><strong>Guided play</strong><small>Add hints and give yourself more time to respond.</small></span><input type="checkbox" id="jg-assist"></label>
+        <label><span><strong>Reduce scares</strong><small>Show a still containment warning after a failure and lower the impact sound.</small></span><input type="checkbox" id="jg-reduced"></label>
+        <label><span><strong>Sound and music</strong><small>Animal calls, radio, weather, and the original score.</small></span><input type="checkbox" id="jg-audio-setting" checked></label>
+        <a href="./assets/jurassic/SOURCES.md" target="_blank" rel="noopener">Music, artwork and 3D model credits</a>
+      </section>
+    </div>
+    <footer class="jg-footer" id="jg-footer"><span id="jg-tree-status">Playable without a tree</span><button type="button" id="jg-link">Connect tree</button></footer>
+  </dialog>
   <dialog id="jurassic" aria-labelledby="jp-heading">
     <header class="jp-header">
-      <div class="jp-brand"><img src="./assets/jurassic/emblem.svg" width="45" height="45" alt=""><div><h2 id="jp-heading"><img class="jp-wordmark" src="./assets/jurassic/wordmark.svg" width="200" height="40" alt="Jurassic Park"></h2><span>INGEN PARK CONTROL SYSTEM <b>V.3.2</b></span></div></div>
-      <div class="jp-terminal-controls"><button type="button" id="jp-sound" aria-label="Mute park audio" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span>Sound</span></button><button type="button" data-jp-tab="settings" aria-label="Park settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button><button type="button" id="jp-exit">Exit</button></div>
+      <div class="jp-brand"><img src="./assets/jurassic/emblem.svg" width="45" height="45" alt=""><div><h2 id="jp-heading"><img class="jp-wordmark" src="./assets/jurassic/wordmark.svg" width="200" height="40" alt="Jurassic Park"></h2><span>FREEPLAY · PARK CONTROL</span></div></div>
+      <div class="jp-terminal-controls"><button type="button" id="jp-sound" aria-label="Mute park audio" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span>Sound</span></button><button type="button" data-jp-tab="settings" aria-label="Park settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button><button type="button" id="jp-exit">Modes</button></div>
     </header>
     <div class="jp-banner"><div><i aria-hidden="true"></i><strong id="jp-condition">ALL ANIMALS CONTAINED</strong><span id="jp-notice" role="status"></span></div><button type="button" id="jp-stop">Emergency stop</button></div>
     <nav class="jp-tabs" aria-label="Park control modules">
-      <button type="button" data-jp-tab="map">Park map</button><button type="button" data-jp-tab="archive">Animal database</button><button type="button" data-jp-tab="security">Security</button><button type="button" data-jp-tab="power">Power grid</button><button type="button" data-jp-tab="tour">Tour vehicles</button><button type="button" data-jp-tab="incident">Incidents</button><button type="button" data-jp-tab="display">Displays</button><button type="button" data-jp-tab="logs">System logs</button>
+      <button type="button" data-jp-tab="map">Park map</button><button type="button" data-jp-tab="security">Cameras</button><button type="button" data-jp-tab="incident">Scenarios</button><button type="button" data-jp-tab="tour">Tours</button><button type="button" data-jp-tab="display">Displays</button><button type="button" data-jp-tab="archive">Specimens</button><button type="button" data-jp-tab="power">Power grid</button><button type="button" data-jp-tab="logs">System logs</button>
     </nav>
     <div class="jp-viewport" id="jp-viewport">
       <section data-jp-panel="map" aria-label="Isla Nublar park map">
@@ -243,7 +318,7 @@
         <div class="jp-archive-layout">
           <div class="jp-panel jp-archive-index"><header class="jp-panel-title"><h3>Genetic archive</h3><span>14 RECORDS</span></header><label class="jp-search">Search specimens <input type="search" id="jp-search" placeholder="Name or designation" autocomplete="off"></label><div class="jp-specimen-list" id="jp-specimen-list"></div></div>
           <div class="jp-panel jp-profile"><header class="jp-panel-title"><h3>Specimen record</h3><span>RESEARCH / LEVEL 5</span></header>
-            <div class="jp-specimen-scan jp-crt"><span id="jp-specimen-number"></span><div id="jp-dino" role="img"></div><div id="jp-scale-person" title="Human height, 1.75 meters" aria-label="Human scale reference"></div><strong id="jp-scale-text"></strong></div>
+            <div class="jp-specimen-scan jp-crt"><span id="jp-specimen-number"></span><img id="jp-dino" alt=""><div id="jp-scale-person" title="Human height, 1.75 meters" aria-label="Human scale reference"></div><strong id="jp-scale-text"></strong></div>
             <div class="jp-commandbar"><button type="button" id="jp-vocal" class="jp-primary">▶ Play vocalization</button><button type="button" id="jp-locate">Locate animal</button><button type="button" id="jp-encounter">Initiate encounter</button><button type="button" id="jp-specimen-ambient">Ambient observation</button></div>
             <div class="jp-detail"><h3 id="jp-specimen-name"></h3><p id="jp-specimen-scientific"></p><dl id="jp-specimen-facts" class="jp-facts"></dl><p id="jp-specimen-notes" class="jp-advisory"></p></div>
           </div>
@@ -251,7 +326,7 @@
       </section>
       <section data-jp-panel="security" aria-label="Security and spatial scan" hidden>
         <div class="jp-two-col">
-          <div class="jp-panel"><header class="jp-panel-title"><h3>Security camera</h3><span id="jp-camera-clock"></span><button type="button" id="jp-scan-jump">Flashlight ↓</button></header><div class="jp-camera-frame jp-crt"><canvas id="jp-camera" aria-label="Simulated security footage"></canvas><span id="jp-camera-watermark"></span></div><div class="jp-commandbar jp-camera-controls"><label>Camera feed <select id="jp-camera-feed"></select></label><button type="button" data-jp-camera="rex">CAM 08</button><button type="button" data-jp-camera="raptor">CAM 09</button><button type="button" data-jp-camera="compy">CAM 12</button></div><p id="jp-camera-status" class="jp-advisory"></p></div>
+          <div class="jp-panel"><header class="jp-panel-title"><h3>Security camera</h3><span id="jp-camera-clock"></span><button type="button" id="jp-scan-jump">Flashlight ↓</button></header><div class="jp-camera-frame jp-crt"><canvas id="jp-camera" aria-label="Live 3D paddock view"></canvas><span id="jp-camera-watermark"></span></div><div class="jp-commandbar jp-camera-controls"><label>Paddock camera <select id="jp-camera-feed"></select></label><button type="button" data-jp-camera="rex">Rex</button><button type="button" data-jp-camera="raptor">Raptors</button></div><p id="jp-camera-status" class="jp-advisory"></p></div>
           <div class="jp-panel" id="jp-flashlight-panel"><header class="jp-panel-title"><h3>Spatial flashlight</h3><span>TRACK / 3D</span></header><div class="jp-tree-wrap jp-crt"><canvas id="jp-tree" aria-label="Spatial LED tree preview"></canvas><canvas id="jp-radar" aria-label="Top-down scan coverage"></canvas><span id="jp-tree-feed">SIMULATION</span></div>
             <div class="jp-detail"><div class="jp-commandbar"><button type="button" id="jp-beam" class="jp-primary" aria-pressed="false">Switch on flashlight</button><button type="button" id="jp-motion" aria-pressed="false">Aim with phone</button></div><label class="jp-slider">Direction<input type="range" id="jp-angle" min="-180" max="180" value="0"><output id="jp-angle-value">0°</output></label><label class="jp-slider">Beam width<input type="range" id="jp-width" min="12" max="125" value="38"><output id="jp-width-value">38%</output></label><p id="jp-beam-status"></p></div>
           </div>

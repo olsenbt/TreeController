@@ -10,6 +10,7 @@ import { makeAdventPicker } from './advent-picker.js';
 import { makeGathering } from './gathering.js';
 import { gatheringEffect } from './gathering-preview.js';
 import { makeJurassic, watchJurassicAudio } from './jurassic.js';
+import { makeParkGame } from './jurassic-game.js';
 import { parkEffect } from './jurassic-world.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
 
@@ -39,10 +40,20 @@ const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: 
 const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
   focusActivityOpener('gathering');
 });
-const openJurassic = makeJurassic($('jurassic'), jurassicConnection, () => {
-  focusActivityOpener('jurassic');
-}, () => {
-  if (treeCredential && current.script === parkEffect.script) void reconcileParkPlayback();
+const restoreParkPlayback = () => {
+  if (treeCredential && current.script === parkEffect.script) return reconcileParkPlayback();
+};
+const openParkFreeplay = makeJurassic($('jurassic'), jurassicConnection, () => openJurassic(), restoreParkPlayback);
+const openJurassic = makeParkGame($('jurassic-game'), jurassicConnection, {
+  freeplay:openParkFreeplay,
+  restore:restoreParkPlayback,
+  exit() {
+    if (location.hash === '#park') {
+      history.replaceState(null, '', '#advent');
+      switchPage();
+    }
+    focusActivityOpener('jurassic');
+  },
 });
 const openParkSpeakers = watchJurassicAudio($('jurassic-speakers'), async (tree, token) => {
   const route = tree === 'local' ? (localHub ? LOCAL_APP : SEATTLE_LINK) : trees.olympia.api;
@@ -292,7 +303,7 @@ function makeActivityCard(effect) {
   } else emblem.setAttribute('aria-hidden', 'true');
   control.append(emblem, node('span', 'effect-name', effect.name));
   control.setAttribute('aria-haspopup', 'dialog');
-  control.setAttribute('aria-controls', isaac || hiddenGift ? 'advent-character-picker' : effect.activity);
+  control.setAttribute('aria-controls', isaac || hiddenGift ? 'advent-character-picker' : activityDialog(effect.activity));
   control.addEventListener('click', activities[effect.activity]);
   return control;
 }
@@ -314,9 +325,11 @@ function renderEffects() {
   syncSelection();
 }
 
+const activityDialog = activity => activity === 'jurassic' ? 'jurassic-game' : activity;
+
 function focusActivityOpener(activity) {
   const opener = currentPage === 'advent' ? $('calendar').querySelector(`[data-activity="${activity}"]`)
-    : $('effect-list').querySelector(`[aria-controls="${activity}"]`);
+    : $('effect-list').querySelector(`[aria-controls="${activityDialog(activity)}"]`);
   opener?.focus({ preventScroll: true });
 }
 
@@ -1332,8 +1345,12 @@ $('pokemon-more').addEventListener('click', () => {
   renderPokemon();
 });
 
-window.addEventListener('hashchange', () => { switchPage(); openParkSpeakers(); });
-openParkSpeakers();
+function openParkRoute() {
+  if (location.hash === '#park' && !$('jurassic').open) openJurassic();
+  else openParkSpeakers();
+}
+window.addEventListener('hashchange', () => { switchPage(); openParkRoute(); });
+openParkRoute();
 window.addEventListener('popstate', switchPage);
 history.scrollRestoration = 'manual';
 for (const link of document.querySelectorAll('a[href^="#"]')) {

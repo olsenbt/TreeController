@@ -1,4 +1,4 @@
-import { angle, clamp, parkMedia } from './jurassic-world.js';
+import { angle, clamp } from './jurassic-world.js';
 
 const TAU = Math.PI * 2;
 const wave = value => .5+.5*Math.sin(value);
@@ -94,56 +94,6 @@ export function islandPainter(canvas,data) {
       ctx.strokeStyle='#b1d4dd36';
       for(let i=0;i<35;i++){const x=(i*37.13+t*7)%w,y=(i*23.31+t*46)%h;path(ctx,[[x,y],[x+2,y+8]]);ctx.stroke();}
     }
-  };
-}
-
-const art = new Map();
-function imageFor(key) {
-  if(!art.has(key)){const image=new Image();image.src=parkMedia('specimens',key,'webp');art.set(key,image);}
-  return art.get(key);
-}
-
-export function cameraPainter(canvas) {
-  return (state,t,key,index) => {
-    const size=canvasSize(canvas);if(!size)return;
-    const {ctx,w,h}=size;
-    const battery=[8,9,12,19,26].includes(index);
-    const darkness=!state.main || ['night','thunder','cyclone'].includes(state.weather) || state.incident && !['normal','restored'].includes(state.incident.phase);
-    const online=state.available.cameras || battery;
-    const scene=ctx.createLinearGradient(0,0,0,h);scene.addColorStop(0,darkness?'#091713':'#25534e');scene.addColorStop(1,'#070c12');ctx.fillStyle=scene;ctx.fillRect(0,0,w,h);
-    if(!online) {
-      ctx.fillStyle='#eab691';ctx.font='13px monospace';ctx.textAlign='center';ctx.fillText('NO SIGNAL / CIRCUIT OFFLINE',w*.5,h*.52);ctx.textAlign='start';
-    } else {
-      for(let i=0;i<21;i++){
-        const x=(i*31.8+index*8)%w,y=h*(.24+.2*wave(i*3));
-        ctx.fillStyle=darkness?(i%2?'#152820':'#20382b'):(i%2?'#284f43':'#386456');
-        path(ctx,[[x-12,h*.79],[x,y],[x+22,h*.79]],true);ctx.fill();
-        ctx.strokeStyle='#13302b77';path(ctx,[[x+4,y+16],[x+4,h*.80]]);ctx.stroke();
-      }
-      const life=state.animals[key];
-      if(life) {
-        const body=imageFor(key),move=angle(life.angle+t*.064),x=w*(.53+.24*Math.sin(move)),y=h*(.43+.08*Math.cos(move));
-        if(body.naturalWidth){const width=w*(key==='rex'?.43:.28);const height=width*body.naturalHeight/body.naturalWidth;
-          ctx.filter=darkness?'brightness(.20)':'brightness(.45) sepia(.8) hue-rotate(87deg)';ctx.drawImage(body,x-width/2,y-height/2,width,height);ctx.filter='none';}
-        if(darkness && (life.behavior==='Hunting' || life.behavior==='Attacking' || wave(t*.52+index)>.66)) {
-          ctx.shadowColor='#fbd27b';ctx.shadowBlur=7;ctx.fillStyle='#efc075';
-          ctx.fillRect(x+w*.085,y-9,4,4);ctx.fillRect(x+w*.085+8,y-9,4,4);ctx.shadowBlur=0;
-        }
-      }
-      ctx.strokeStyle='#789e89a9';ctx.lineWidth=2;
-      for(let i=0;i<11;i++){const x=i*w/10;path(ctx,[[x,h*.63],[x-3,h*.94]]);ctx.stroke();}
-      for(const y of [.67,.76,.85,.92]){path(ctx,[[0,h*y],[w,h*y-.04*h]]);ctx.stroke();}
-      if(['rain','thunder','cyclone'].includes(state.weather)){
-        ctx.lineWidth=1;ctx.strokeStyle='#a8e1e235';
-        for(let i=0;i<54;i++){const x=(i*523.27+t*16)%w,y=(i*61.7+t*110)%h;path(ctx,[[x,y],[x+3,y+13]]);ctx.stroke();}
-      }
-    }
-    if (state.incident?.phase==='corrupt' || !online) {
-      ctx.fillStyle='#b5d1bc33';for(let i=0;i<11;i++)ctx.fillRect(0,(i*31+t*48)%h,w,1+i%3);
-    }
-    ctx.fillStyle='#131b1a68';for(let y=2;y<h;y+=4)ctx.fillRect(0,y,w,1);
-    ctx.fillStyle='#d8eee3';ctx.font='11px monospace';ctx.fillText(online?(darkness?'NIGHT VISION':'LIVE CAMERA'):'FAULT / NO FEED',10,17);
-    ctx.textAlign='right';ctx.fillStyle='#f78d76';ctx.fillText('● REC',w-10,17);ctx.textAlign='left';
   };
 }
 

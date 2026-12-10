@@ -1,0 +1,86 @@
+{
+  "rex": {
+    "artist": "myfavoritedinosaur.com and LadyofHats",
+    "source": "https://commons.wikimedia.org/wiki/File:Tyrannosaurus_Rex_colored.png",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "triceratops": {
+    "artist": "Dmitry Bogdanov",
+    "source": "https://commons.wikimedia.org/wiki/File:Triceratops_liveDB.jpg",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "brachiosaurus": {
+    "artist": "Nobu Tamura",
+    "source": "https://commons.wikimedia.org/wiki/File:Brachiosaurus_BW.jpg",
+    "license": "CC BY 2.5",
+    "licenseURL": "https://creativecommons.org/licenses/by/2.5/"
+  },
+  "stegosaurus": {
+    "artist": "Plegadis",
+    "source": "https://commons.wikimedia.org/wiki/File:Stegosaurus_2026.jpg",
+    "license": "CC0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "raptor": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Velociraptor_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "mosasaurus": {
+    "artist": "Corbin Rainbolt",
+    "source": "https://commons.wikimedia.org/wiki/File:Mosasaurus_missouriensis_paleoart.jpg",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "pteranodon": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Pteranodon_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "spinosaurus": {
+    "artist": "Brondon Bobah",
+    "source": "https://commons.wikimedia.org/wiki/File:Spinosaurus_life_restoration_based_on_fossil_reconstruction.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "carnotaurus": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Carnotaurus_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "dilophosaurus": {
+    "artist": "Connor Ashbridge",
+    "source": "https://commons.wikimedia.org/wiki/File:Life_reconstruction_of_Dilophosaurus_wetherilli.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "compy": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Compsognathus_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "gallimimus": {
+    "artist": "PaleoNeolitic",
+    "source": "https://commons.wikimedia.org/wiki/File:Gallimimus_Restoration.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "parasaurolophus": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Parasaurolophus_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "ankylosaurus": {
+    "artist": "TotalDino",
+    "source": "https://commons.wikimedia.org/wiki/File:Ankylosaurus_TD.png",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}
