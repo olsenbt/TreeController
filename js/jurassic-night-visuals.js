@@ -39,7 +39,8 @@ export function preloadNight() {
   return Promise.all([
     nightArt('office'), nightArt('outpost-west'), nightArt('outpost-east'), ...cameras.map(camera => nightArt(camera.art)),
     nightArt('rex-run-atlas'), nightArt('recovered-transmission'),
-    ...species.map(creatureArt), ...species.map(strikeArt), ...species.map(thresholdArt), ...Object.keys(occupiedFeeds).map(occupiedArt),
+    ...species.flatMap(key => [creatureArt(key), strikeArt(key), thresholdArt(key), nightArt('head-' + key)]),
+    ...Object.keys(occupiedFeeds).map(occupiedArt),
   ].map(url => image(url).ready));
 }
 
@@ -81,16 +82,12 @@ export function nightCamera(canvas) {
     frame.fillStyle = '#06100c';
     frame.fillRect(0, 0, width, height);
     if (!disrupted && background.naturalWidth) {
-      // Move the lens over the whole composition, so gates and creatures keep their world positions.
-      const sweep = Math.sin(state.time * .26 + Number(camera.number) * .71);
-      const pan = reduced ? 0 : sweep * width * (camera.id === 'pen' ? .032 : .055);
-      const scale = Math.max(width * 1.12 / background.naturalWidth, height / background.naturalHeight);
+      const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight);
       const w = background.naturalWidth * scale, h = background.naturalHeight * scale;
       const bounds = [(width - w) / 2, (height - h) * .55, w, h];
       const backgroundGrade = camera.id === 'pen' ? 'brightness(1.01) saturate(.67)'
         : state.phase === 'normal' ? 'brightness(.87) saturate(.69)' : 'brightness(.67) saturate(.55)';
       frame.save();
-      frame.translate(pan, 0);
       frame.filter = backgroundGrade;
       frame.drawImage(background, ...bounds);
       const resident = state.animals[occupiedFeeds[camera.id]];
@@ -221,6 +218,16 @@ export function nightCamera(canvas) {
       frame.fillStyle = splash;
       frame.fillRect(0, 0, width, height);
     }
+    if (state.tapeBleed) {
+      const splice = image(nightArt('recovered-transmission')).picture;
+      if (splice.naturalWidth) {
+        frame.save();
+        frame.globalAlpha = reduced ? .48 : .75;
+        frame.filter = 'grayscale(.93) contrast(1.38) brightness(.64)';
+        frame.drawImage(splice, 0, 0, width, height);
+        frame.restore();
+      }
+    }
 
     const roll = unstable ? (now * 109 + Math.sin(now * 8) * 23) % height : 0;
     const shaking = state.encounter?.stage === 'approach' || state.chargeProgress !== null && camera.id === 'west';
@@ -232,7 +239,7 @@ export function nightCamera(canvas) {
     const grain = patterns[Math.floor(now * (reduced ? 7 : 27)) % patterns.length];
     context.save();
     context.imageSmoothingEnabled = false;
-    context.globalAlpha = reduced ? (breakUp ? .17 : .05) : (unstable ? .55 : camera.audioOnly ? .10 : .12);
+    context.globalAlpha = reduced ? (breakUp ? .17 : .05) : (unstable ? .46 : camera.audioOnly ? .10 : .12);
     context.drawImage(grain, 0, 0, width, height);
     context.restore();
 

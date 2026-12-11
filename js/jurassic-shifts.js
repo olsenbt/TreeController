@@ -1,4 +1,7 @@
-import { clamp } from './jurassic-world.js';
+const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+
+export const standardMinutes = 9;
+export const durations = [4, 6, standardMinutes, 12, 18, 24];
 
 export const cameras = [
   ['pen', 'Transfer pens', 52, 16, 'camera-pen'],
@@ -7,7 +10,7 @@ export const cameras = [
   ['carno', 'Freight tunnel', 75, 17, 'service'],
   ['tour', 'West tour road', 27, 55, 'tour'],
   ['dilo', 'Quarantine annex', 65, 43, 'dilo'],
-  ['maintenance', 'Maintenance bay', 78, 34, 'maintenance', true],
+  ['maintenance', 'Feeding bay', 78, 34, 'maintenance', true],
   ['service', 'East service road', 74, 61, 'lodging'],
   ['west', 'West checkpoint', 31, 77, 'west'],
   ['east', 'East checkpoint', 65, 78, 'east'],
@@ -29,7 +32,12 @@ export const nights = [
   { name: 'Perimeter walk', levels: { raptor: 7, dilophosaurus: 6, carnotaurus: 3, rex: 5 } },
   { name: 'Dead channel', levels: { raptor: 9, dilophosaurus: 8, carnotaurus: 5, rex: 7 } },
   { name: 'Last relief', levels: { raptor: 12, dilophosaurus: 10, carnotaurus: 8, rex: 10 } },
+  { name: 'Unscheduled return', levels: { raptor: 15, dilophosaurus: 13, carnotaurus: 11, rex: 14 } },
 ];
+
+export const customNight = nights.length + 1;
+export const nightSpecies = { raptor: 'Velociraptor', dilophosaurus: 'Dilophosaurus', carnotaurus: 'Carnotaurus', rex: 'T. rex' };
+export const standardCustom = { ...nights.at(-1).levels };
 
 export const calls = [
   'South Outpost? It is Marisol, at the visitor center. Sorry. I thought someone had already called. The last Explorer got back an hour ago. Your sheet should have two animals down as unaccounted for. Leave those lines blank until you hear from me. Was that you on the other line?',
@@ -59,7 +67,7 @@ const patrols = {
     pen: ['visitor'], visitor: ['tour', 'tour', 'power'], power: ['tour'], tour: ['west', 'west', 'visitor'],
   } },
   dilophosaurus: { home: 'pen', pose: .78, interval: 7.4, side: 'east', route: {
-    pen: ['visitor'], visitor: ['dilo'], dilo: ['service', 'maintenance'], maintenance: ['service'], service: ['east', 'east', 'dilo'],
+    pen: ['visitor'], visitor: ['dilo'], dilo: ['maintenance'], maintenance: ['service'], service: ['east', 'east', 'dilo'],
   } },
   carnotaurus: { home: 'pen', pose: .17, interval: 8.1, side: 'east', route: {
     pen: ['carno'], carno: ['maintenance'], maintenance: ['service'], service: ['east'],
@@ -71,11 +79,15 @@ const chargeRoute = ['rex', 'tour', 'west'];
 const rexPoses = [.24, .68, .79, .92];
 export const attackBeat = { impact: .16, static: .92, end: 2.05 };
 
-export function nightShift({ minutes = 6, difficulty = 'standard', intro = true, free = false, night = 1, seed = Date.now() } = {}) {
-  night = free ? 5 : clamp(Math.floor(night) || 1, 1, nights.length);
-  const rules = difficulties[difficulty] || difficulties.standard;
-  const assignment = nights[night - 1];
-  const duration = ([6, 12, 18, 24].includes(minutes) ? minutes : 6) * 60;
+export function nightShift({ minutes = standardMinutes, difficulty = 'standard', intro = true, free = false,
+  night = 1, seed = Date.now(), custom = standardCustom, debug = false } = {}) {
+  night = free ? 5 : clamp(Math.floor(night) || 1, 1, customNight);
+  const isCustom = night === customNight;
+  const rules = isCustom ? difficulties.standard : difficulties[difficulty] || difficulties.standard;
+  const levels = isCustom
+    ? Object.fromEntries(Object.keys(nightSpecies).map(key => [key, clamp(Math.floor(Number(custom?.[key])) || 0, 0, 20)]))
+    : nights[night - 1].levels;
+  const duration = (durations.includes(minutes) ? minutes : standardMinutes) * 60;
   let randomState = (Number(seed) + night * 2654435761) >>> 0;
   function random() {
     randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
@@ -87,22 +99,35 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   const exits = { west: { shutter: false, light: false }, east: { shutter: false, light: false } };
   const doors = { west: null, east: null };
   const animals = Object.fromEntries(Object.entries(patrols).map(([species, patrol]) => [species, {
-    species, node: patrol.home, pose: patrol.pose, next: patrol.interval * tempo, state: 'contained', level: 0,
+    species, node: patrol.home, pose: patrol.pose, next: patrol.interval * tempo, state: 'contained',
+    level: isCustom || !levels[species] ? levels[species] : clamp(levels[species] + rules.level, 1, 20),
   }]));
   const events = [];
-  let time = 0, elapsed = 0, accumulator = 0, power = 100, phase = (night === 1 && intro) || free ? 'normal' : 'survival';
+  const journal = [];
+  let time = 0, elapsed = 0, accumulator = 0, power = 100, phase = free ? 'normal' : 'survival';
   let phaseAt = 0, camera = 'pen', monitor = false, interference = 0, encounter, outage, cause = null;
-  let storm = false, script = null, ended = false, caption = '', captionUntil = 0;
+  let storm = false, script = null, ended = false, caption = '', captionUntil = 0, captionEvent;
   let rexStage = 0, rexCheckedUntil = 0, observingSince = 0, charges = 0, jamsUntil = 0, threatCooldown = 0, rolled = 0;
   let nextWeather = range(33, 68), attackSide, attackSignal = 0;
+  let anomalyAt = !free && night >= 3 && random() < .012 ? duration * range(.48, .81) : Infinity;
+  let anomalyUntil = 0, nextFeeding = 0;
+  let raptorDeterred = false;
   const progress = () => free ? Math.min(.99, (time - phaseAt) / 250) : elapsed / duration;
 
   function emit(type, details = {}) {
-    events.push({ type, at: time, ...details });
+    const event = { type, at: time, ...details };
+    events.push(event);
+    record(event);
     if (details.caption) {
       caption = details.caption;
       captionUntil = time + (details.captionFor || 4);
+      captionEvent = type;
     }
+  }
+  function record(entry) {
+    if (!debug) return;
+    if (journal.length >= 250) journal.shift();
+    journal.push(entry);
   }
   function setPhase(value) {
     phase = value;
@@ -132,7 +157,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     encounter = doors.west = doors.east = outage = null;
     clearControls();
     setPhase('rescue');
-    if (free || night === nights.length) emit('arrival', { caption: 'AIR SUPPORT  •  Stay where you are.', captionFor: 6 });
+    if (free || night === 5) emit('arrival', { caption: 'AIR SUPPORT  •  Stay where you are.', captionFor: 6 });
     else emit('morning');
   }
   function attack(species, side) {
@@ -148,6 +173,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     if (monitor && [node, animal.node].includes(camera)) interference = Math.max(interference, time + range(.23, .39));
     animal.node = node;
     animal.pose = pose;
+    if (animal.species === 'dilophosaurus' && node === 'maintenance') nextFeeding = time;
   }
   function enterDoor(animal, side, window = rules.window, charge = false) {
     if (doors[side] || encounter) return false;
@@ -155,12 +181,18 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     if (charge) move(animal, chargeRoute[1]);
     else if (animal.node !== side) move(animal, side);
     doors[side] = { species: animal.species, side, charge, arrived: time, until: time + window, blockedAt: null };
-    if (charge) emit('charge', { side, duration: window });
-    else if (animal.species === 'dilophosaurus') emit('door', { species: animal.species, side });
+    if (charge) emit('charge', { side, species: animal.species, duration: window,
+      caption: '[Heavy running on the west road]', captionFor: Math.min(window, 3) });
+    else if (animal.species === 'dilophosaurus') emit('door', { species: animal.species, side, caption: '[A rasp outside the east entrance]' });
     return true;
   }
   function advanceDoor(door, side) {
     const entry = exits[side];
+    if (door.repelledAt !== undefined && time >= door.repelledAt) {
+      retreatDoor(door);
+      move(animals.raptor, 'visitor');
+      return;
+    }
     if (door.breachAt !== undefined) {
       if ((!monitor && time > door.breachAt + .5) || time > door.breachAt + 3.7) attack(door.species, side);
       return;
@@ -173,17 +205,17 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     }
     if (entry.shutter && door.blockedAt === null && (!door.charge || time >= door.until)) {
       door.blockedAt = time;
-      emit('strike', { species: door.species, side });
+      emit('strike', { species: door.species, side, caption: '[Impact on the ' + side + ' shutter]' });
       if (door.charge && !free) power = Math.max(0, power - Math.min(4.9, 1.5 + charges++ * .85));
     }
     if (!entry.shutter && !door.charge) door.blockedAt = null;
     if (door.blockedAt !== null) {
       if (time > door.blockedAt + (door.charge ? 1.25 : side === 'west' ? 3.8 : 5.3)) retreatDoor(door);
-    } else if (!entry.shutter && time >= door.until) {
+    } else if (!entry.shutter && time >= door.until && door.repelledAt === undefined) {
       if (free) retreatDoor(door);
       else if (monitor && !door.charge) {
         door.breachAt = time;
-        emit('office-breath', { side });
+        emit('office-breath', { side, caption: '[Breathing inside the outpost]' });
       }
       else attack(door.species, side);
     }
@@ -200,6 +232,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     move(animal, door.side === 'west' ? 'tour' : 'service');
     animal.state = 'roaming';
     animal.next = time + patrols[animal.species].interval * tempo * 2;
+    emit('retreat', { side: door.side, species: animal.species });
   }
 
   function startInvestigation() {
@@ -220,7 +253,8 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   function advanceInvestigation(dt) {
     if (encounter.stage === 'approach') {
       if (encounter.footsteps < 3 && time >= encounter.nextStep) {
-        emit('footstep', { side: 'east', strength: .48 + encounter.footsteps++ * .21 });
+        emit('footstep', { side: 'east', strength: .48 + encounter.footsteps++ * .21,
+          caption: '[Footsteps outside the east entrance]', captionFor: 1.2 });
         encounter.nextStep = time + 2;
       }
       if (time >= encounter.cut) {
@@ -229,7 +263,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
         encounter.grace = time + 3.6;
         encounter.cut = time + range(9, 13);
         encounter.noise = 0;
-        emit('breath', { side: 'east' });
+        emit('breath', { side: 'east', caption: '[Something is breathing against the east wall]' });
       }
       return;
     }
@@ -245,24 +279,44 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     if (time >= encounter.cut) retreatInvestigator();
   }
 
-  function runPath(animal, { route, side }) {
-    const heavy = animal.species === 'carnotaurus';
-    if (heavy && monitor && camera === animal.node && time >= interference) return;
-    if (animal.node === side) {
-      if (heavy) {
-        if (!doors.east && !doors.west && time > threatCooldown && (free || duration - elapsed > 18)) startInvestigation();
-      } else enterDoor(animal, side, rules.window + (side === 'west' ? 0 : .9));
+  function trackRaptor(animal) {
+    if (animal.node === 'west') enterDoor(animal, 'west');
+    else move(animal, sample(patrols.raptor.route[animal.node]));
+  }
+  function trackDilo(animal) {
+    if (animal.node === 'east') {
+      enterDoor(animal, 'east', rules.window + .9);
       return;
     }
-    const next = sample(route[animal.node]);
+    const next = sample(patrols.dilophosaurus.route[animal.node]);
     move(animal, next);
-    animal.state = 'roaming';
-    if (heavy && next === 'east') emit('footstep', { side, strength: .29 });
-    if (animal.species === 'dilophosaurus' && next === 'service' && random() < .20) jamsUntil = time + range(2, 5);
+    if (next === 'service' && random() < .20) {
+      jamsUntil = time + range(2, 5);
+      if (monitor && camera === 'service') emit('jam');
+    }
   }
+  function trackCarno(animal) {
+    if (monitor && camera === animal.node && time >= interference) return;
+    if (animal.node === 'east') {
+      if (!doors.east && !doors.west && time > threatCooldown && (free || duration - elapsed > 18)) startInvestigation();
+    } else {
+      move(animal, patrols.carnotaurus.route[animal.node][0]);
+      if (animal.node === 'east') emit('footstep', { side: 'east', strength: .29 });
+    }
+  }
+  function trackRex(animal) {
+    if (time < rexCheckedUntil) return;
+    if (rexStage < rexPoses.length - 1) {
+      move(animal, 'rex', rexPoses[++rexStage]);
+      if (rexStage === 2) emit('call', { species: 'rex', side: 'west', strength: .29,
+        caption: '[A distant roar beyond the west road]' });
+    } else if (time > threatCooldown) enterDoor(animal, 'west', Math.max(4.9, 7.2 - night * .32), true);
+  }
+  const track = { raptor: trackRaptor, dilophosaurus: trackDilo, carnotaurus: trackCarno, rex: trackRex };
+
   function roam() {
-    if (monitor && time >= observingSince && time >= interference && camera !== 'maintenance') {
-      rexCheckedUntil = Math.max(rexCheckedUntil, time + (camera === 'rex' ? 12 : 5.4));
+    if (monitor && time >= observingSince && time >= interference && camera === 'rex') {
+      rexCheckedUntil = Math.max(rexCheckedUntil, time + 10);
     }
     const lateShift = Math.min(2, Math.floor(progress() * 3));
     for (const animal of Object.values(animals)) {
@@ -275,54 +329,56 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
         if (previous === 'rex') animal.state = 'contained';
       }
       if (animal.state !== 'contained' && animal.state !== 'roaming') continue;
-      const base = assignment.levels[species];
+      const base = levels[species];
       animal.level = script ? (species === (script === 'dilo' ? 'dilophosaurus' : script) ? 20 : 0)
-        : base ? clamp(base + rules.level + lateShift * 2, 1, 20) : 0;
+        : isCustom || !base ? base : clamp(base + rules.level + lateShift * 2, 1, 20);
       if (time < animal.next) continue;
       animal.next += patrol.interval * tempo;
-      if (Math.floor(random() * 20) + 1 > animal.level) continue;
-      if (species !== 'rex') {
-        runPath(animal, patrol);
-      } else if (time >= rexCheckedUntil) {
-        if (rexStage < rexPoses.length - 1) move(animal, 'rex', rexPoses[++rexStage]);
-        else if (time > threatCooldown) enterDoor(animal, 'west', Math.max(4.9, 7.2 - night * .32), true);
-      }
+      const roll = Math.floor(random() * 20) + 1;
+      record({ type: 'roll', at: time, species, roll, level: animal.level, node: animal.node });
+      if (roll > animal.level) continue;
+      animal.state = 'roaming';
+      track[species](animal);
     }
   }
 
   function beginBlackout() {
-    const closest = [doors.west, doors.east].filter(Boolean);
-    const active = Object.values(animals).filter(animal => animal.state !== 'contained');
-    const visitor = closest.length ? sample(closest) : sample(active.length ? active : [animals.raptor, animals.dilophosaurus]);
-    const side = visitor.side || (['raptor', 'rex'].includes(visitor.species) ? 'west' : 'east');
     power = 0;
     clearControls();
     encounter = doors.west = doors.east = null;
     const delay = range(3.6, 8.2);
-    outage = { stage: 'quiet', species: visitor.species, side, at: time + delay, length: range(10.8, 19.5), start: 0 };
+    outage = { stage: 'quiet', species: 'rex', side: 'west', at: time + delay, length: range(10.8, 19.5), start: time,
+      footsteps: 0, stepAt: time + delay * .37 };
     caption = '';
     setPhase('blackout');
     emit('dead-power');
   }
   function advanceBlackout() {
+    if (outage.stage === 'quiet' && outage.footsteps < 2 && time >= outage.stepAt) {
+      emit('footstep', { side: outage.side, strength: .27 + outage.footsteps++ * .15,
+        caption: '[Heavy footsteps to the west]', captionFor: 1.2 });
+      outage.stepAt += (outage.at - outage.start) * .38;
+    }
     if (time < outage.at) return;
     if (outage.stage === 'quiet') {
       outage.stage = 'eyes';
       outage.start = time;
       outage.at = time + outage.length;
-      emit('music-box', { side: outage.side, species: outage.species });
+      emit('outage-presence', { side: outage.side, species: outage.species });
     } else if (outage.stage === 'eyes') {
       outage.stage = 'silence';
       outage.at = time + range(2.1, 5.0);
-      emit('music-cut');
+      emit('outage-silence');
     } else {
       attack(outage.species, outage.side);
     }
   }
-  function drain() {
+  function loads() {
     const lights = Object.values(exits).filter(side => side.light).length;
     const shutters = Object.values(exits).filter(side => side.shutter).length;
-    return (4.2 + 4.4 * Number(monitor) + 8.2 * shutters + 6 * lights) * rules.drain * (1 + .023 * (night - 1)) * 720 / duration;
+    const scale = rules.drain * (1 + .023 * (Math.min(night, nights.length) - 1)) * 12 / duration;
+    return { baseline: 4.2 * scale, monitor: 4.4 * Number(monitor) * scale,
+      shutters: 8.2 * shutters * scale, lights: 6 * lights * scale };
   }
 
   function tick(dt) {
@@ -342,7 +398,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
         attackSignal = 2;
         emit('signal-lost');
       }
-      if (age >= (phase === 'attack' ? attackBeat.end : night === nights.length ? 10 : 4.2)) {
+      if (age >= (phase === 'attack' ? attackBeat.end : night === 5 || free ? 10 : 4.2)) {
         ended = true;
         emit(phase === 'rescue' ? 'won' : 'lost', { species: cause, night });
       }
@@ -359,7 +415,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
       elapsed = Math.min(duration, elapsed + dt);
       if (duration - elapsed < .0001) { beginRescue(); return; }
       if (phase === 'survival') {
-        power = Math.max(0, power - drain() * dt / 60);
+        power = Math.max(0, power - Object.values(loads()).reduce((sum, rate) => sum + rate, 0) * dt);
         if (power === 0) beginBlackout();
       }
     }
@@ -369,7 +425,17 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
       if (phase !== 'survival') return;
     }
     if (encounter) advanceInvestigation(dt);
-    if (phase === 'survival') roam();
+    if (phase !== 'survival') return;
+    roam();
+    if (monitor && camera === 'maintenance' && animals.dilophosaurus.node === camera && time >= nextFeeding && time >= interference) {
+      emit('feeding', { side: 'east', caption: '[Feeding bay microphone picks up scraping metal]', captionFor: 1.7 });
+      nextFeeding = time + 3.8;
+    }
+    if (monitor && camera === 'power' && time >= anomalyAt && time >= interference) {
+      anomalyAt = Infinity;
+      anomalyUntil = time + .95;
+      emit('tape-bleed');
+    }
   }
 
   function advance(seconds) {
@@ -382,6 +448,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   function interact(type, key, value) {
     if (ended || !['normal', 'survival'].includes(phase)) return false;
     if (type === 'view' && monitor && cameras.some(item => item.id === key) && key !== camera) {
+      if (captionEvent === 'feeding') captionUntil = time;
       camera = key;
       interference = time + .26;
       observingSince = time + .40;
@@ -390,6 +457,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     }
     if (type === 'monitor') {
       monitor = !monitor;
+      if (!monitor && captionEvent === 'feeding') captionUntil = time;
       exits.west.light = exits.east.light = false;
       if (monitor) {
         interference = time + .28;
@@ -400,17 +468,24 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     }
     if (!Object.hasOwn(exits, key) || monitor) return false;
     const entry = exits[key];
-    if (type === 'light' && entry.light !== value) {
-      entry.light = value;
-      if (value) exits[key === 'west' ? 'east' : 'west'].light = false;
-      emit('light', { side: key, on: value });
-      return true;
-    }
-    if (type !== 'shutter') return false;
-    if (doors[key]?.breachAt !== undefined) {
+    if (doors[key]?.breachAt !== undefined && (type === 'shutter' || type === 'light')) {
       emit('jammed', { side: key });
       return true;
     }
+    if (type === 'light' && entry.light !== value) {
+      entry.light = value;
+      emit('light', { side: key, on: value });
+      const door = doors[key];
+      if (value && door && !door.charge) {
+        emit('reveal', { side: key, species: door.species });
+        if (door.species === 'raptor' && !raptorDeterred && !isCustom && !free && night <= 2 && !entry.shutter) {
+          raptorDeterred = true;
+          door.repelledAt = time + .72;
+        }
+      }
+      return true;
+    }
+    if (type !== 'shutter') return false;
     entry.shutter = !entry.shutter;
     if (encounter?.stage === 'investigation' && time >= encounter.grace) encounter.noise += 1.08;
     emit('shutter', { side: key, on: entry.shutter });
@@ -465,16 +540,22 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     return true;
   }
 
-  if (intro && !free) emit('call-start', { night });
+  if (intro && !free && night <= calls.length) emit('call-start', { night });
   return {
     advance, interact, trigger,
     drainEvents: () => events.splice(0),
+    diagnostics() {
+      if (!debug) return null;
+      return { seed, night, time, elapsed, duration, phase, power, loads: ['normal', 'survival'].includes(phase) ? loads() : {},
+        camera, monitor, exits, animals, doors, encounter, outage, events: journal.slice() };
+    },
     snapshot() {
       const charge = doors.west?.charge && doors.west.blockedAt === null ? doors.west : null;
       return { phase, phaseAge: time - phaseAt, elapsed, duration, time, power, monitor, camera, night,
         interference: interference > time, animals, exits, doors, block: camera === 'service' && jamsUntil > time ? 'obscured' : null,
         chargeProgress: charge ? clamp((time - charge.arrived) / (charge.until - charge.arrived)) : null,
-        encounter, outage, free, ended, cause, attackSide, attackSignal, script, storm, caption: captionUntil > time ? caption : '' };
+        encounter, outage, free, ended, cause, attackSide, attackSignal, script, storm,
+        tapeBleed: camera === 'power' && anomalyUntil > time, caption: captionUntil > time ? caption : '' };
     },
   };
 }

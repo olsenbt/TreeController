@@ -588,6 +588,10 @@ class Park:
             raise ValueError('Invalid night shift signal.')
         intensity = number(data.get('intensity'), 0, 1)
         power = number(data.get('power'), 0, 100)
+        brightness = number(data.get('brightness', 1), 0, 1)
+        accent = data.get('accent', '')
+        if accent not in ('', 'reveal', 'impact'):
+            raise ValueError('Invalid night shift accent.')
         phase_age = number(data.get('phaseAge', 0), 0, 1500)
         effect_age = number(data.get('effectAge', 0), 0, 1500)
         previous = self.state.get('night', {})
@@ -596,7 +600,8 @@ class Park:
             raise ValueError('Invalid shutter state.')
         self.state.pop('mission', None)
         self.state['night'] = dict(
-            phase=phase, power=power, reduced=data['reduced'], monitor=data['monitor'], west=data['west'], east=data['east'],
+            phase=phase, power=power, brightness=brightness, accent=accent,
+            reduced=data['reduced'], monitor=data['monitor'], west=data['west'], east=data['east'],
             since=previous['since'] if previous.get('phase') == phase else now - phase_age,
             overlay=overlay, side=side, species=species, serial=serial, intensity=intensity,
             effect_at=previous['effect_at'] if previous.get('serial') == serial else now - effect_age,

@@ -219,7 +219,7 @@
   <dialog id="jurassic-game" aria-labelledby="jg-heading" data-screen="home">
     <header class="jg-header">
       <button type="button" id="jg-back" aria-label="Back to Night Shift menu" hidden>←</button>
-      <span class="jg-identity"><span class="jg-ingen"><img src="./assets/jurassic/night/ingen.jpg" alt="InGen" width="48" height="36"></span><span id="jg-heading">Security Operations <small>ISLA NUBLAR</small></span></span>
+      <span class="jg-identity"><span class="jg-ingen"><img src="./assets/jurassic/night/ingen.jpg" alt="InGen" width="48" height="36"></span><span id="jg-heading">Security Operations <small>ISLA NUBLAR · DEC 1993</small></span></span>
       <div class="jg-header-actions"><button type="button" id="jg-sound" aria-label="Mute park audio" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button><button type="button" id="jg-exit">Exit to Advent</button></div>
     </header>
 
@@ -228,13 +228,15 @@
         <p class="jg-kicker">JURASSIC PARK / SOUTH OUTPOST</p>
         <h2>Night<br>Shift</h2>
         <nav class="jg-home-modes" aria-label="Night Shift menu">
-          <button type="button" id="jg-new">New game</button>
+          <button type="button" id="jg-new">Start shift</button>
           <button type="button" id="jg-continue" hidden>Continue <small id="jg-home-progress"></small></button>
+          <button type="button" data-jg-open="briefing">Shift roster</button>
           <button type="button" data-jg-open="settings">Settings</button>
         </nav>
         <button type="button" id="jg-enable-audio" hidden>Enable sound</button>
       </div>
       <div class="jg-home-tape" aria-hidden="true"></div>
+      <div class="jg-tape-leader" aria-hidden="true"><span>SP</span><span>DEC 1993<br>WINTER CLOSURE</span></div>
     </section>
 
     <section class="jg-page" data-jg-screen="briefing" hidden>
@@ -243,16 +245,17 @@
       <div class="jg-roster" id="jg-roster" aria-label="Campaign nights"></div>
       <div class="jg-config">
         <div>
-          <fieldset><legend>Threat level</legend><div id="jg-levels" class="jg-options"></div></fieldset>
+          <fieldset id="jg-threat"><legend>Threat level</legend><div id="jg-levels" class="jg-options"></div></fieldset>
+          <fieldset id="jg-custom" hidden><legend>Predator activity</legend><div id="jg-custom-levels"></div></fieldset>
           <fieldset><legend>Shift duration</legend><div id="jg-durations" class="jg-options jg-durations"></div><small id="jg-hour"></small></fieldset>
-          <label class="jg-setting-row"><span>Play dispatch calls</span><input type="checkbox" id="jg-intro"></label>
-          <label class="jg-setting-row"><span>Replay seed</span><input id="jg-seed" type="number" min="0" max="4294967295" step="1" placeholder="Random"></label>
+          <label class="jg-setting-row" id="jg-dispatch-setting"><span>Play dispatch calls</span><input type="checkbox" id="jg-intro"></label>
+          <label class="jg-setting-row" id="jg-seed-row" hidden><span>Replay seed</span><input id="jg-seed" type="number" min="0" max="4294967295" step="1" placeholder="Random"></label>
         </div>
         <aside class="jg-assignment">
           <p class="jg-kicker">OVERNIGHT ASSIGNMENT</p><strong>12 AM – 6 AM</strong>
           <p id="jg-brief-details"></p>
-          <p>Swipe to look. Tap a shutter or light to toggle it. Raise the monitor to check cameras.</p>
-          <p>The checkpoint feeds flank the South Outpost. Inspect the windows before reopening a shutter.</p>
+          <p>Move the pointer to the edges or swipe to look. Use the wall controls to check either entrance.</p>
+          <p>The feeding bay transmits audio only. Keep enough reserve to reach dawn.</p>
           <button type="button" class="jg-primary" id="jg-start">Begin shift <span aria-hidden="true">→</span></button>
         </aside>
       </div>
@@ -285,13 +288,15 @@
           <div class="jg-cctv" id="jg-feed">
             <canvas id="jg-camera" width="560" height="360" aria-label="Live camera feed"></canvas>
             <div class="jg-crt-noise"></div>
-            <div class="jg-camera-head"><span><i></i> REC <b id="jg-camera-id">CAM 01</b></span><span>CCTV / SP</span></div>
+            <div class="jg-camera-head"><span><i></i> REC <b id="jg-camera-id">CAM 01</b></span><span id="jg-tape-time">00:00:00 SP</span></div>
             <div class="jg-camera-foot"><span id="jg-camera-name"></span><b id="jg-signal">TRACKING</b></div>
+            <div class="jg-no-video" id="jg-no-video" hidden>NO VIDEO<span>AUDIO LINE ACTIVE</span></div>
           </div>
           <aside class="jg-island"><header><span>ISLA NUBLAR</span><small>CAMERA SELECT</small></header><div id="jg-map" class="jg-map" aria-label="Isla Nublar camera map">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <path class="jg-coast" d="M52 1 62 4 70 10 82 11 87 19 83 28 89 34 84 41 90 47 86 56 83 62 84 70 76 76 76 83 66 87 62 96 51 99 45 95 37 96 34 88 25 85 26 78 17 72 19 65 14 60 20 51 16 43 22 37 18 29 19 22 27 19 32 11 43 12 47 5Z"/>
               <path class="jg-contours" d="M52 10Q67 17 64 27T76 48Q77 63 58 75T49 91M60 12Q69 26 73 32T76 54Q66 65 61 79T54 91M47 22Q41 37 35 49T29 65 43 85M46 38Q50 49 44 59T47 74Q57 82 56 90M57 21Q55 41 62 50T59 72M34 48Q30 59 36 68"/>
+              <path class="jg-fences" d="M22 16 45 11 53 17 54 28 41 33 25 30ZM64 11 78 13 82 23 76 30 65 27 61 18ZM55 34 72 29 83 39 82 50 68 54 57 47Z"/>
               <g id="jg-roads"></g>
             </svg>
             <span class="jg-map-office" id="jg-map-office" title="South Outpost · your location"><i></i> YOU</span>
@@ -306,12 +311,13 @@
         <p class="jg-caption" id="jg-caption" role="status"></p>
         <div class="jg-look" id="jg-look"><button type="button" data-look="-1" aria-label="Pan left">‹</button><button type="button" data-look="1" aria-label="Pan right">›</button></div>
         <button type="button" class="jg-monitor-toggle" id="jg-monitor-toggle" aria-expanded="false" aria-controls="jg-monitor"><b aria-hidden="true">⌃</b><span id="jg-monitor-word">Raise monitor</span></button>
-        <div class="jg-cinematic" id="jg-cinematic" hidden><img id="jg-impact" alt="" hidden><strong id="jg-dawn-clock" hidden>06:00</strong></div>
+        <div class="jg-cinematic" id="jg-cinematic" hidden><img id="jg-impact" alt="" hidden><img id="jg-impact-head" alt="" hidden><strong id="jg-dawn-clock" hidden>06:00</strong><span class="jg-no-carrier" aria-hidden="true">NO CARRIER</span></div>
         <div class="jg-pause-panel" id="jg-pause-panel" hidden>
           <div><p class="jg-kicker">INGEN SECURITY OPERATIONS</p><h2>Shift paused</h2>
             <button type="button" class="jg-primary" id="jg-resume">Resume</button><button type="button" id="jg-retry-pause">Restart</button><button type="button" id="jg-quit">Main menu</button><button type="button" id="jg-leave">Exit to Advent</button>
             <details id="jg-transcript"><summary>Dispatch transcript</summary><p id="jg-call-text"></p></details></div>
         </div>
+        <details id="jg-diagnostics" class="jg-diagnostics" hidden><summary>Simulation diagnostics</summary><pre id="jg-log"></pre></details>
         <div class="jg-pause-panel jg-sandbox" id="jg-sandbox" hidden>
           <div><p class="jg-kicker">FREE PLAY</p><h2>Event sandbox</h2><div id="jg-events"></div><div class="jg-sandbox-footer"><button type="button" id="jg-observe">Reset to autonomous observation</button><button type="button" id="jg-events-close">Close</button></div></div>
         </div>
@@ -354,6 +360,7 @@
         <label class="jg-setting-row"><span><strong>Sound captions</strong><small>Show directional cues on screen</small></span><input type="checkbox" id="jg-captions"></label>
         <label class="jg-setting-row"><span><strong>Reduce flashes and motion</strong><small>Soften CCTV effects, attack animation and tree flashes</small></span><input type="checkbox" id="jg-reduced"></label>
         <label class="jg-setting-row"><span>Tree lighting</span><input type="checkbox" id="jg-tree"></label>
+        <label class="jg-setting-row"><span>Tree brightness</span><input type="range" id="jg-tree-brightness" min="0" max="1" step=".05"></label>
       </div>
       <div class="jg-settings-actions">
         <button type="button" data-jg-open="briefing">Shift roster</button>

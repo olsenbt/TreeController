@@ -102,6 +102,30 @@ export function jurassicAudio() {
     channels.delete(channel);
   }
 
+  function signal(kind) {
+    if (!context || muted || !routed) return;
+    const ring = kind === 'ring';
+    const duration = ring ? 2.65 : .86;
+    const buffer = context.createBuffer(1, Math.ceil(duration * context.sampleRate), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / context.sampleRate;
+      const beat = ring ? t % 1.53 : t % .28;
+      const length = ring ? .91 : .21;
+      if (beat >= length) continue;
+      const envelope = Math.min(1, beat / .014, (length - beat) / .04);
+      const tone = frequency => Math.sin(2 * Math.PI * frequency * t);
+      samples[i] = envelope * (ring ? (tone(440) + .66 * tone(480) + .08 * tone(920)) * .14
+        : tone(t < .28 ? 523 : t < .56 ? 659 : 784) * .14);
+    }
+    const channel = ring ? 'handset' : 'dawn';
+    stopChannel(channel);
+    const { source } = chain(buffer, ring ? -.16 : 0, 1);
+    channels.set(channel, source);
+    source.addEventListener('ended', () => { if (channels.get(channel) === source) channels.delete(channel); }, { once: true });
+    source.start();
+  }
+
   function layers(wanted, immediate = false) {
     for (const [key, entry] of loops) if (!(key in wanted)) {
       entry.cancelled = true;
@@ -189,7 +213,7 @@ export function jurassicAudio() {
     }
   }
 
-  return { unlock, cue, update, stop, stopChannel, configure, layers,
+  return { unlock, cue, signal, update, stop, stopChannel, configure, layers,
     preload(keys) { return context ? Promise.all(keys.map(load)) : Promise.resolve([]); },
     theme() { if (unlock()) void cue('theme',.71,0,{music:true}); },
     enabled() { return !muted; }, ready() { return context?.state === 'running'; },

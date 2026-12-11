@@ -286,7 +286,11 @@ def night_light(state, pixel, t, now):
     age = max(0, now - state['since'])
     reduced = .45 if state['reduced'] else 1
     if phase == 'blackout':
-        return [0., 0., 0.]
+        pulse = strength = 0
+        if state['overlay'] == 'footstep' and not state.get('accent'):
+            pulse = ridge(now - state['effect_at'] - .11, .24)
+            strength = state['intensity']
+        return tint(WARM, pulse * strength * .18 * (1-y))
     if phase == 'attack':
         front = -1.45 if state['side'] == 'west' else 1.45 if state['side'] == 'east' else 0
         hue = PALETTES.get(state['species'], RED)
@@ -303,7 +307,7 @@ def night_light(state, pixel, t, now):
         add(base,WARM,.7*clip((age-4)/3-y*.85))
         return base
     if phase == 'sunrise':
-        return tint(WARM,.52+.27*wave(t+y*7))
+        return tint(WARM, clip((age+.2)*.55-y*.86) * (.48+.25*wave(t+y*7)))
     if phase in ('menu','normal','holiday'):
         base = jungle(pixel,t,.52 if phase != 'holiday' else .33)
         add(base,BLUE,.10*rain(pixel,t))
@@ -326,7 +330,14 @@ def night_light(state, pixel, t, now):
             add(base,WHITE,.80*facing*(.85-.22*y))
     effect_age = now-state['effect_at']
     overlay, strength = state['overlay'], state['intensity']
-    if overlay == 'footstep' and effect_age < 1.4:
+    if overlay == 'footstep' and state.get('accent') == 'impact' and 0 <= effect_age < .65:
+        direction = -1 if state['side'] == 'west' else 1
+        travel = abs(x-direction*.8) + abs(y-.4)
+        add(base, WARM, reduced*strength*ridge(travel-effect_age*3.8,.29)*clip(1-effect_age*1.7))
+    elif overlay == 'footstep' and state.get('accent') == 'reveal' and 0 <= effect_age < .29:
+        direction = -1 if state['side'] == 'west' else 1
+        add(base, WARM, reduced*strength*ridge(x*direction-.7,.7)*ridge(effect_age-.06,.23))
+    elif overlay == 'footstep' and not state.get('accent') and 0 <= effect_age < 1.4:
         add(base,WARM,strength*.67*ridge(y-effect_age*.88,.25))
     elif overlay == 'charge' and CHARGE_ONSETS[0] <= effect_age < 5.05:
         onset = CHARGE_ONSETS[bisect_right(CHARGE_ONSETS,effect_age)-1]
@@ -351,7 +362,8 @@ def effect_for(state,pixel,t,now):
     tour=state['tour']
     weather=state['weather']
     if night := state.get('night'):
-        return night_light(night, pixel, t, now)
+        brightness = night.get('brightness', 1)
+        return [channel * brightness for channel in night_light(night, pixel, t, now)]
     if mission := state.get('mission'):
         return shift_light(mission, pixel, t, now, state['_mission_heading'])
     if state['incident']:

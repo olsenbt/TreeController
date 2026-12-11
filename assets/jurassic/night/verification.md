@@ -1,0 +1,16 @@
+# Jurassic Park Night Shift verification
+
+Night Shift is an original survival game set at Isla Nublar's South Outpost. The four predators use different rules. The Velociraptor probes the west shutter and recoils once from the lamp on each of the first two campaign nights. The Dilophosaurus feeds on the east route and can obstruct the service-road camera. The Carnotaurus investigates the outpost and responds to active equipment. A stable feed from the T. rex enclosure delays its charge.
+
+| System | Night Shift behavior | Verification |
+| --- | --- | --- |
+| Entry and progression | Advent and `#park` open the operator terminal. The five recorded nights lead to overtime and Custom Night. | Direct entry, roster locks, and Custom Night settings exercised in Chromium. The simulation was tested through dawn. |
+| Office controls | A stationary panorama has two shutter and lamp panels. The player can pan with the pointer, swipe, and use the keyboard. The monitor retains its last channel. | Control restrictions, both lamps, and channel persistence covered in model tests. Desktop and phone-width browser checks exercised the terminal and monitor. |
+| Analog surveillance | Eleven fixed viewpoints share a coast and service-road map. The feeding bay has only audio. A rare recording can interrupt the power station channel. | Browser checks exercised video and audio-only channels. Seeded tests cover feeding, interference, and a one-time recording on the tuned feed. |
+| Threats | Four behavioral paths produce shutter impacts, quiet inspections, channel obstruction, and office breaches. | Seeded tests cover the charging rex, increasing impact costs, west-panel lockout, quiet inspection, and feeding. |
+| Battery and blackout | Devices draw separate loads. A depleted reserve releases shutters and cuts the monitor and lamps. Dawn can arrive while the rex is outside. | Model tests cover combined drain, power failure, attack timing, and dawn during an outage. |
+| Dispatch and scares | Recorded calls play over the handset on Nights 1–5. Species-specific art and sound lead into a loss-of-signal cut. | Model tests cover ring eligibility and the attack, impact, signal loss, and debrief event order. |
+| Physical lighting | The browser sends asynchronous effect updates through the existing tree session. Short directional pulses follow visible or audible events. The brightness control and updated cues use the current Pi backend. | Controller payload and renderer checks cover brightness and the blackout and impact cues. Testing on physical LEDs is still pending. |
+| Replay and diagnostics | The simulation uses a seeded random generator. The developer panel reports current state, the recent rolls, and the requested audio and tree outputs. | Tests compare runs with different frame sizes. Browser checks exercise the diagnostic panel and persisted custom settings. |
+
+From the TreeController directory, run `node tests/jurassic-night.test.mjs` for the simulation tests and `python -B tests/jurassic-night-lighting.py` for the tree renderer tests. To play locally, run `python -m http.server 8000` and open `http://localhost:8000/#park`. Use `?nightDebug=1#park` for the replay seed in the roster and diagnostics during a shift.
