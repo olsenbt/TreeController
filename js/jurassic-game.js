@@ -17,7 +17,7 @@ const failure = 'CRITICAL SYSTEM FAILURE\nPRIMARY POWER GRID      OFFLINE\nPERIM
 const audioKeys = ['metal', 'breath', 'dilophosaurus', 'frill', 'helicopter', 'shutdown', 'thunder',
   'dispatch-recovery', 'night-rescue', 'night-menu', 'night-island-tape', 'night-shutter-down', 'night-shutter-up', 'failed',
   'night-crt-on', 'night-crt-off', 'night-crt-switch', 'night-office-fan', 'night-field-charge',
-  'night-field-impact', 'night-field-hit', 'night-signal-loss', 'night-guard-scream', 'footstep', 'rex', 'raptor', 'relay', 'static'];
+  'night-field-impact', 'night-field-hit', 'night-signal-loss', 'night-guard-scream', 'footstep', 'rex', 'raptor', 'relay', 'static', 'gate'];
 const lightingPriority = { thunder: 20, shutter: 30, observation: 30, footstep: 70, charge: 70, reveal: 80, impact: 90 };
 // Eye centers on the full corridor photos before the doorway clips them.
 const thresholdEyes = { raptor: [209, 376], rex: [221, 232], dilophosaurus: [317, 346], carnotaurus: [294, 299] };
@@ -254,7 +254,17 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     button.style.setProperty('--y', camera.y + '%');
     button.title = button.ariaLabel = 'Camera ' + camera.number + ' · ' + camera.name;
     get('map').append(button);
-    cameraButtons.set(camera.id, button);
+    const controls = [button];
+    cameraButtons.set(camera.id, controls);
+    if (camera.id === 'pen' || camera.id === 'rex') {
+      const label = makeButton('');
+      const name = camera.id === 'rex' ? 'T. rex isolation' : 'Transfer compound';
+      label.append(element('b', camera.number), element('span', name));
+      label.ariaLabel = button.ariaLabel;
+      bindTap(label, () => interact('view', camera.id));
+      get('containment-cameras').append(label);
+      controls.push(label);
+    }
     for (const adjacent of connections[camera.id]) {
       const other = cameras.find(item => item.id === adjacent);
       if (!other || other.number < camera.number) continue;
@@ -484,6 +494,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     if (type === 'dispatch') cue('relay', .42);
     if (type === 'thunder') { cue('thunder', strength || .5); pulse(event, 650); }
     if (type === 'call') cue(species, strength || .51);
+    if (type === 'isolation-gate') cue('gate', .48, { length: 1.4, channel: 'isolation-gate' });
     if (type === 'jam') cue('static', .60, { length: .7 });
     if (type === 'jammed') cue('failed', .25, { length: .3, channel: 'relay-' + side });
     if (type === 'office-breath') cue('breath', .27, { length: .9, channel: 'nearby' });
@@ -679,11 +690,15 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       const camera = cameras.find(item => item.id === state.camera);
       put('camera-id', 'CAM ' + camera.number);
       put('camera-name', camera.name);
+      get('feed').dataset.channel = camera.id;
+      get('camera').ariaLabel = 'Live camera feed · ' + camera.name;
       put('signal', state.tapeBleed ? 'FOREIGN SIGNAL' : state.interference ? 'ACQUIRING' : camera.audioOnly ? 'AUDIO ONLY'
         : state.block ? 'OBSTRUCTED' : 'TRACKING');
       put('tape-time', tapeTime(state.time) + ' SP');
       hide('no-video', !camera.audioOnly || state.interference);
-      for (const [key, button] of cameraButtons) press(button, key === state.camera);
+      for (const [key, buttons] of cameraButtons) {
+        for (const button of buttons) press(button, key === state.camera);
+      }
     }
     if (displayedPhase !== state.phase) {
       displayedPhase = state.phase;

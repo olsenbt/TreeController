@@ -772,6 +772,32 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-roster { grid-template-columns: repeat(auto-fit,minmax(111px,1fr)); }
 .jg-durations { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .jg-island { background: #090f0c; }
+.jg-containment-cameras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  flex: none;
+  background: #415246;
+  border-top: 1px solid #415246;
+}
+#jurassic-game .jg-containment-cameras button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  margin: 0;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  color: #b9c8bc;
+  background: #0f1813;
+  font-size: clamp(.57rem, 1.03vw, .76rem);
+  line-height: 1.2;
+}
+.jg-containment-cameras b { color: #84a791; }
+#jurassic-game .jg-containment-cameras button[aria-pressed="true"] { color: #edbe84; background: #2a2319; }
+.jg-containment-cameras button[aria-pressed="true"] b { color: inherit; }
 .jg-fences { fill: #94ae6710; stroke: #829360; stroke-width: .34; stroke-dasharray: 1.1 .75; }
 .jg-cctv::after {
   content: "";
@@ -782,6 +808,8 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   box-shadow: inset 0 0 46px #000b;
   background: repeating-linear-gradient(0deg, #02050240 0 1px, transparent 1px 3px);
 }
+.jg-cctv:is([data-channel="pen"], [data-channel="rex"])::after,
+.jg-cctv:is([data-channel="pen"], [data-channel="rex"]) .jg-crt-noise { opacity: .66; }
 .jg-camera-head, .jg-camera-foot { z-index: 2; }
 .jg-no-video {
   position: absolute;
@@ -854,4 +882,9 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 }
 @media (max-width:540px), (max-height:480px) {
   .jg-cctv canvas { object-fit: contain; object-position: center; }
+  .jg-containment-cameras { grid-template-columns: 1fr; }
+  #jurassic-game .jg-containment-cameras button { min-height: 28px; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .jg-containment-cameras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

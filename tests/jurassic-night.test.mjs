@@ -16,14 +16,34 @@ function waitFor(game, predicate, seconds = 120) {
 test('campaign starts at midnight on reserve and only the five recorded nights ring', () => {
   for (let night = 1; night <= customNight; night++) {
     const game = nightShift({ night, seed: 33 });
-    const { duration, phase, power, elapsed, camera } = game.snapshot();
+    const { duration, phase, power, elapsed, camera, animals } = game.snapshot();
     assert.equal(duration, standardMinutes * 60);
     assert.equal(phase, 'survival');
     assert.equal(elapsed, 0);
     assert.equal(power, 100);
     assert.equal(camera, 'pen');
+    assert.deepEqual(Object.values(animals).filter(animal => animal.node === 'pen').map(animal => animal.species),
+      ['raptor', 'dilophosaurus', 'carnotaurus']);
+    assert.equal(animals.rex.node, 'rex');
     assert.equal(eventsOf(game, 'call-start').length, Number(night < nights.length));
   }
+});
+
+test('the opening transfer lineup outlasts the initial tune-in and departs one animal at a time', () => {
+  const game = nightShift({ ...quiet, minutes: 4, custom: { raptor: 20, dilophosaurus: 20, carnotaurus: 20, rex: 20 } });
+  const inCompound = () => Object.values(game.snapshot().animals).filter(animal => animal.node === 'pen')
+    .map(animal => animal.species);
+  assert.deepEqual(cameras.slice(0, 2).map(({ id, number }) => [id, number]), [['pen', '01'], ['rex', '02']]);
+  game.interact('monitor');
+  game.advance(10);
+  assert.deepEqual(inCompound(), ['raptor', 'dilophosaurus', 'carnotaurus']);
+  waitFor(game, () => inCompound().length === 2, 8);
+  assert.deepEqual(inCompound(), ['dilophosaurus', 'carnotaurus']);
+  assert.equal(game.snapshot().interference, true);
+  waitFor(game, () => inCompound().length === 0, 8);
+  assert.equal(game.snapshot().animals.rex.node, 'rex');
+  assert.ok(game.interact('view', 'rex'));
+  assert.equal(game.snapshot().camera, 'rex');
 });
 
 test('camera selection persists and shutters and separate lamps draw the expected reserve', () => {
@@ -85,7 +105,9 @@ test('a stable enclosure picture delays the rex until after the monitor is lower
   assert.equal(game.snapshot().animals.rex.pose, .24);
   game.interact('monitor');
   waitFor(game, state => state.chargeProgress !== null, 45);
-  assert.equal(eventsOf(game, 'charge').length, 1);
+  assert.deepEqual(game.drainEvents().filter(({ type }) => ['isolation-gate', 'charge'].includes(type))
+    .map(({ type }) => type), ['isolation-gate', 'charge']);
+  assert.equal(game.snapshot().animals.rex.node, 'tour');
   game.interact('shutter', 'west');
   const west = game.snapshot().doors.west;
   game.advance(west.until - game.snapshot().time - .2);

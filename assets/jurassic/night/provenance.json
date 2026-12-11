@@ -155,6 +155,18 @@
       "modifications": ["Resized and compressed for the camera and game-over screen"]
     },
     {
+      "files": ["camera-transfer-compound.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Use case: historical-scene. Create a photorealistic 3:2 wide fixed CCTV location plate for an original 1993 analog horror game at a stormy tropical dinosaur park. An empty concrete animal transfer compound seen from a wall-mounted camera near the front at a modest downward angle, looking across a single broad open wet floor. Along the far wall, three clearly readable adjacent steel transfer gates or recesses at approximately 19%, 50%, and 81% of the frame, each lit by its own industrial overhead practical. Keep the foreground OPEN, with no foreground bars or fencing or objects obscuring the entire lower half of the frame. This is a clean background plate for independently composited dinosaur sprites. Use cool shadows, with clear medium-dark concrete and readable pools of warm pale industrial light at each of the three positions around 74–84% down the frame. Tropical rain faintly visible in the shadows, weathered period steel and realistic concrete. Dark cinematic atmosphere but avoid crushing the midtones, appropriate for low-res gameplay footage. No dinosaurs, no people, no logos, no text, no embedded scanner noise, no interface.",
+      "modifications": ["Downscaled and compressed to WebP", "Animal occupancy and CCTV effects applied by the game"]
+    },
+    {
+      "files": ["carnotaurus.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Use case: photorealistic-natural. One isolated transparent game prop sprite: a single recognizable adult Carnotaurus dinosaur, entire head, body, legs and complete tail visible and entirely within the image, standing still and looking at the camera in a three-quarter body view with the distinct two short brow horns, blunt muzzle, very short forelimbs, and a red-brown hide. Portrait of a realistic wet practical-effects dinosaur, subtly rough pebbled scales, real animal posture with two feet planted, jaws closed, no dramatic action. Turned slightly to screen left so both horns are clear and the form reads when shown small. Body and tail are mildly foreshortened so the animal fits a nearly square sprite without a flat profile. Match a 1993 analog surveillance game mood: soft warm industrial light above and front, faint cooler shadow contrast, readable texture and form. Entirely transparent background including the ground, no scenery, no environment, no ground or shadow, no other animals, no border, no text, no film grain.",
+      "modifications": ["Downscaled and compressed to alpha WebP", "Contact shadow and camera exposure applied by the game"]
+    },
+    {
       "files": ["rex-run-atlas.webp"],
       "source": "AnimalAnimator's project-local T. rex model and Run animation, CC BY 4.0",
       "sourceUrl": "https://animalanimator.com/free-3d-animated-t-rex-reference/",

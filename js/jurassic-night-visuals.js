@@ -2,18 +2,21 @@
 import { cameras } from './jurassic-shifts.js';
 
 export const nightArt = key => parkMedia('night', key, 'webp');
-export const creatureArt = key => key === 'carnotaurus' ? parkMedia('specimens', key, 'webp') : nightArt(key);
+export const creatureArt = key => nightArt(key);
 export const thresholdArt = key => nightArt('hall-' + key);
 export const strikeArt = key => nightArt('strike-' + key);
 export const dossierArt = key => nightArt('archive-' + key);
 
 const species = ['raptor', 'dilophosaurus', 'rex', 'carnotaurus'];
-const occupiedFeeds = { pen: 'raptor', rex: 'rex' };
-const occupiedArt = id => nightArt(id === 'pen' ? 'camera-pen-transfer' : 'camera-rex-occupied');
+// Each point is on the floor in front of one transfer gate in the fixed camera plate.
+const transferPositions = [
+  { species: 'carnotaurus', x: .53, y: .76, width: .30, exposure: 1.04, flip: false },
+  { species: 'raptor', x: .19, y: .80, width: .32, exposure: 1.25, flip: true },
+  { species: 'dilophosaurus', x: .81, y: .82, width: .32, exposure: 1.26, flip: true },
+];
 const imageCache = new Map();
 // Ground positions and sight lines for each fixed camera, in frame coordinates.
 const cameraPlanes = {
-  pen: { x: .50, floor: .70, scale: .68, slip: .47, temperature: '#698e72' },
   rex: { x: .40, floor: .72, scale: 1.19, slip: .31, temperature: '#ad956d' },
   visitor: { x: .58, floor: .74, scale: .74, slip: .46, temperature: '#9a8a62' },
   carno: { x: .57, floor: .73, scale: .79, slip: .28, temperature: '#7d9f88' },
@@ -40,8 +43,55 @@ export function preloadNight() {
     nightArt('office'), nightArt('outpost-west'), nightArt('outpost-east'), ...cameras.map(camera => nightArt(camera.art)),
     nightArt('rex-run-atlas'), nightArt('recovered-transmission'),
     ...species.flatMap(key => [creatureArt(key), strikeArt(key), thresholdArt(key), nightArt('head-' + key)]),
-    ...Object.keys(occupiedFeeds).map(occupiedArt),
+    nightArt('camera-rex-occupied'),
   ].map(url => image(url).ready));
+}
+
+function drawTransferAnimals(frame, animals, [left, top, width, height]) {
+  for (const position of transferPositions) {
+    if (animals[position.species].node !== 'pen') continue;
+    const body = image(creatureArt(position.species)).picture;
+    if (!body.naturalWidth) continue;
+    const x = left + position.x * width;
+    const floor = top + position.y * height;
+    const w = width * position.width;
+    const h = w * body.naturalHeight / body.naturalWidth;
+    frame.save();
+    frame.filter = 'blur(3px)';
+    frame.fillStyle = '#010403b5';
+    frame.beginPath();
+    frame.ellipse(x, floor - 2, w * .32, Math.max(3, h * .063), 0, 0, Math.PI * 2);
+    frame.fill();
+    frame.translate(x, floor);
+    if (position.flip) frame.scale(-1, 1);
+    frame.filter = 'brightness(' + position.exposure + ') saturate(.62) contrast(1.04)';
+    frame.drawImage(body, -w / 2, -h, w, h);
+    frame.restore();
+  }
+}
+
+function drawIsolationRex(frame, resident, occupied, bounds) {
+  const [left, top, width, height] = bounds;
+  frame.save();
+  frame.beginPath();
+  frame.rect(left + width * .118, top + height * .04, width * .288, height * .53);
+  frame.clip();
+  const rex = image(nightArt('rex')).picture;
+  if (resident.pose >= .6 && rex.naturalWidth) {
+    const approach = Math.min(1, (resident.pose - .62) / .3);
+    const w = width * (.56 + .14 * approach);
+    const h = w * rex.naturalHeight / rex.naturalWidth;
+    const x = left + width * (-.30 - .035 * approach);
+    const y = top + height * (.255 - .03 * approach);
+    frame.globalAlpha = .45 + .55 * approach;
+    frame.filter = 'brightness(' + (.57 + approach * .26) + ') saturate(.56) blur(.4px)';
+    frame.drawImage(rex, x, y, w, h);
+  } else {
+    frame.globalAlpha = .88;
+    frame.filter = 'brightness(1.54) saturate(.62)';
+    frame.drawImage(occupied, ...bounds);
+  }
+  frame.restore();
 }
 
 export function nightCamera(canvas) {
@@ -85,28 +135,19 @@ export function nightCamera(canvas) {
       const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight);
       const w = background.naturalWidth * scale, h = background.naturalHeight * scale;
       const bounds = [(width - w) / 2, (height - h) * .55, w, h];
-      const backgroundGrade = camera.id === 'pen' ? 'brightness(1.01) saturate(.67)'
+      const transfer = camera.id === 'pen';
+      const backgroundGrade = transfer ? 'brightness(.87) saturate(.68)'
         : state.phase === 'normal' ? 'brightness(.87) saturate(.69)' : 'brightness(.67) saturate(.55)';
       frame.save();
       frame.filter = backgroundGrade;
       frame.drawImage(background, ...bounds);
-      const resident = state.animals[occupiedFeeds[camera.id]];
-      const occupied = resident?.node === camera.id ? image(occupiedArt(camera.id)).picture : null;
-      if (occupied?.naturalWidth) {
-        frame.save();
-        if (camera.id === 'rex') {
-          // The door stays fixed as the head comes forward inside the dark shed.
-          frame.beginPath();
-          frame.rect(bounds[0] + w * .124, bounds[1] + h * .04, w * .285, h * .54);
-          frame.clip();
-          frame.globalAlpha = resident.pose >= .90 ? .95 : resident.pose >= .78 ? .70 : resident.pose >= .6 ? .43 : .16;
-        }
-        frame.drawImage(occupied, ...bounds);
-        frame.restore();
-      }
+      const resident = state.animals.rex;
+      const occupied = camera.id === 'rex' && resident.node === 'rex' ? image(nightArt('camera-rex-occupied')).picture : null;
+      if (occupied?.naturalWidth) drawIsolationRex(frame, resident, occupied, bounds);
       frame.filter = 'none';
       const site = cameraPlanes[camera.id];
-      for (const animal of Object.values(state.animals)) {
+      if (transfer) drawTransferAnimals(frame, state.animals, bounds);
+      for (const animal of transfer ? [] : Object.values(state.animals)) {
         if (animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
         const crossing = camera.id === 'tour';
         const running = animal.species === 'rex' && state.chargeProgress !== null && (crossing || camera.id === 'west');
@@ -121,14 +162,12 @@ export function nightCamera(canvas) {
         const w = running ? width * (.22 + near * (crossing ? .54 : 1.13)) :
           width * animalScales[animal.species] * site.scale * (.68 + animal.pose * .54);
         const h = w * character.naturalHeight / character.naturalWidth * (character === runAtlas ? 1.5 : 1);
-        if (camera.id !== 'pen') {
-          frame.filter = 'blur(3px)';
-          frame.fillStyle = '#0007';
-          frame.beginPath();
-          frame.ellipse(x + w * .07, floor - 2, w * .31, h * .055, 0, 0, Math.PI * 2);
-          frame.fill();
-          frame.filter = 'none';
-        }
+        frame.filter = 'blur(3px)';
+        frame.fillStyle = '#0007';
+        frame.beginPath();
+        frame.ellipse(x + w * .07, floor - 2, w * .31, h * .055, 0, 0, Math.PI * 2);
+        frame.fill();
+        frame.filter = 'none';
         tint.clearRect(0, 0, width, height);
         tint.save();
         tint.translate(x, floor);
@@ -153,20 +192,7 @@ export function nightCamera(canvas) {
         tint.fillStyle = shade;
         tint.fillRect(0, 0, width, height);
         tint.restore();
-        if (camera.id === 'pen') {
-          frame.save();
-          frame.beginPath();
-          // Only the gaps between the foreground bars can reveal animals in the transfer pen.
-          for (let bar = 0; bar < 9; bar++) {
-            const gateX = bounds[0] + bounds[2] * (.339 + bar * .034);
-            for (const [top, opening] of [[.285, .103], [.407, .136]]) {
-              frame.rect(gateX, bounds[1] + bounds[3] * top, bounds[2] * .026, bounds[3] * opening);
-            }
-          }
-          frame.clip();
-          frame.drawImage(body, 0, 0);
-          frame.restore();
-        } else frame.drawImage(body, 0, 0);
+        frame.drawImage(body, 0, 0);
       }
       if (camera.id === 'west' || camera.id === 'east' || camera.id === 'dilo') {
         // Retain the foliage and wall at the lens edge in front of moving animals.
@@ -193,9 +219,9 @@ export function nightCamera(canvas) {
       }
       frame.restore();
       const fog = frame.createLinearGradient(0, 0, 0, height);
-      fog.addColorStop(0, camera.id === 'pen' ? '#132d2326' : '#132d2360');
+      fog.addColorStop(0, transfer ? '#132d2326' : '#132d2360');
       fog.addColorStop(.65, '#132d2318');
-      fog.addColorStop(1, '#020b06a2');
+      fog.addColorStop(1, transfer ? '#020b063e' : '#020b06a2');
       frame.fillStyle = fog;
       frame.fillRect(0, 0, width, height);
       if (camera.id !== 'lobby' && camera.id !== 'maintenance') {
@@ -239,7 +265,8 @@ export function nightCamera(canvas) {
     const grain = patterns[Math.floor(now * (reduced ? 7 : 27)) % patterns.length];
     context.save();
     context.imageSmoothingEnabled = false;
-    context.globalAlpha = reduced ? (breakUp ? .17 : .05) : (unstable ? .46 : camera.audioOnly ? .10 : .12);
+    const clearFeed = camera.id === 'pen' || camera.id === 'rex';
+    context.globalAlpha = reduced ? (breakUp ? .17 : .05) : (unstable ? .46 : camera.audioOnly ? .10 : clearFeed ? .07 : .12);
     context.drawImage(grain, 0, 0, width, height);
     context.restore();
 

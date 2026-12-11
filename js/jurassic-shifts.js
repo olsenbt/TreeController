@@ -4,8 +4,8 @@ export const standardMinutes = 9;
 export const durations = [4, 6, standardMinutes, 12, 18, 24];
 
 export const cameras = [
-  ['pen', 'Transfer pens', 52, 16, 'camera-pen'],
-  ['rex', 'T. rex holding enclosure', 26, 22, 'camera-rex'],
+  ['pen', 'Transfer compound', 52, 16, 'camera-transfer-compound'],
+  ['rex', 'T. rex isolation enclosure', 26, 22, 'camera-rex'],
   ['visitor', 'Visitor center', 46, 36, 'visitor'],
   ['carno', 'Freight tunnel', 75, 17, 'service'],
   ['tour', 'West tour road', 27, 55, 'tour'],
@@ -75,6 +75,7 @@ const patrols = {
   rex: { home: 'rex', pose: .24, interval: 5.7, side: 'west' },
 };
 const stepSize = .1;
+const transferHold = 10;
 const chargeRoute = ['rex', 'tour', 'west'];
 const rexPoses = [.24, .68, .79, .92];
 export const attackBeat = { impact: .16, static: .92, end: 2.05 };
@@ -99,7 +100,7 @@ export function nightShift({ minutes = standardMinutes, difficulty = 'standard',
   const exits = { west: { shutter: false, light: false }, east: { shutter: false, light: false } };
   const doors = { west: null, east: null };
   const animals = Object.fromEntries(Object.entries(patrols).map(([species, patrol]) => [species, {
-    species, node: patrol.home, pose: patrol.pose, next: patrol.interval * tempo, state: 'contained',
+    species, node: patrol.home, pose: patrol.pose, next: (free ? 0 : transferHold) + patrol.interval * tempo, state: 'contained',
     level: isCustom || !levels[species] ? levels[species] : clamp(levels[species] + rules.level, 1, 20),
   }]));
   const events = [];
@@ -296,7 +297,7 @@ export function nightShift({ minutes = standardMinutes, difficulty = 'standard',
     }
   }
   function trackCarno(animal) {
-    if (monitor && camera === animal.node && time >= interference) return;
+    if (animal.node !== patrols.carnotaurus.home && monitor && camera === animal.node && time >= interference) return;
     if (animal.node === 'east') {
       if (!doors.east && !doors.west && time > threatCooldown && (free || duration - elapsed > 18)) startInvestigation();
     } else {
@@ -310,6 +311,8 @@ export function nightShift({ minutes = standardMinutes, difficulty = 'standard',
       move(animal, 'rex', rexPoses[++rexStage]);
       if (rexStage === 2) emit('call', { species: 'rex', side: 'west', strength: .29,
         caption: '[A distant roar beyond the west road]' });
+      if (rexStage === 3) emit('isolation-gate', { side: 'west',
+        caption: '[Steel scraping at the west enclosure]', captionFor: 2.3 });
     } else if (time > threatCooldown) enterDoor(animal, 'west', Math.max(4.9, 7.2 - night * .32), true);
   }
   const track = { raptor: trackRaptor, dilophosaurus: trackDilo, carnotaurus: trackCarno, rex: trackRex };
