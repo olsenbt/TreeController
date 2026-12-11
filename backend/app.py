@@ -634,6 +634,8 @@ def jurassic_command():
                     park.command(command,data,now)
                     if command != 'sync':
                         park.write(now)
+                    if command == 'night' and data.get('compact') is True:
+                        return jsonify(accepted=True)
             return jsonify(park.snapshot(now))
         except StationBusy as error:
             abort(409,str(error))

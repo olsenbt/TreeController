@@ -591,12 +591,17 @@ class Park:
         phase_age = number(data.get('phaseAge', 0), 0, 1500)
         effect_age = number(data.get('effectAge', 0), 0, 1500)
         previous = self.state.get('night', {})
+        sides = {key: data.get(key, False) for key in ('westClosed', 'eastClosed')}
+        if any(type(value) is not bool for value in sides.values()):
+            raise ValueError('Invalid shutter state.')
         self.state.pop('mission', None)
         self.state['night'] = dict(
             phase=phase, power=power, reduced=data['reduced'], monitor=data['monitor'], west=data['west'], east=data['east'],
             since=previous['since'] if previous.get('phase') == phase else now - phase_age,
             overlay=overlay, side=side, species=species, serial=serial, intensity=intensity,
             effect_at=previous['effect_at'] if previous.get('serial') == serial else now - effect_age,
+            monitor_at=previous.get('monitor_at', now) if previous.get('monitor') == data['monitor'] else now,
+            **sides,
         )
         self.state.update(incident=None, ambient=None, scene=None, tour=None, events=[])
 

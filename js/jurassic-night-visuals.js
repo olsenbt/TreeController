@@ -3,11 +3,13 @@ import { cameras } from './jurassic-shifts.js';
 
 export const nightArt = key => parkMedia('night', key, 'webp');
 export const creatureArt = key => key === 'carnotaurus' ? parkMedia('specimens', key, 'webp') : nightArt(key);
-export const thresholdArt = key => nightArt(key === 'rex' ? 'head-rex' : 'threshold-' + key);
+export const thresholdArt = key => nightArt('hall-' + key);
 export const strikeArt = key => nightArt('strike-' + key);
 export const dossierArt = key => nightArt('archive-' + key);
 
 const species = ['raptor', 'dilophosaurus', 'rex', 'carnotaurus'];
+const occupiedFeeds = { pen: 'raptor', rex: 'rex' };
+const occupiedArt = id => nightArt('camera-' + id + '-occupied');
 const imageCache = new Map();
 // Ground positions and sight lines for each fixed camera, in frame coordinates.
 const cameraPlanes = {
@@ -36,7 +38,7 @@ function image(url) {
 export function preloadNight() {
   return Promise.all([
     nightArt('office'), nightArt('outpost-west'), nightArt('outpost-east'), ...cameras.map(camera => nightArt(camera.art)),
-    ...species.map(creatureArt), ...species.map(strikeArt), ...species.map(thresholdArt),
+    ...species.map(creatureArt), ...species.map(strikeArt), ...species.map(thresholdArt), ...Object.keys(occupiedFeeds).map(occupiedArt),
   ].map(url => image(url).ready));
 }
 
@@ -84,10 +86,24 @@ export function nightCamera(canvas) {
       const backgroundGrade = state.phase === 'normal' ? 'brightness(.87) saturate(.69)' : 'brightness(.67) saturate(.55)';
       frame.filter = backgroundGrade;
       frame.drawImage(background, ...bounds);
+      const resident = state.animals[occupiedFeeds[camera.id]];
+      const occupied = resident?.node === camera.id ? image(occupiedArt(camera.id)).picture : null;
+      if (occupied?.naturalWidth) {
+        frame.save();
+        if (camera.id === 'rex') {
+          // The door stays fixed as the head comes forward inside the dark shed.
+          frame.beginPath();
+          frame.rect(bounds[0] + w * .124, bounds[1] + h * .04, w * .285, h * .54);
+          frame.clip();
+          frame.globalAlpha = resident.pose >= .85 ? .95 : resident.pose >= .7 ? .57 : .17;
+        }
+        frame.drawImage(occupied, ...bounds);
+        frame.restore();
+      }
       frame.filter = 'none';
       const site = cameraPlanes[camera.id];
       for (const animal of Object.values(state.animals)) {
-        if (animal.node !== camera.id) continue;
+        if (animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
         const character = image(creatureArt(animal.species)).picture;
         if (!character.naturalWidth) continue;
         const x = width * (site.x + (animal.pose - .5) * site.slip);
@@ -95,7 +111,7 @@ export function nightCamera(canvas) {
         const w = width * animalScales[animal.species] * site.scale * (.68 + animal.pose * .54);
         const h = w * character.naturalHeight / character.naturalWidth;
         frame.filter = 'blur(3px)';
-        frame.fillStyle = '#000b';
+        frame.fillStyle = '#0007';
         frame.beginPath();
         frame.ellipse(x + w * .07, floor - 2, w * .31, h * .055, 0, 0, Math.PI * 2);
         frame.fill();
@@ -104,15 +120,16 @@ export function nightCamera(canvas) {
         tint.save();
         tint.translate(x, floor);
         if (animal.pose > .61) tint.scale(-1, 1);
-        tint.filter = 'saturate(.39) brightness(.68) contrast(1.16) blur(.45px)';
+        tint.filter = 'saturate(.36) brightness(.59) contrast(1.11) blur(.55px)';
         tint.drawImage(character, -w / 2, -h, w, h);
         tint.restore();
         tint.save();
         tint.globalCompositeOperation = 'source-atop';
         const shade = tint.createLinearGradient(x - w * .46, floor - h, x + w * .42, floor - h * .21);
-        shade.addColorStop(0, '#020503a2');
-        shade.addColorStop(.67, site.temperature + '22');
-        shade.addColorStop(1, '#0a100c3d');
+        shade.addColorStop(0, '#020503e0');
+        shade.addColorStop(.39, '#030605b5');
+        shade.addColorStop(.72, site.temperature + '28');
+        shade.addColorStop(1, '#04090791');
         tint.fillStyle = shade;
         tint.fillRect(0, 0, width, height);
         tint.restore();

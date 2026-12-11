@@ -74,7 +74,8 @@
       "files": ["../audio/night-music-box.mp3"],
       "source": "Locally rendered toy-box arrangement of John Williams’s Jurassic Park film theme",
       "sourceUrl": "https://www.youtube.com/watch?v=A6dKbEey-uc",
-      "modifications": ["Synthesized metal tines and ratchet sounds", "Transposed to C", "MP3 encoding"]
+      "scoreReference": "https://publications-prairial.fr/emergences/index.php?id=297&lang=fr",
+      "modifications": ["Rebuilt opening phrase with its short pickup notes", "Synthesized metal tines and ratchet sounds", "MP3 encoding"]
     },
     {
       "files": ["../audio/night-menu.mp3", "../audio/night-cctv-open.mp3", "../audio/night-cctv-switch.mp3", "../audio/night-charge.mp3", "../audio/night-impact.mp3"],
@@ -134,6 +135,24 @@
       "source": "Metal Door Impacted, Swings open by DeqstersLab, CC0 edit of recordings by pagancow and adcbicycle",
       "sourceUrl": "https://freesound.org/people/DeqstersLab/sounds/767041/",
       "modifications": ["Edited into two distinct single impacts"]
+    },
+    {
+      "files": ["hall-raptor.webp", "hall-rex.webp", "hall-dilophosaurus.webp", "hall-carnotaurus.webp"],
+      "source": "OpenAI built-in ImageGen edits of the local outpost-west and outpost-east plates",
+      "prompt": "Preserve the original vertical corridor composition and practical lamp. Add only a partly obscured dinosaur in the deep middle-distance shadows behind the foreground jamb or corrugated wall. Keep jaws closed and the original light and wet reflections. Create a west raptor, west Tyrannosaurus, east Dilophosaurus and east Carnotaurus view.",
+      "modifications": ["Matched to the empty plate dimensions", "WebP compression", "Darkness and a soft blend applied in the compositor"]
+    },
+    {
+      "files": ["camera-pen-occupied.webp", "camera-rex-occupied.webp"],
+      "source": "OpenAI built-in ImageGen edits of camera-pen.webp and camera-rex.webp",
+      "prompt": "Preserve the stationary surveillance photograph and practical light. For the holding pen, put a wet Velociraptor deep behind the fixed wire gate. For the shed, add only a faint Tyrannosaurus head half-hidden inside the dark opening. Leave the architecture and floor unobstructed.",
+      "modifications": ["Resized to match the source frames", "WebP compression", "Tyrannosaurus contrast varies by approach stage in the camera compositor"]
+    },
+    {
+      "files": ["../audio/night-island-tape.mp3"],
+      "source": "John Williams’s Journey to the Island soundtrack excerpt supplied with TreeController, edited with the local TRP CRT recording",
+      "credits": "../audio-sources.json",
+      "modifications": ["Band-limited mono", "Detuned tape speed", "Audio dropouts and recorded CRT interference", "MP3 encoding"]
     }
   ],
   "mapReference": "https://curtiswrightmaps.com/product/visitors-map-guide-to-jurassic-park/"

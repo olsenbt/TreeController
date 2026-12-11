@@ -291,7 +291,10 @@ def night_light(state, pixel, t, now):
         front = -1.45 if state['side'] == 'west' else 1.45 if state['side'] == 'east' else 0
         hue = PALETTES.get(state['species'], RED)
         spread = ridge(wrap(angle-front), .35 + 6*age)
-        return tint(hue, reduced * ridge(age-.22,.52) * (.25 + .75*spread) * (.43 + .57*wave(y*7-age*16)))
+        impact = reduced * ridge(age-.13,.52) * (.22 + .78*spread) * (.52 + .48*wave(y*7-age*16))
+        base = tint(hue, impact)
+        add(base, WHITE, impact * ridge(age-.10,.21) * .72)
+        return base
     if phase == 'grid':
         dropout = 1.2 + wave(grain + angle*4)*1.55
         return jungle(pixel,t,.52*wave(t*18+grain)*clip((dropout-age)*2.7)) if age < dropout else [0.,0.,0.]
@@ -313,10 +316,14 @@ def night_light(state, pixel, t, now):
         base = tint(RED,(.20+.14*wave(t*1.1+grain))*reserve*clip(age/2+.1))
         add(base,BLUE,.035*rain(pixel,t))
     if state['monitor']:
-        add(base,CYAN,.09*ridge(y-.58,.43))
+        relay_age = max(0, now - state.get('monitor_at', now))
+        add(base,CYAN,(.21+.35*ridge(relay_age-.08,.39))*ridge(y-.56,.54))
     for side, direction in (('west',-1), ('east',1)):
+        facing = ridge(x*direction-.69,.96)
+        if state.get(side+'Closed'):
+            add(base,RED,.23*facing*(.60+.40*ridge(y-.26,.46)))
         if state[side]:
-            add(base,WHITE,.37*ridge(x*direction-.65,.67)*(.75-.21*y))
+            add(base,WHITE,.80*facing*(.85-.22*y))
     effect_age = now-state['effect_at']
     overlay, strength = state['overlay'], state['intensity']
     if overlay == 'footstep' and effect_age < 1.4:
@@ -329,7 +336,8 @@ def night_light(state, pixel, t, now):
             add(base,WARM,strength*.46*ridge(y-step*3,.32)*ridge(x*direction-.68,.79)*clip(effect_age/3.1))
     elif overlay == 'shutter' and phase != 'investigation' and effect_age < .9:
         direction = -1 if state['side'] == 'west' else 1
-        add(base,RED,.49*ridge(y-(1-effect_age*1.4),.30)*ridge(x*direction-.68,.64))
+        height = 1-effect_age*1.4 if strength >= .7 else effect_age*1.4
+        add(base,RED,.73*ridge(y-height,.31)*ridge(x*direction-.68,.83))
     elif overlay == 'thunder' and phase != 'investigation' and effect_age < .65:
         add(base,WHITE,reduced*strength*ridge(effect_age-.12,.40)*(.52+.48*y))
     elif overlay == 'observation' and effect_age < 10:

@@ -6,18 +6,18 @@ const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','
   'triceratops','gallimimus','parasaurolophus','stegosaurus','ankylosaurus','spinosaurus','carnotaurus','compy','pteranodon','mosasaurus','distant','footstep','breath',
   'rain','jungle','wind','thunder','generator','gate','metal','relay','failed','static','vehicle','shutdown','helicopter','alarm','bells',
   'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security',
-  'night-orientation','night-airlift','night-rescue','night-menu','night-music-box',
+  'night-orientation','night-airlift','night-rescue','night-menu','night-island-tape','night-music-box',
   'night-call-1','night-call-2','night-call-3','night-call-4','night-call-5',
   'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
   'night-office-fan','night-field-charge','night-field-impact','night-field-hit']);
 
 export function jurassicAudio() {
-  let context, output, muted = false, routed = true, ready = false, session, sequence = 0, generation = 0, score;
+  let context, output, muted = false, routed = true, session, sequence = 0, generation = 0, score;
   let levels = { ambience:.62, roar:.65, music:.46, master:1 };
   const buffers = new Map(), active = new Set(), loops = new Map();
   const channels = new Map(), channelVersions = new Map();
 
-  function unlock() {
+  function unlock(onReady) {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return false;
     if (!context) {
@@ -26,7 +26,8 @@ export function jurassicAudio() {
       output.connect(limiter).connect(context.destination);
       updateVolume();
     }
-    void context.resume().then(() => { ready = context.state === 'running'; }).catch(() => {});
+    if (context.state !== 'running') void context.resume().then(() => onReady?.()).catch(() => {});
+    else onReady?.();
     for (const cue of ['theme','journey','welcome','jungle','rain','relay','rex','raptor','footstep','static']) void load(cue);
     return true;
   }
@@ -70,6 +71,10 @@ export function jurassicAudio() {
     let buffer = await load(actual);
     if (!buffer && replacement[key] && replacement[key] !== actual) buffer = await load(replacement[key]);
     if (!buffer || frame !== generation || channelVersions.get(channel) !== channelVersion || muted || !routed) return false;
+    const offset = Math.max(0, options.offset || 0);
+    if (offset >= buffer.duration) return false;
+    const length = Math.min(buffer.duration - offset, options.length ?? buffer.duration);
+    if (length <= 0) return false;
     const volume = options.music ? levels.music * .74 : species.has(key) ? levels.roar : 1;
     const { source } = chain(buffer,pan,volume * intensity);
     if (channel) {
@@ -80,10 +85,13 @@ export function jurassicAudio() {
       if (score) { try { score.stop(); } catch {} }
       score = source;
     }
-    const offset = Math.max(0, Math.min(buffer.duration-.02, options.offset || 0));
-    if (options.length) source.start(0,offset,Math.min(buffer.duration-offset,options.length));
-    else source.start(0,offset);
-    if (options.wait) await new Promise(resolve => source.addEventListener('ended', resolve, { once:true }));
+    const deferred = options.wait && new Promise(resolve => source.addEventListener('ended', resolve, { once:true }));
+    if (options.onEnd) source.addEventListener('ended', () => {
+      if (frame === generation && channelVersions.get(channel) === channelVersion) options.onEnd();
+    }, { once:true });
+    source.start(0,offset,length);
+    options.onStart?.(length);
+    if (deferred) await deferred;
     return true;
   }
 
@@ -94,10 +102,13 @@ export function jurassicAudio() {
     channels.delete(channel);
   }
 
-  function layers(wanted) {
+  function layers(wanted, immediate = false) {
     for (const [key, entry] of loops) if (!(key in wanted)) {
       entry.cancelled = true;
-      if (entry.track) { entry.track.level.gain.setTargetAtTime(0,context.currentTime,.25); entry.track.source.stop(context.currentTime+1.1); }
+      if (entry.track) {
+        if (immediate) entry.track.source.stop();
+        else { entry.track.level.gain.setTargetAtTime(0,context.currentTime,.25); entry.track.source.stop(context.currentTime+1.1); }
+      }
       loops.delete(key);
     }
     if (!context || muted || !routed) return;
@@ -179,9 +190,9 @@ export function jurassicAudio() {
   }
 
   return { unlock, cue, update, stop, stopChannel, configure, layers,
-    preload(keys) { if (context) for (const key of keys) void load(key); },
+    preload(keys) { return context ? Promise.all(keys.map(load)) : Promise.resolve([]); },
     theme() { if (unlock()) void cue('theme',.71,0,{music:true}); },
-    enabled() { return !muted; }, ready() { return ready; },
+    enabled() { return !muted; }, ready() { return context?.state === 'running'; },
     mute(value) { muted=value; updateVolume(); if (muted) stop(); else unlock(); },
     route(value) { routed=value; updateVolume(); if (!routed) stop(); else unlock(); },
   };

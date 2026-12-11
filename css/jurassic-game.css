@@ -515,3 +515,192 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 @media (max-height:480px) and (orientation: landscape) {
   .jg-home { min-height: 600px; }
 }
+
+/* The same terminal fills a tab, a phone, or an installed app. */
+#jurassic-game { --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
+#jurassic-game:not([data-screen="settings"]) .jg-footer { display: none; }
+.jg-header { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
+.jg-footer { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+.jg-home {
+  display: flex;
+  min-height: calc(100dvh - 54px);
+  align-items: center;
+  padding-block: clamp(35px, 8vh, 100px);
+  padding-inline: max(30px, calc((100vw - 1080px) / 2));
+  overflow: hidden;
+}
+.jg-home::before {
+  inset: 0;
+  background: linear-gradient(90deg,#030504 0%,#030504ed 26%,#03050471 60%,#03050483 100%),
+    radial-gradient(ellipse at 70% 52%,transparent 12%,#000c 91%),
+    url("../assets/jurassic/night/home-watch.webp") 72% 48% / cover;
+}
+.jg-home-main { z-index: 1; position: relative; }
+.jg-home .jg-kicker { font-size: clamp(.65rem, 1.4vw, .83rem); color: #c0c2ad; letter-spacing: .17em; margin-bottom: 17px; }
+.jg-home h2 { font-size: clamp(3.7rem, 9vw, 8.1rem); line-height: .87; text-shadow: 0 2px 30px #000; }
+.jg-home .jg-home-modes {
+  display: grid;
+  width: min(270px, 100%);
+  gap: 2px;
+  margin-top: 29px;
+}
+#jurassic-game .jg-home-modes button,
+#jurassic-game .jg-home-modes button:not(.jg-primary) {
+  justify-content: flex-start;
+  gap: .55rem;
+  background: transparent;
+  border: 0;
+  padding: 4px 10px;
+  min-height: 45px;
+  color: #cccab5;
+  box-shadow: none;
+  text-shadow: 0 1px 10px #000;
+  font-size: clamp(.97rem, 2.2vw, 1.2rem);
+}
+#jurassic-game .jg-home-modes button::before { content: '›'; color: #d6bd91; opacity: .28; }
+#jurassic-game .jg-home-modes button:is(:hover,:focus-visible) { background: #bcc9ae17; color: #fff0c8; }
+#jurassic-game .jg-home-modes button:is(:hover,:focus-visible)::before { opacity: 1; }
+.jg-home-modes button small { color: #a4a28f; font-size: .66em; }
+#jurassic-game #jg-enable-audio { padding: 4px 1ch; margin-top: 20px; color: #b4b29c; background: #06080584; border-color: #485047; }
+.jg-home-tape {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: .52;
+  background: repeating-linear-gradient(0deg,#02070356 0 1px,transparent 3px 5px);
+}
+.jg-home-tape::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 45px;
+  top: -46px;
+  background: linear-gradient(transparent,#adbb9761,transparent);
+  animation: jg-patrol-tape 10s linear infinite;
+}
+@keyframes jg-patrol-tape {
+  0%,56% { transform: translateY(0); opacity: 0; }
+  72% { opacity: .38; }
+  99%,100% { transform: translateY(100dvh); opacity: 0; }
+}
+
+.jg-settings { max-width: 800px; }
+.jg-settings h2 { margin-bottom: 24px; }
+.jg-settings-list { margin-bottom: 18px; }
+.jg-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+
+.jg-debrief {
+  max-width: none;
+  min-height: calc(100dvh - 54px);
+  background: #080a09;
+  position: relative;
+  isolation: isolate;
+  padding-block: 32px;
+}
+.jg-debrief::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,#24281e55,transparent 66%),
+    repeating-linear-gradient(0deg,#0005 0 1px,transparent 2px 5px);
+}
+.jg-debrief h2 { text-transform: uppercase; font-family: inherit; font-size: clamp(1.7rem, 6vw, 3rem); }
+.jg-debrief .jg-kicker { color: #b5ab92; }
+.jg-result-actions { gap: 8px; }
+#jurassic-game .jg-result-actions button { border-color: #44483d; background: #111410; }
+#jurassic-game .jg-result-actions button:hover { color: #ffeecc; background: #281f16; }
+.jg-pay { text-align: left; margin-block: 10px 14px; background: #c8bea2; }
+.jg-pay header { display: flex; gap: .7rem; align-items: center; }
+.jg-pay header span:last-child { font-size: .59rem; letter-spacing: .07em; line-height: 1.45; }
+.jg-pay-company { font: 700 clamp(1.15rem,4vw,1.55rem)/1.25 Georgia,serif; border: 1px solid #35392e; padding-inline: .24em; }
+.jg-credits { display: grid; justify-items: center; gap: 4px; margin: 20px auto 0; color: #cfc4a8; }
+.jg-credits img { width: 45px; height: 45px; opacity: .82; }
+.jg-credits p { margin: 0; font: 700 .94rem/1.4 Georgia,serif; letter-spacing: .09em; text-transform: uppercase; }
+.jg-credits p span { color: #e5c079; }
+.jg-credits small, .jg-credits a { font-size: .72rem; }
+.jg-credits a { color: #dec196; text-underline-offset: 3px; }
+
+.jg-opening .jg-door-animal[data-species],
+.jg-opening .jg-outage-animal[data-species] {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  mask-image: radial-gradient(ellipse 72% 54% at 47% 47%,#000 40%,#000d 61%,transparent 100%);
+  animation: none;
+}
+.jg-opening .jg-door-animal[data-species] { opacity: 0; filter: brightness(.85) saturate(.70); }
+.jg-opening[data-light="true"] .jg-door-animal[data-species] { opacity: 1; filter: brightness(.92) saturate(.69); }
+.jg-opening.jg-east[data-light="true"] .jg-door-animal[data-species] { filter: brightness(.81) saturate(.65); }
+.jg-opening .jg-outage-animal[data-species] {
+  opacity: .60;
+  filter: brightness(.20) saturate(.39);
+  animation: jg-hall-reveal 1.45s ease-out both;
+}
+@keyframes jg-hall-reveal { from { opacity: 0; } to { opacity: .60; } }
+.jg-outage-glint { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.jg-outage-glint circle:first-child { fill: #f7c471; opacity: .45; filter: blur(2.5px); }
+.jg-outage-glint circle:last-child { fill: #fff4cc; opacity: .91; }
+.jg-outage-glint { animation: jg-eye-adjust 6.4s linear both; }
+@keyframes jg-eye-adjust {
+  0%, 5%, 77%, 80% { opacity: 0; }
+  18%, 73%, 82%, 100% { opacity: 1; }
+}
+.jg-watch-window img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.65);
+  transform-origin: 44% 46%;
+  filter: brightness(.73) saturate(.63);
+}
+.jg-east-window img { transform: scale(1.65); transform-origin: 55% 44%; }
+
+.jg-stage[data-phase="attack"] .jg-cinematic { background: #000; }
+.jg-stage[data-phase="attack"] .jg-cinematic img[data-species] {
+  object-position: 50% 42%;
+  animation: jg-close-impact .67s cubic-bezier(.25,.85,.41,1) both;
+}
+@keyframes jg-close-impact {
+  0% { transform: scale(1.03); filter: brightness(.11) contrast(1.16); opacity: .44; }
+  20% { transform: scale(1.06) rotate(-.6deg); filter: brightness(.25) contrast(1.19); opacity: .81; }
+  30% { transform: scale(1.16) translate(-.7%,-.6%) rotate(1.5deg); filter: brightness(1.08) contrast(1.29); opacity: 1; }
+  42% { transform: scale(1.20) translate(1%,1.4%) rotate(-1.1deg); filter: brightness(.69) contrast(1.24); }
+  65% { transform: scale(1.23) rotate(.4deg); filter: brightness(.36); opacity: .83; }
+  94%,100% { transform: scale(1.28); filter: brightness(.11); opacity: 0; }
+}
+.jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic img { visibility: hidden; }
+.jg-stage[data-reduced="true"][data-phase="attack"] .jg-cinematic img[data-species] { transform: none; filter: brightness(.44); opacity: 1; }
+
+.jg-hud { padding-inline: calc(12px + var(--safe-left)) calc(12px + var(--safe-right)); }
+.jg-look { left: calc(9px + var(--safe-left)); right: calc(9px + var(--safe-right)); }
+#jurassic-game .jg-look button { min-width: 44px; min-height: 44px; }
+.jg-monitor { padding-left: calc(9px + var(--safe-left)); padding-right: calc(9px + var(--safe-right)); }
+#jurassic-game .jg-map button { width: clamp(29px,4vw,45px); height: clamp(29px,4.35vh,40px); }
+.jg-camera-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#jurassic-game .jg-wall-panel button { min-height: 44px; }
+@media (orientation:portrait) {
+  #jurassic-game .jg-gameplay:not([hidden]) { display: grid; align-content: center; gap: 4px; }
+  .jg-stage { height: clamp(330px, 66vw + 110px, 64dvh); }
+  .jg-monitor { grid-template-columns: minmax(0,1fr) max(41%,137px); padding-inline: 5px; }
+}
+@media (max-height:470px) and (orientation:landscape) {
+  .jg-stage { height: 100dvh; }
+  .jg-home { min-height: calc(100dvh - 54px); padding-block: 20px; }
+  .jg-home h2 { font-size: clamp(3.4rem, 13vh, 5.3rem); }
+  .jg-home .jg-home-modes { margin-top: 12px; }
+  .jg-home .jg-kicker { margin-bottom: 8px; }
+  #jurassic-game .jg-wall-panel button { min-height: 38px; }
+}
+@media (max-width:540px) and (orientation:portrait) {
+  .jg-home { padding-inline: 22px; }
+  .jg-home h2 { font-size: clamp(3.65rem, 15vw, 5.5rem); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .jg-home-tape::before { animation: none; }
+}

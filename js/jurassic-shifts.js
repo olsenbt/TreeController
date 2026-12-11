@@ -32,8 +32,8 @@ export const nights = [
 ];
 
 export const calls = [
-  'South outpost, this is Marisol at Dispatch. I have your midnight sign-in. The ferry is clear of the island, so keep an eye on the animal enclosures until the morning count. If an animal is out, put its tag number on the incident sheet. Leave it on the desk. I will pick it up at relief.',
-  'Marisol here. The veterinarian left a correction for last night?s count. The rex was not in the feeding shed when they locked up. They found the hook in the west lane this morning. It still had the chain attached. I am waiting on a signature from Animal Control.',
+  'South Outpost? It is Marisol, at the visitor center. Sorry. I thought someone had already called. The last Explorer got back an hour ago. Your sheet should have two animals down as unaccounted for. Leave those lines blank until you hear from me. Was that you on the other line?',
+  'Marisol here. The veterinarian left a correction for last night’s count. The rex was not in the feeding shed when they locked up. They found the hook in the west lane this morning. It still had the chain attached. I am waiting on a signature from Animal Control.',
   'The freight crew called about the east tunnel. They shut the inner hatch at dusk and heard the same hatch open just after they got back to the truck. They are telling me everyone signed out. I am looking at the sheet. There is one blank line.',
   'South outpost. I have sound from Maintenance but the picture went out at ten forty. There is a report that the bay is empty. Someone left a microphone open in there. I thought it was picking up the rain until it stopped whenever I spoke.',
   'It is Marisol. The helicopter is coming in from the north. First light, if this rain holds. I crossed the park office off the manifest. There is nobody in the building. If they call you back on this frequency, let them keep calling.',
@@ -63,7 +63,7 @@ const paths = {
 const prey = ['raptor', 'dilophosaurus'];
 const stepSize = .1;
 const chargeRoute = ['rex', 'visitor', 'tour', 'west'];
-export const attackBeat = { impact: .18, static: 1.06, end: 2.38 };
+export const attackBeat = { impact: .16, static: .68, end: 1.84 };
 
 export function nightShift({ minutes = 6, difficulty = 'standard', intro = true, free = false, night = 1, seed = Date.now() } = {}) {
   night = free ? 5 : clamp(Math.floor(night) || 1, 1, nights.length);
@@ -156,6 +156,10 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   }
   function advanceDoor(door, side) {
     const entry = exits[side];
+    if (door.breachAt !== undefined) {
+      if ((!monitor && time > door.breachAt + .5) || time > door.breachAt + 3.7) attack(door.species, side);
+      return;
+    }
     if (door.charge) {
       const animal = animals[door.species];
       const fraction = clamp((time - door.arrived) / (door.until - door.arrived));
@@ -171,17 +175,26 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
       retreatDoor(door);
     } else if (!entry.shutter && time >= door.until) {
       if (free) retreatDoor(door);
+      else if (monitor && !door.charge) {
+        door.breachAt = time;
+        emit('office-breath', { side });
+      }
       else attack(door.species, side);
     }
   }
   function retreatDoor(door) {
     const animal = animals[door.species];
     doors[door.side] = null;
-    move(animal, door.charge ? 'rex' : door.side === 'west' ? 'visitor' : 'maintenance');
+    if (door.charge) {
+      animal.state = 'retreating';
+      animal.next = time + 2.5;
+      rexPressure = -12;
+      return;
+    }
+    move(animal, door.side === 'west' ? 'tour' : 'service');
     animal.state = 'roaming';
     animal.steps = 0;
     animal.next = time + range(12, 22) * tempo;
-    if (door.charge) rexPressure = -12;
   }
 
   function startInvestigation() {
@@ -192,16 +205,16 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   }
   function retreatInvestigator() {
     const animal = animals.carnotaurus;
-    move(animal, 'maintenance');
+    move(animal, 'service');
     animal.next = time + range(33, 59) * tempo;
     encounter = null;
     threatCooldown = time + 7;
-    emit('recede');
+    emit('recede', { side: 'east' });
   }
   function advanceInvestigation(dt) {
     if (encounter.stage === 'approach') {
       if (encounter.footsteps < 3 && time >= encounter.nextStep) {
-        emit('footstep', { strength: .48 + encounter.footsteps++ * .21 });
+        emit('footstep', { side: 'east', strength: .48 + encounter.footsteps++ * .21 });
         encounter.nextStep = time + 2;
       }
       if (time >= encounter.cut) {
@@ -210,7 +223,7 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
         encounter.grace = time + 3.6;
         encounter.cut = time + range(9, 13);
         encounter.noise = 0;
-        emit('breath');
+        emit('breath', { side: 'east' });
       }
       return;
     }
@@ -258,8 +271,14 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     }
     if (!script && assignment.carnotaurus && p > carnoRelease) release('carnotaurus');
     if (!script && !encounter) runPath(animals.carnotaurus, p);
-    if (script !== 'rex' && (script || !assignment.rex || p < .16)) return;
     const rex = animals.rex;
+    if (rex.state === 'retreating' && time >= rex.next) {
+      const previous = chargeRoute[chargeRoute.indexOf(rex.node) - 1];
+      move(rex, previous, .25);
+      rex.next = time + 2.5;
+      if (previous === 'rex') rex.state = 'roaming';
+    }
+    if (rex.state === 'retreating' || script !== 'rex' && (script || !assignment.rex || p < .16)) return;
     release('rex');
     if (rex.state === 'charging') return;
     const watched = monitor && camera === 'rex';
@@ -314,7 +333,10 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
   function tick(dt) {
     time += dt;
     const age = time - phaseAt;
-    if (phase === 'normal' && age >= (free ? 45 : 25) && !script) beginGrid();
+    if (phase === 'normal' && age >= (free ? 45 : 25) && !script) {
+      beginGrid();
+      return;
+    }
     if (phase === 'grid' && age >= 3.6) startEmergency();
     if (phase === 'rescue' || phase === 'attack') {
       if (phase === 'attack' && attackSignal === 0 && age >= attackBeat.impact) {
@@ -386,6 +408,10 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
       return true;
     }
     if (type !== 'shutter') return false;
+    if (doors[key]?.breachAt !== undefined) {
+      emit('jammed', { side: key });
+      return true;
+    }
     entry.shutter = !entry.shutter;
     if (encounter?.stage === 'investigation' && time >= encounter.grace) encounter.noise += 1.08;
     emit('shutter', { side: key, on: entry.shutter });
@@ -398,6 +424,11 @@ export function nightShift({ minutes = 6, difficulty = 'standard', intro = true,
     cause = null;
     encounter = doors.west = doors.east = outage = null;
     clearControls();
+    for (const animal of Object.values(animals)) {
+      Object.assign(animal, { node: home[animal.species], pose: .48, state: 'contained', steps: 0, next: 0 });
+    }
+    rexPressure = 0;
+    jamsUntil = interference = threatCooldown = nextRexLook = 0;
     script = key;
     storm = key === 'thunder';
     setPhase(['calm', 'thunder', 'opening', 'holiday'].includes(key) ? 'normal' : 'survival');
