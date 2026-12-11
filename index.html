@@ -281,16 +281,16 @@
           </div>
           <div class="jg-office-shade"></div>
         </div>
-        <div id="jg-monitor" class="jg-monitor" hidden>
+        <div id="jg-monitor" class="jg-monitor" inert aria-hidden="true">
           <div class="jg-cctv" id="jg-feed">
             <canvas id="jg-camera" width="560" height="360" aria-label="Live camera feed"></canvas>
             <div class="jg-crt-noise"></div>
-            <div class="jg-camera-head"><span><i></i> REC <b id="jg-camera-id">CAM 03</b></span><span>CCTV / SP</span></div>
+            <div class="jg-camera-head"><span><i></i> REC <b id="jg-camera-id">CAM 01</b></span><span>CCTV / SP</span></div>
             <div class="jg-camera-foot"><span id="jg-camera-name"></span><b id="jg-signal">TRACKING</b></div>
           </div>
           <aside class="jg-island"><header><span>ISLA NUBLAR</span><small>CAMERA SELECT</small></header><div id="jg-map" class="jg-map" aria-label="Isla Nublar camera map">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path class="jg-coast" d="M54 1 62 4 68 12 78 16 75 24 82 30 79 39 83 42 80 50 86 57 79 61 79 68 72 74 75 82 66 86 62 96 51 99 45 95 37 96 35 88 26 85 27 78 18 73 19 65 15 61 22 53 21 46 29 42 28 34 38 26 40 18 48 15 49 6Z"/>
+              <path class="jg-coast" d="M52 1 62 4 70 10 82 11 87 19 83 28 89 34 84 41 90 47 86 56 83 62 84 70 76 76 76 83 66 87 62 96 51 99 45 95 37 96 34 88 25 85 26 78 17 72 19 65 14 60 20 51 16 43 22 37 18 29 19 22 27 19 32 11 43 12 47 5Z"/>
               <path class="jg-contours" d="M52 10Q67 17 64 27T76 48Q77 63 58 75T49 91M60 12Q69 26 73 32T76 54Q66 65 61 79T54 91M47 22Q41 37 35 49T29 65 43 85M46 38Q50 49 44 59T47 74Q57 82 56 90M57 21Q55 41 62 50T59 72M34 48Q30 59 36 68"/>
               <g id="jg-roads"></g>
             </svg>
@@ -321,6 +321,7 @@
 
     <section class="jg-page jg-debrief" data-jg-screen="debrief" hidden>
       <p class="jg-kicker" id="jg-result-code"></p><h2 id="jg-result"></h2>
+      <p class="jg-incident" id="jg-incident" hidden>Recovered transmission. No response from South Outpost.</p>
       <article class="jg-pay" id="jg-pay" hidden>
         <header><span class="jg-pay-company" aria-hidden="true">InGen</span><span>INTERNATIONAL GENETIC TECHNOLOGIES<br>PAYROLL · COSTA RICA FIELD OFFICE</span></header>
         <strong>Field payroll</strong><dl><dt>Assignment</dt><dd>South Outpost, Isla Nublar</dd><dt>Pay period</dt><dd>Five overnight assignments</dd><dt>Amount</dt><dd>$742.50</dd></dl><p>Night staff sign out at the mainland office.</p>

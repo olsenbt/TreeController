@@ -157,9 +157,31 @@
 .jg-stage[data-investigation="true"] .jg-wall-panel { filter: brightness(.57); }
 .jg-stage[data-phase="blackout"] .jg-fan { animation-play-state: paused; }
 
-.jg-monitor { display: grid; grid-template-columns: minmax(0,1fr) minmax(218px, 28%); gap: 8px; padding: 59px 15px 58px; background: radial-gradient(ellipse,#101816,#030504 85%); touch-action: none; }
+.jg-monitor {
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(218px,28%);
+  gap: 8px;
+  padding: 59px 15px 58px;
+  border: 5px solid #202723;
+  border-radius: 13px 13px 0 0;
+  box-shadow: 0 -10px 25px #000c, inset 0 1px #77827855, inset 0 0 0 3px #0a0e0c;
+  background: radial-gradient(ellipse,#101816,#030504 85%);
+  touch-action: none;
+  transform-origin: 50% 100%;
+  transform: perspective(850px) translateY(103%) rotateX(-24deg) scale(.96);
+  transition: transform .23s cubic-bezier(.4,0,.45,1), visibility 0s linear .23s;
+  pointer-events: none;
+  visibility: hidden;
+}
+.jg-stage[data-monitor="true"] .jg-monitor {
+  transform: perspective(850px) translateY(0) rotateX(0) scale(1);
+  transition: transform .27s cubic-bezier(.19,.73,.31,1);
+  pointer-events: auto;
+  visibility: visible;
+}
 .jg-cctv { position: relative; border: 1px solid #5c7166; overflow: hidden; background: #020805; isolation: isolate; }
-.jg-cctv canvas { width: 100%; height: 100%; display: block; object-fit: fill; }
+.jg-cctv canvas { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 36%; }
 .jg-crt-noise { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg,#0208038a 0 1px,#d1efde11 2px,transparent 3px 5px),radial-gradient(ellipse,#0000 38%,#010603b8 100%); }
 .jg-camera-head, .jg-camera-foot { display: flex; position: absolute; left: 0; right: 0; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; text-transform: uppercase; font-size: clamp(.63rem,1.6vw,.9rem); color: #e0f0e0; text-shadow: 1px 1px #000, -1px 0 #3c6b52; font-weight: 700; }
 .jg-camera-head { top: 0; background: linear-gradient(#010503b0,transparent); }
@@ -609,6 +631,16 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 }
 .jg-debrief h2 { text-transform: uppercase; font-family: inherit; font-size: clamp(1.7rem, 6vw, 3rem); }
 .jg-debrief .jg-kicker { color: #b5ab92; }
+#jurassic-game[data-result="lost"] .jg-debrief {
+  align-content: end;
+  justify-items: start;
+  padding: clamp(25px,6vw,92px);
+  text-align: left;
+  background: linear-gradient(0deg,#050706 1%,#05070650 54%,#05070610),
+    linear-gradient(90deg,#020302df,transparent 78%), url("../assets/jurassic/night/recovered-transmission.webp") 60% 52% / cover #070b09;
+}
+#jurassic-game .jg-debrief .jg-incident { color: #c4c6b6; margin-block: 0; }
+#jurassic-game[data-result="lost"] .jg-result-actions { justify-content: flex-start; }
 .jg-result-actions { gap: 8px; }
 #jurassic-game .jg-result-actions button { border-color: #44483d; background: #111410; }
 #jurassic-game .jg-result-actions button:hover { color: #ffeecc; background: #281f16; }
@@ -664,15 +696,16 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-stage[data-phase="attack"] .jg-cinematic { background: #000; }
 .jg-stage[data-phase="attack"] .jg-cinematic img[data-species] {
   object-position: 50% 42%;
-  animation: jg-close-impact .67s cubic-bezier(.25,.85,.41,1) both;
+  animation: jg-close-impact .9s linear both;
 }
 @keyframes jg-close-impact {
-  0% { transform: scale(1.03); filter: brightness(.11) contrast(1.16); opacity: .44; }
-  20% { transform: scale(1.06) rotate(-.6deg); filter: brightness(.25) contrast(1.19); opacity: .81; }
-  30% { transform: scale(1.16) translate(-.7%,-.6%) rotate(1.5deg); filter: brightness(1.08) contrast(1.29); opacity: 1; }
-  42% { transform: scale(1.20) translate(1%,1.4%) rotate(-1.1deg); filter: brightness(.69) contrast(1.24); }
-  65% { transform: scale(1.23) rotate(.4deg); filter: brightness(.36); opacity: .83; }
-  94%,100% { transform: scale(1.28); filter: brightness(.11); opacity: 0; }
+  0% { transform: scale(1.01); filter: brightness(.08) contrast(1.16); opacity: .7; }
+  15% { transform: scale(1.05) translateX(-1.1%) rotate(-.6deg); filter: brightness(.18) contrast(1.19); }
+  23% { transform: scale(1.22) translate(-1.8%,-1.6%) rotate(2deg); filter: brightness(.91) contrast(1.31); opacity: 1; }
+  31% { transform: scale(1.26) translate(2%,1.4%) rotate(-1.7deg); filter: brightness(.67) contrast(1.25); }
+  47% { transform: scale(1.30) translate(-.7%,-.2%) rotate(.5deg); filter: brightness(.68); }
+  66% { transform: scale(1.38) translate(1.6%,1%) rotate(-.7deg); filter: brightness(.52); }
+  88%,100% { transform: scale(1.48); filter: brightness(.17); opacity: .75; }
 }
 .jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic img { visibility: hidden; }
 .jg-stage[data-reduced="true"][data-phase="attack"] .jg-cinematic img[data-species] { transform: none; filter: brightness(.44); opacity: 1; }

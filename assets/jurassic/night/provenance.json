@@ -149,6 +149,24 @@
       "modifications": ["Resized to match the source frames", "WebP compression", "Tyrannosaurus contrast varies by approach stage in the camera compositor"]
     },
     {
+      "files": ["camera-pen-transfer.webp", "recovered-transmission.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompts": ["Keep the existing cage, fixed camera, gate bars and practical light. Make the realistic wet-scaled raptor discernible behind the locked gate through reflected light on its head, neck and shoulders.", "Photoreal 1993 security footage of an inspection window looking into a dim concrete containment chute. A battered radio and empty khaki security uniform lie on the wet floor beside fresh claw tracks leading into the dark. Keep the evidence on the right and the left foreground dark."],
+      "modifications": ["Resized and compressed for the camera and game-over screen"]
+    },
+    {
+      "files": ["rex-run-atlas.webp"],
+      "source": "AnimalAnimator's project-local T. rex model and Run animation, CC BY 4.0",
+      "sourceUrl": "https://animalanimator.com/free-3d-animated-t-rex-reference/",
+      "modifications": ["Baked twelve poses per camera angle with a transparent background", "Warm key and cool rim lighting"]
+    },
+    {
+      "files": ["../audio/night-guard-scream.mp3"],
+      "source": "Panic-stricken screaming #2 by Klangkobold, CC0",
+      "sourceUrl": "https://freesound.org/people/Klangkobold/sounds/547964/",
+      "modifications": ["Pitched down, filtered, compressed and trimmed to the impact"]
+    },
+    {
       "files": ["../audio/night-island-tape.mp3"],
       "source": "John Williams’s Journey to the Island soundtrack excerpt supplied with TreeController, edited with the local TRP CRT recording",
       "credits": "../audio-sources.json",

@@ -17,7 +17,7 @@ const failure = 'CRITICAL SYSTEM FAILURE\nPRIMARY POWER GRID      OFFLINE\nPERIM
 const audioKeys = ['metal', 'breath', 'dilophosaurus', 'frill', 'helicopter', 'shutdown', 'thunder',
   'dispatch-recovery', 'night-rescue', 'night-music-box', 'night-menu', 'night-island-tape', 'night-shutter-down', 'night-shutter-up',
   'night-crt-on', 'night-crt-off', 'night-crt-switch', 'night-office-fan', 'night-field-charge',
-  'night-field-impact', 'night-field-hit', 'night-signal-loss'];
+  'night-field-impact', 'night-field-hit', 'night-signal-loss', 'night-guard-scream'];
 const lightingPriority = { thunder: 20, shutter: 30, observation: 30, footstep: 70, charge: 70 };
 // Eye centers on the full corridor photos before the doorway clips them.
 const thresholdEyes = { raptor: [209, 376], rex: [221, 232], dilophosaurus: [317, 346], carnotaurus: [294, 299] };
@@ -457,11 +457,13 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     }
     if (type === 'impact') {
       serial++;
-      cue(species === 'dilophosaurus' ? 'frill' : species, reduced() ? .35 : .77, { length: .55, channel: 'scare' });
-      cue('night-field-impact', reduced() ? .29 : .78, { channel: 'scare-impact', length: .37 });
+      cue(species === 'dilophosaurus' ? 'frill' : species, reduced() ? .32 : .76, { length: .76, channel: 'scare' });
+      cue('night-field-impact', reduced() ? .25 : .69, { channel: 'scare-impact', length: .37 });
+      void audio.cue('night-guard-scream', reduced() ? .24 : .78, 0, { channel: 'scare-voice' });
     }
     if (type === 'signal-lost') {
       audio.stopChannel('scare');
+      audio.stopChannel('scare-voice');
       cue('night-signal-loss', .56, { channel: 'cctv' });
     }
     if (type === 'opening') cue('theme', .82, { music: true });
@@ -487,7 +489,8 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     }
     selectedNight = event.night;
     put('result-code', won ? (final ? 'INGEN / SHIFT CLOSED' : '06:00 / SOUTH OUTPOST') : 'SOUTH OUTPOST / NIGHT ' + event.night);
-    put('result', won ? (final ? 'Assignment complete' : 'Night ' + event.night + ' complete') : 'Signal lost');
+    put('result', won ? (final ? 'Assignment complete' : 'Night ' + event.night + ' complete') : 'Operator missing');
+    hide('incident', won);
     hide('pay', !final);
     hide('credits', !final);
     hide('next-night', !won || final);
@@ -543,7 +546,9 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     hide('look', (!usable && state.phase !== 'blackout') || state.monitor);
     if (displayedMonitor !== state.monitor) {
       displayedMonitor = state.monitor;
-      hide('monitor', !state.monitor);
+      stage.dataset.monitor = String(state.monitor);
+      monitor.inert = !state.monitor || paused || sandbox;
+      monitor.setAttribute('aria-hidden', String(!state.monitor));
       office.inert = state.monitor || paused || sandbox;
       get('monitor-toggle').setAttribute('aria-expanded', String(state.monitor));
       put('monitor-word', state.monitor ? 'Lower monitor' : 'Raise monitor');
@@ -676,7 +681,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     hide('sandbox', !sandbox);
     stage.dataset.paused = String(paused || sandbox);
     office.inert = Boolean(current?.monitor || paused || sandbox);
-    monitor.inert = paused || sandbox;
+    monitor.inert = !current?.monitor || paused || sandbox;
     for (const id of ['monitor-toggle', 'look', 'pause', 'event-menu']) get(id).inert = paused || sandbox;
     hide('transcript', free || !settings.intro);
     if (model && !free) put('call-text', calls[selectedNight - 1]);
@@ -906,8 +911,16 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   };
 
   const handle = get('monitor-toggle');
+  let hoveredHandle = false;
+  handle.onpointerenter = event => {
+    if (event.pointerType === 'mouse' && !event.buttons) hoveredHandle = interact('monitor');
+  };
+  handle.onpointerleave = () => { hoveredHandle = false; };
   handle.onclick = event => {
-    if (event.pointerType === 'touch' || suppressHandleClick && event.detail) { suppressHandleClick = false; return; }
+    if (event.pointerType === 'touch' || event.detail && (suppressHandleClick || hoveredHandle)) {
+      suppressHandleClick = false;
+      return;
+    }
     interact('monitor');
   };
   handle.onpointerdown = event => {

@@ -9,7 +9,7 @@ const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','
   'night-orientation','night-airlift','night-rescue','night-menu','night-island-tape','night-music-box',
   'night-call-1','night-call-2','night-call-3','night-call-4','night-call-5',
   'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
-  'night-office-fan','night-field-charge','night-field-impact','night-field-hit']);
+  'night-office-fan','night-field-charge','night-field-impact','night-field-hit','night-guard-scream']);
 
 export function jurassicAudio() {
   let context, output, muted = false, routed = true, session, sequence = 0, generation = 0, score;
