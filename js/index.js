@@ -9,7 +9,7 @@ import { makeMarvel } from './marvel.js';
 import { makeAdventPicker } from './advent-picker.js';
 import { makeGathering } from './gathering.js';
 import { gatheringEffect } from './gathering-preview.js';
-import { makeJurassic, watchJurassicAudio } from './jurassic.js';
+import { watchJurassicAudio } from './jurassic.js';
 import { makeParkGame } from './jurassic-game.js';
 import { parkEffect } from './jurassic-world.js';
 import { loadMarvel, media as marvelMedia } from './marvel-data.js';
@@ -43,9 +43,7 @@ const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
 const restoreParkPlayback = () => {
   if (treeCredential && current.script === parkEffect.script) return reconcileParkPlayback();
 };
-const openParkFreeplay = makeJurassic($('jurassic'), jurassicConnection, () => openJurassic(), restoreParkPlayback);
 const openJurassic = makeParkGame($('jurassic-game'), jurassicConnection, {
-  freeplay:openParkFreeplay,
   restore:restoreParkPlayback,
   exit() {
     if (location.hash === '#park') {
@@ -1346,7 +1344,7 @@ $('pokemon-more').addEventListener('click', () => {
 });
 
 function openParkRoute() {
-  if (location.hash === '#park' && !$('jurassic').open) openJurassic();
+  if (location.hash === '#park') openJurassic();
   else openParkSpeakers();
 }
 window.addEventListener('hashchange', () => { switchPage(); openParkRoute(); });

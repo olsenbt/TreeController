@@ -1,0 +1,140 @@
+{
+  "assets": [
+    {
+      "files": ["office.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Photorealistic wide panorama from a seated viewpoint inside an original 1993 tropical security bunker at rainy midnight. Open steel doorways at either side, a central desk with a beige CRT, fan, paperwork, radio and a small evergreen. Dim practical lighting and wet jungle beyond both doors. No characters, branding or interface.",
+      "modifications": ["WebP compression"]
+    },
+    {
+      "files": ["dilo.webp", "tour.webp", "service.webp", "visitor.webp", "lobby.webp", "lodging.webp", "maintenance.webp", "power.webp", "west.webp", "east.webp", "helipad.webp", "valley.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "A four-column, three-row contact sheet of fixed-camera plates for a rain-soaked tropical park in 1993, all at night. Depict a fenced culvert, tour road, overgrown service road, visitor center steps, visitor rotunda, staff lodge, maintenance garage, substation, west fence passage, east blast wall, wet helipad and mountain ravine. Photorealistic and free of wildlife, text, logos and embedded CCTV effects.",
+      "modifications": ["Individual crops", "WebP compression"]
+    },
+    {
+      "files": ["raptor.webp", "dilophosaurus.webp", "rex.webp", "triceratops.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Photorealistic transparent creature cutouts in a two-by-two sheet. Depict an olive dromaeosaur, a mottled Dilophosaurus with yellow-green speculative frill, an earth-brown Tyrannosaurus and a gray Triceratops. Full bodies, visible textures, dim natural light, no scenery or branding.",
+      "modifications": ["Individual crops", "Alpha preserved", "WebP compression"]
+    },
+    {
+      "files": ["../terrain/rex-feed.webp", "../terrain/raptor-feed.webp", "../terrain/triceratops-feed.webp"],
+      "source": "Existing TreeController paddock renders",
+      "modifications": ["Night color grading and CCTV effects at runtime"]
+    },
+    {
+      "files": ["../specimens/brachiosaurus.webp"],
+      "source": "Existing TreeController specimen art",
+      "credits": "../specimen-credits.json"
+    },
+    {
+      "files": ["../audio/night-orientation.mp3", "../audio/night-airlift.mp3"],
+      "source": "Original script voiced offline with meSpeak 2.0.2",
+      "sourceUrl": "https://github.com/mikolalysenko/mespeak",
+      "modifications": ["Radio band-pass", "Compression and mild bit crushing", "MP3 encoding"]
+    },
+    {
+      "files": ["home-watch.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Wide gritty 1993 film still of a brutalist tropical visitor center at night. Rain, concrete, chain link, weak sodium light, and one obscured predatory silhouette. No text or logos.",
+      "modifications": ["Scaled and compressed to WebP"]
+    },
+    {
+      "files": ["archive-rex.webp", "archive-raptor.webp", "archive-dilophosaurus.webp", "archive-triceratops.webp", "archive-brachiosaurus.webp", "archive-gallimimus.webp", "archive-parasaurolophus.webp", "archive-stegosaurus.webp", "archive-ankylosaurus.webp", "archive-spinosaurus.webp", "archive-carnotaurus.webp", "archive-compy.webp", "archive-pteranodon.webp", "archive-mosasaurus.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Two contact sheets of fourteen individual photorealistic wildlife portraits in dark tropical research enclosures. Detailed wet skin and hard directional light with deep realistic backgrounds. No labels, dividers or white backgrounds.",
+      "modifications": ["Individual crops", "WebP compression"]
+    },
+    {
+      "files": ["head-raptor.webp", "head-dilophosaurus.webp", "head-rex.webp", "head-carnotaurus.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Four transparent frontal attack sprites with jaws open, wet skin and deep rim lighting. Separate Velociraptor, Dilophosaurus, Tyrannosaurus rex and Carnotaurus head-and-neck cutouts.",
+      "modifications": ["Individual crops", "Alpha preserved", "WebP compression"]
+    },
+    {
+      "files": ["threshold-raptor.webp", "threshold-dilophosaurus.webp", "threshold-carnotaurus.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Three separate chest-up transparent doorway sprites for Velociraptor, Dilophosaurus and Carnotaurus, observing quietly under dim sodium light. Mouths closed, frill folded, wet practical-effects texture.",
+      "modifications": ["Individual crops", "Alpha preserved", "WebP compression"]
+    },
+    {
+      "files": ["ingen.jpg"],
+      "source": "Wikimedia Commons, Sonic Ramone upload",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ingen.jpg",
+      "modifications": ["Inverted at runtime for the dark interface"]
+    },
+    {
+      "files": ["../audio/night-call-1.mp3", "../audio/night-call-2.mp3", "../audio/night-call-3.mp3", "../audio/night-call-4.mp3", "../audio/night-call-5.mp3", "../audio/night-rescue.mp3"],
+      "source": "Original dialogue voiced offline with Piper and the Lessac English voice",
+      "sourceUrl": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_US/lessac/low",
+      "modifications": ["Radio band-pass", "Compression", "MP3 encoding"]
+    },
+    {
+      "files": ["../audio/night-music-box.mp3"],
+      "source": "Locally rendered toy-box arrangement of John Williams’s Jurassic Park film theme",
+      "sourceUrl": "https://www.youtube.com/watch?v=A6dKbEey-uc",
+      "modifications": ["Synthesized metal tines and ratchet sounds", "Transposed to C", "MP3 encoding"]
+    },
+    {
+      "files": ["../audio/night-menu.mp3", "../audio/night-cctv-open.mp3", "../audio/night-cctv-switch.mp3", "../audio/night-charge.mp3", "../audio/night-impact.mp3"],
+      "source": "Original menu score and earlier synthesized effects. The current gameplay uses the recorded cues below.",
+      "modifications": ["MP3 encoding"]
+    },
+    {
+      "files": ["outpost-west.webp", "outpost-east.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "A two-panel sheet of cramped wet utility corridors from inside an original tropical research outpost at night. Short sightlines end in shadow, with close concrete and corrugated steel on the east side. No creatures or lettering.",
+      "modifications": ["Fixed portrait crops", "WebP compression"]
+    },
+    {
+      "files": ["camera-pen.webp", "camera-rex.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Fixed-camera film plates for an entirely empty reinforced raptor chute and T. rex loading enclosure at night. Deep recesses, weak practical lighting, wet ground and no baked animals.",
+      "modifications": ["Framed around the ground plane", "WebP compression"]
+    },
+    {
+      "files": ["strike-raptor.webp", "strike-dilophosaurus.webp", "strike-rex.webp", "strike-carnotaurus.webp"],
+      "source": "OpenAI built-in ImageGen",
+      "prompt": "Four separate full-scene practical-effects horror frames with a Velociraptor, Dilophosaurus, Tyrannosaurus rex or Carnotaurus lunging into a storm-dark concrete doorway. Close camera, wet textures, practical light and contact shadows.",
+      "modifications": ["Individual frame crops", "WebP compression", "Camera movement and exposure applied at runtime"]
+    },
+    {
+      "files": ["../audio/night-shutter-down.mp3"],
+      "source": "Door Smash 1 by qubodup, CC0 field recording",
+      "sourceUrl": "https://freesound.org/people/qubodup/sounds/218890/",
+      "modifications": ["Single slam isolated", "Filtered and encoded"]
+    },
+    {
+      "files": ["../audio/night-shutter-up.mp3"],
+      "source": "Heavy metal gate creak by kyles, CC0 field recording",
+      "sourceUrl": "https://freesound.org/people/kyles/sounds/637583/",
+      "modifications": ["Trimmed, filtered and encoded"]
+    },
+    {
+      "files": ["../audio/night-crt-on.mp3", "../audio/night-crt-off.mp3", "../audio/night-crt-switch.mp3", "../audio/night-signal-loss.mp3"],
+      "source": "CRT television recording by TRP, CC0",
+      "sourceUrl": "https://freesound.org/people/TRP/sounds/616850/",
+      "modifications": ["Edited into separate switch, static and signal-loss cues"]
+    },
+    {
+      "files": ["../audio/night-office-fan.mp3"],
+      "source": "Electric desk fan by TimBahrij, CC0 field recording",
+      "sourceUrl": "https://freesound.org/people/TimBahrij/sounds/191580/",
+      "modifications": ["Running segment isolated, filtered and looped"]
+    },
+    {
+      "files": ["../audio/night-field-charge.mp3"],
+      "source": "Concrete boots run by sturmankin, CC0 field recording",
+      "sourceUrl": "https://freesound.org/people/sturmankin/sounds/272301/",
+      "modifications": ["Trimmed, pitched down and filtered"]
+    },
+    {
+      "files": ["../audio/night-field-impact.mp3", "../audio/night-field-hit.mp3"],
+      "source": "Metal Door Impacted, Swings open by DeqstersLab, CC0 edit of recordings by pagancow and adcbicycle",
+      "sourceUrl": "https://freesound.org/people/DeqstersLab/sounds/767041/",
+      "modifications": ["Edited into two distinct single impacts"]
+    }
+  ],
+  "mapReference": "https://curtiswrightmaps.com/product/visitors-map-guide-to-jurassic-park/"
+}

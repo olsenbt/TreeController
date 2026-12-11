@@ -1,6 +1,7 @@
 """Render Jurassic Park on mapped pixels without switching physical circuits."""
 
 from argparse import ArgumentParser
+from bisect import bisect_right
 import json
 from math import atan2, cos, exp, hypot, pi, sin, tau
 from pathlib import Path
@@ -18,6 +19,8 @@ BLUE = (55,127,232)
 GREEN = (86,202,70)
 CYAN = (62,198,244)
 PURPLE = (116,58,170)
+# Onsets measured in the edited concrete run recording.
+CHARGE_ONSETS = (.05, .40, .95, 1.45, 2.0, 2.5, 3.05, 3.6, 4.1, 4.7)
 PALETTES = {
     'brachiosaurus':(110,179,77),'triceratops':(181,108,53),'gallimimus':(243,177,67),
     'parasaurolophus':(45,199,169),'dilophosaurus':(180,230,44),'stegosaurus':(224,120,48),
@@ -277,11 +280,70 @@ def shift_light(mission, pixel, t, now, heading):
     return base
 
 
+def night_light(state, pixel, t, now):
+    x, y, _, angle, _, grain, _ = pixel
+    phase = state['phase']
+    age = max(0, now - state['since'])
+    reduced = .45 if state['reduced'] else 1
+    if phase == 'blackout':
+        return [0., 0., 0.]
+    if phase == 'attack':
+        front = -1.45 if state['side'] == 'west' else 1.45 if state['side'] == 'east' else 0
+        hue = PALETTES.get(state['species'], RED)
+        spread = ridge(wrap(angle-front), .35 + 6*age)
+        return tint(hue, reduced * ridge(age-.22,.52) * (.25 + .75*spread) * (.43 + .57*wave(y*7-age*16)))
+    if phase == 'grid':
+        dropout = 1.2 + wave(grain + angle*4)*1.55
+        return jungle(pixel,t,.52*wave(t*18+grain)*clip((dropout-age)*2.7)) if age < dropout else [0.,0.,0.]
+    if phase == 'rescue':
+        base = tint(WHITE, .90*ridge(wrap(angle-age*1.55),.61)*(.50+.50*y)*clip((10-age)/2))
+        add(base,WARM,.7*clip((age-4)/3-y*.85))
+        return base
+    if phase == 'sunrise':
+        return tint(WARM,.52+.27*wave(t+y*7))
+    if phase in ('menu','normal','holiday'):
+        base = jungle(pixel,t,.52 if phase != 'holiday' else .33)
+        add(base,BLUE,.10*rain(pixel,t))
+        if phase == 'holiday':
+            add(base,WARM,.35*wave(grain-t*.9)**12)
+    elif phase == 'investigation':
+        base = tint(RED,(.022+.019*wave(t*1.15+y))*(1-y))
+    else:
+        reserve = .28 + .72*state['power']/100
+        base = tint(RED,(.20+.14*wave(t*1.1+grain))*reserve*clip(age/2+.1))
+        add(base,BLUE,.035*rain(pixel,t))
+    if state['monitor']:
+        add(base,CYAN,.09*ridge(y-.58,.43))
+    for side, direction in (('west',-1), ('east',1)):
+        if state[side]:
+            add(base,WHITE,.37*ridge(x*direction-.65,.67)*(.75-.21*y))
+    effect_age = now-state['effect_at']
+    overlay, strength = state['overlay'], state['intensity']
+    if overlay == 'footstep' and effect_age < 1.4:
+        add(base,WARM,strength*.67*ridge(y-effect_age*.88,.25))
+    elif overlay == 'charge' and CHARGE_ONSETS[0] <= effect_age < 5.05:
+        onset = CHARGE_ONSETS[bisect_right(CHARGE_ONSETS,effect_age)-1]
+        step = effect_age-onset
+        if step < .34:
+            direction = -1 if state['side'] == 'west' else 1
+            add(base,WARM,strength*.46*ridge(y-step*3,.32)*ridge(x*direction-.68,.79)*clip(effect_age/3.1))
+    elif overlay == 'shutter' and phase != 'investigation' and effect_age < .9:
+        direction = -1 if state['side'] == 'west' else 1
+        add(base,RED,.49*ridge(y-(1-effect_age*1.4),.30)*ridge(x*direction-.68,.64))
+    elif overlay == 'thunder' and phase != 'investigation' and effect_age < .65:
+        add(base,WHITE,reduced*strength*ridge(effect_age-.12,.40)*(.52+.48*y))
+    elif overlay == 'observation' and effect_age < 10:
+        base = animal_light(state['species'],pixel,t,effect_age,animated=True)
+    return base
+
+
 def effect_for(state,pixel,t,now):
     x,y,z,angle,_,grain,sector=pixel
     scene=state['scene']
     tour=state['tour']
     weather=state['weather']
+    if night := state.get('night'):
+        return night_light(night, pixel, t, now)
     if mission := state.get('mission'):
         return shift_light(mission, pixel, t, now, state['_mission_heading'])
     if state['incident']:

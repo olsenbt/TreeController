@@ -1,191 +1,517 @@
 #jurassic-game {
-  --ink:#f3f2e7; --quiet:#a9bdb0; --dim:#7c9788; --surface:#13211d; --line:#33483e;
-  --amber:#f3cc91; --alarm:#ff9b83; --mint:#a9dcad;
-  color-scheme:dark; color:var(--ink); font: .91rem/1.45 Park Sans,system-ui,sans-serif;
-  padding:0; margin:auto; width:min(1340px,calc(100% - 24px)); height:min(915px,calc(100dvh - 24px));
-  max-width:none; max-height:none; border:1px solid #43544b; border-radius:12px; overflow:hidden;
-  background:#0d1714; box-shadow:0 29px 100px #020605bc;
+  --ink: #d6e3d8;
+  --dim: #95a99f;
+  --phosphor: #9fcfb0;
+  --line: #304039;
+  --panel: #101a17;
+  --amber: #e8ab6a;
+  box-sizing: border-box;
+  width: min(1120px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #43594d;
+  border-radius: 3px;
+  color: var(--ink);
+  background: #0b1210;
+  color-scheme: dark;
+  font-family: "Courier New", monospace;
+  box-shadow: 0 24px 95px #000b;
 }
-#jurassic-game[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#jurassic-game::backdrop{background:#090f0ee8;backdrop-filter:blur(7px)}
-#jurassic-game *{box-sizing:border-box}
-#jurassic-game [hidden]{display:none!important}
-#jurassic-game :is(h2,h3,p,ol,dl){margin:0}
-#jurassic-game :is(button,input){font:inherit;color:var(--ink)}
-#jurassic-game button{appearance:none;min-height:44px;border:1px solid #456359;background:#23352d;border-radius:5px;padding:8px 12px;cursor:pointer;font-weight:650;text-align:left;touch-action:manipulation}
-#jurassic-game button:hover:not(:disabled){background:#324b3f;border-color:#83a893}
-#jurassic-game button:disabled{opacity:.52;cursor:default}
-#jurassic-game button:focus-visible,#jurassic-game input:focus-visible,#jurassic-game a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
-#jurassic-game .jg-primary{background:#f0cf99;color:#202617;border-color:#ffdfac;font-weight:750}
-#jurassic-game .jg-primary:hover:not(:disabled){background:#ffe2aa;color:#15251b}
-#jurassic-game .jg-text-button{background:transparent;color:var(--quiet);border-color:transparent;min-height:41px;padding-inline:0}
-#jurassic-game [aria-pressed='true']{border-color:#9ecba8;background:#254435}
-#jurassic-game .icon{width:18px;height:18px}
-.jg-header,.jg-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 17px;background:#14211d;z-index:3}
-.jg-header{border-bottom:1px solid var(--line)}
-.jg-identity{display:flex;align-items:center;gap:10px;line-height:1.13;font-weight:700;margin-right:auto;white-space:nowrap}
-.jg-identity small{display:block;color:var(--quiet);font-weight:500;font-size:.67rem}
-.jg-header-actions{display:flex;gap:5px}
-#jurassic-game .jg-header button{min-height:38px;min-width:39px;display:grid;place-items:center;padding:6px 10px;font-size:.78rem}
-#jurassic-game #jg-back{font-size:1.45rem;line-height:.8}
-.jg-footer{min-height:49px;border-top:1px solid var(--line);color:#c6d9c9;font:.71rem/1.25 Park Mono,monospace}
-#jurassic-game .jg-footer button{min-height:31px;font-size:.72rem}
-.jg-content{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#667a69 #122018}
-.jg-content>section{min-width:0}
-
-.jg-home{min-height:100%;display:grid;align-items:end;isolation:isolate;position:relative;padding:clamp(24px,5vw,67px)}
-.jg-home-image{position:absolute;inset:0;z-index:-2;background:#29382d url('../assets/jurassic/terrain/rex-feed.webp') center 41%/cover no-repeat}
-.jg-home::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#09100ffa,#101a15e6 29%,#0a110f79 55%,#0b15152a 85%),linear-gradient(0deg,#08110ff2,transparent 47%)}
-.jg-home-main{width:min(580px,100%);display:grid;gap:12px}
-.jg-wordmark{filter:invert(1) sepia(.23) drop-shadow(0 2px 4px #000a);width:min(235px,72%);height:auto}
-.jg-home h2,.jg-section-lead h2,.jg-debrief h2{font-weight:760;font-size:clamp(2.3rem,6vw,5.7rem);line-height:.97;letter-spacing:-.059em}
-.jg-home-main p{color:#c7d5c7;max-width:39ch;font-size:1.1rem;margin-bottom:8px}
-#jurassic-game #jg-play{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(440px,100%);min-height:54px;font-size:1rem}
-.jg-home-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(440px,100%)}
-#jurassic-game .jg-home-modes button{display:grid;gap:3px;background:#1d3026df;min-height:72px;padding:10px 11px}
-.jg-home-modes button span{color:#b8c9bf;font-size:.74rem;line-height:1.27;font-weight:480}
-
-.jg-briefing,.jg-settings,.jg-debrief{max-width:1050px;margin:0 auto;padding:clamp(16px,4vw,51px)}
-.jg-section-lead{margin-bottom:20px}
-.jg-section-lead h2,.jg-debrief h2{font-size:clamp(2rem,4.9vw,3.95rem);margin:0 0 7px!important}
-.jg-section-lead p{color:#bfd1c4;max-width:62ch}
-.jg-shifts{display:grid;gap:7px}
-#jurassic-game .jg-shifts button{display:grid;grid-template-columns:49px minmax(0,1fr) auto;align-items:center;gap:11px;background:#172820;min-height:75px}
-#jurassic-game .jg-shifts button:hover:not(:disabled){background:#2e4a3b}
-.jg-shift-number{font: .71rem Park Mono,monospace;color:var(--amber)}
-.jg-shifts strong,.jg-shifts small{display:block}
-.jg-shifts strong{font-size:1.1rem}.jg-shifts small{font-weight:490;color:#bacfc1;line-height:1.31}
-.jg-shifts em{color:#c8efc7;font-style:normal;font-size:.75rem;white-space:nowrap}
-.jg-how{margin-top:20px;padding:14px;border-top:1px solid #4c6857;color:#c5d6c9}
-.jg-how h3{font-size:1rem;color:#ecf0e4;margin-bottom:4px!important}
-.jg-how ol{padding-left:20px}
-
-.jg-play{display:grid;grid-template-columns:minmax(0,2fr) minmax(285px,1fr);gap:13px;align-content:start;padding:13px;min-height:100%}
-.jg-monitor-group,.jg-field{min-width:0}
-.jg-monitor-group{display:grid;align-content:start;gap:7px}
-.jg-shift-bar{display:flex;align-items:center;gap:9px;background:#16271f;padding:8px 10px;border:1px solid #3a5145;border-radius:5px}
-.jg-shift-bar>div{display:flex;gap:9px;align-items:baseline;min-width:0;margin-right:auto}
-.jg-shift-bar>div strong{line-height:1.15}
-.jg-shift-bar>div span,.jg-shift-bar>span{font:.65rem/1.3 Park Mono,monospace;color:#b7cdbb;text-align:right}
-#jurassic-game .jg-shift-bar button{min-height:32px;padding:3px 9px;font-size:.73rem}
-.jg-feed{height:clamp(300px,56dvh,610px);position:relative;overflow:hidden;border:1px solid #3c544c;border-radius:6px;isolation:isolate;background:#253632 url('../assets/jurassic/terrain/rex-feed.webp') center/cover no-repeat}
-.jg-feed canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.jg-feed canvas:not([data-mode='live']){visibility:hidden}
-.jg-feed[data-zone='triceratops']{background-image:url('../assets/jurassic/terrain/triceratops-feed.webp')}
-.jg-feed[data-zone='raptor']{background-image:url('../assets/jurassic/terrain/raptor-feed.webp')}
-.jg-feed[data-zone='brachiosaurus']{background-image:url('../assets/jurassic/terrain/brachiosaurus-feed.webp')}
-.jg-feed::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 45px #060d0a66;background:linear-gradient(#0715116c,transparent 23%,transparent 69%,#050f0bc4)}
-.jg-camera-header,.jg-camera-caption{position:absolute;z-index:3;left:12px;right:12px;pointer-events:none;text-shadow:0 1px 4px #07110a,0 1px 12px #030905}
-.jg-camera-header{top:10px;display:flex;justify-content:space-between;gap:8px;align-items:start}
-.jg-camera-header>div{display:grid;gap:1px}
-.jg-camera-header span{color:#d5e7d6;font:.65rem/1.2 Park Mono,monospace;letter-spacing:.06em}
-.jg-camera-header strong{font-size:1.03rem;color:#fbfff0}
-.jg-feed-state::before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#a8efad;box-shadow:0 0 8px #72c490}
-.jg-camera-caption{bottom:9px;font:.71rem/1.4 Park Mono,monospace;color:#e3ebde}
-.jg-signal{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.24;background:repeating-linear-gradient(transparent 0 3px,#17281e52 3px 4px)}
-.jg-feed[data-signal='offline'] canvas{filter:grayscale(.8) brightness(.44) contrast(1.17)}
-.jg-feed[data-signal='offline'] .jg-signal{opacity:.95;transform:skewX(-3deg);background:repeating-linear-gradient(transparent 0 2px,#9bc3ae24 3px 4px,transparent 5px 13px)}
-.jg-feed[data-signal='critical']{border-color:#d89773}.jg-feed[data-signal='critical'] .jg-feed-state::before,.jg-feed[data-signal='offline'] .jg-feed-state::before{background:#ffc489;box-shadow:0 0 8px #f3b065}
-.jg-feed[data-breach]{border-color:#dd816d}
-.jg-feed[data-breach] .jg-feed-state::before{background:#ff866e;box-shadow:0 0 8px #df6b5b}
-.jg-feed[data-breach]::after{box-shadow:inset 0 0 43px 9px #4b130d9c}
-@media(prefers-reduced-motion:no-preference){
-  .jg-feed[data-scare] .jg-signal{animation:jg-signal-break .42s ease-out both}
-  @keyframes jg-signal-break{from{transform:scaleY(.95) skewX(8deg);opacity:.9}to{transform:none;opacity:.25}}
+#jurassic-game::backdrop { background: #020703dc; backdrop-filter: blur(5px); }
+#jurassic-game button, #jurassic-game input {
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: #15201b;
+  border: 1px solid #40564a;
+  border-radius: 2px;
 }
-.jg-cameras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#jurassic-game .jg-cameras button{display:grid;gap:4px;align-content:center;min-width:0;text-overflow:ellipsis;overflow:hidden;padding:6px 7px;line-height:1.15;min-height:52px}
-.jg-cameras small{display:block;font:.65rem/1 Park Mono,monospace;color:#a9c2b1;white-space:nowrap}
-.jg-cameras strong{display:block;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#jurassic-game .jg-cameras button[data-alert]{border-color:#c1976d}
-.jg-cameras button[data-alert] small::after{content:' ●';color:#fac68b}
-#jurassic-game .jg-cameras button[data-critical]{border-color:#f48269;background:#4e302b}
-.jg-cameras button[data-critical] small::after{color:#ffaf95}
+#jurassic-game button { cursor: pointer; touch-action: manipulation; }
+#jurassic-game button:hover { border-color: var(--phosphor); background: #213128; }
+#jurassic-game button:focus-visible, #jurassic-game input:focus-visible, #jurassic-game a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+#jurassic-game button:disabled { opacity: .44; cursor: default; }
+#jurassic-game button.jg-primary { background: #dca160; color: #17130c; border-color: #f0ba7d; }
+#jurassic-game button.jg-primary:hover { background: #f0b97b; }
+#jurassic-game a { color: var(--phosphor); }
+.jg-header, .jg-footer { display: flex; align-items: center; gap: 12px; padding: 9px clamp(14px, 3vw, 30px); }
+.jg-header { border-bottom: 1px solid var(--line); background: #111a16; }
+.jg-identity { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.jg-identity small { display: block; margin-top: 3px; color: var(--dim); font-size: .68rem; letter-spacing: .16em; }
+.jg-ingen { color: var(--phosphor); border-right: 1px solid #4a6354; padding-right: 12px; font: 700 1.55rem/1 Georgia, serif; font-style: italic; letter-spacing: -.05em; }
+.jg-header-actions { margin-left: auto; display: flex; gap: 7px; }
+#jurassic-game .jg-header button, #jurassic-game .jg-footer button { min-height: 34px; }
+.jg-header .icon { width: 18px; height: 18px; vertical-align: middle; }
+#jg-sound[aria-pressed="false"] { color: var(--dim); }
+.jg-footer { justify-content: space-between; border-top: 1px solid var(--line); color: var(--dim); font-size: .72rem; }
+.jg-home { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(20px, 4vw, 55px); align-items: stretch; padding: clamp(22px, 4.4vw, 59px); }
+.jg-home h2, .jg-page h2, .jg-pause-panel h2 { margin: 0; font-family: Impact, "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .025em; font-weight: 900; }
+.jg-home h2 { font-size: clamp(4.7rem, 11vw, 9.15rem); line-height: .88; padding: .12em 0 .02em; color: #e1e6d8; text-shadow: 0 0 18px #a5bb9b20; }
+.jg-kicker { margin: 0 0 13px; color: var(--phosphor); font-size: .71rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+.jg-subtitle { color: var(--dim); text-transform: uppercase; letter-spacing: .09em; margin: 23px 0 21px; font-size: .75rem; }
+.jg-subtitle span { color: var(--amber); }
+.jg-home-modes { display: grid; gap: 6px; }
+#jurassic-game .jg-home-modes button { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 8px 12px; line-height: 1.2; min-height: 50px; }
+.jg-home-modes small, .jg-setting-row small { display: block; font-size: .72rem; font-weight: 400; margin-top: 4px; opacity: .81; }
+.jg-home-modes i { font-style: normal; font-size: 1.2rem; }
+.jg-home-feed { margin: 0; position: relative; min-height: 380px; display: flex; flex-direction: column; border: 1px solid #4d6354; background: #0b1510; overflow: hidden; }
+.jg-home-art { flex: 1; background: linear-gradient(0deg,#04110955,#19372635), url("../assets/jurassic/night/visitor.webp") center 53% / cover; filter: saturate(.64); }
+.jg-home-feed::after { content: ""; position: absolute; inset: 0 0 32px; background: repeating-linear-gradient(0deg,#02080545 0 1px,transparent 2px 4px), radial-gradient(ellipse,#0000 42%,#030904a9); pointer-events: none; }
+.jg-home-feed figcaption { min-height: 32px; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 5px; padding: 7px 10px; border-top: 1px solid var(--line); font-size: .65rem; color: var(--dim); letter-spacing: .08em; }
+.jg-home-feed i, .jg-camera-head i { display: inline-block; width: 7px; height: 7px; background: #c66a57; border-radius: 50%; margin-right: 4px; box-shadow: 0 0 7px #c66a57; }
+.jg-home-feed b { margin-left: 4px; color: var(--phosphor); }
 
-.jg-field{display:grid;gap:8px;align-content:start}
-.jg-task,.jg-pause-panel{min-height:214px;padding:14px;border:1px solid #4c6855;border-radius:6px;background:linear-gradient(160deg,#1c3328,#15241e 63%);box-shadow:0 3px 18px #07110b4f}
-.jg-task-heading{display:flex;align-items:start;justify-content:space-between;gap:9px;margin-bottom:9px}
-.jg-task-heading>div{min-width:0}
-.jg-task-heading span{color:#baddc4;font:.67rem/1.3 Park Mono,monospace}
-.jg-task-heading h3{margin-top:2px!important;font-size:clamp(1.14rem,2vw,1.51rem);line-height:1.08}
-#jg-task-time{font-size:.84rem;white-space:nowrap;color:#ffcf96;background:#394436;padding:4px 6px;border-radius:3px}
-#jg-task-time:empty{display:none}
-.jg-task[data-critical]{border-color:#ed9e82;background:linear-gradient(155deg,#442a26,#211e19 71%)}
-.jg-task[data-critical] #jg-task-time{background:#653a2f;color:#ffd5b9}
-.jg-task #jg-observation{color:#f1f1e4;margin-bottom:8px;min-height:1.2em}
-.jg-task #jg-coaching{color:#afd9b8;margin-bottom:8px;font-size:.82rem;line-height:1.34}
-.jg-actions{display:grid;gap:5px;margin-top:10px}
-#jurassic-game .jg-actions button{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:.81rem;line-height:1.16;padding:8px}
-.jg-actions small{color:#b6cebd;font-size:.66rem;font-weight:500;white-space:nowrap}
-.jg-actions .jg-primary small{color:#3b4931}
-.jg-crews,.jg-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.jg-crews>div,.jg-stats>div{display:grid;gap:2px;padding:8px 9px;min-width:0;border:1px solid #3b5749;border-radius:4px;background:#172820}
-.jg-crews span,.jg-stats dt{color:#b4cebc;font:.67rem Park Mono,monospace}
-.jg-crews strong{font-size:.76rem;line-height:1.15;color:#e4eee1}
-.jg-dispatch{min-height:39px;padding:7px 9px;color:#bed3c1;background:#0e1e17;font:.75rem/1.38 Park Mono,monospace;border-left:2px solid #79a88a}
-.jg-dispatch[data-alert]{border-color:#e09373;color:#ffd4bb}
-.jg-pause-panel{display:grid;gap:8px;min-height:auto}
-.jg-debrief{display:grid;gap:12px;margin-top:6%;max-width:750px}
-.jg-debrief>span{color:var(--amber);font:.82rem Park Mono,monospace}
-.jg-debrief>p{color:#d0dfd1;max-width:65ch}
-.jg-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-block:7px!important}
-.jg-stats dd{margin:0;font-size:1.22rem;font-weight:720}
-.jg-debrief-actions{display:flex;flex-wrap:wrap;gap:7px}
+.jg-page { padding: clamp(19px, 4vw, 48px); min-height: 440px; }
+.jg-page h2 { font-size: clamp(2.15rem, 5vw, 4rem); line-height: 1; margin-bottom: 25px; }
+.jg-config { display: grid; grid-template-columns: 1.25fr .75fr; gap: 28px; }
+.jg-config fieldset { padding: 0; border: 0; margin: 0 0 19px; min-width: 0; }
+.jg-config legend { font-size: .8rem; letter-spacing: .1em; margin: 0 0 10px; text-transform: uppercase; }
+.jg-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#jurassic-game .jg-options button { text-align: left; }
+.jg-options small { display: block; color: var(--dim); margin-top: 4px; font-weight: 400; font-size: .68rem; }
+#jurassic-game .jg-options button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); background: #281f15; }
+.jg-durations { grid-template-columns: repeat(4,1fr); margin-bottom: 8px; }
+#jg-hour { color: var(--dim); }
+.jg-setting-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.jg-setting-row input[type="checkbox"] { width: 19px; min-height: 19px !important; accent-color: #b4cca8; }
+.jg-setting-row input[type="range"] { accent-color: #dca160; width: min(40%, 180px); }
+.jg-setting-row input[type="number"] { width: min(40%, 155px); }
+.jg-assignment { border: 1px solid var(--line); padding: clamp(14px,2.5vw,28px); background: #131c16; align-self: start; }
+.jg-assignment > strong { font-size: clamp(1.15rem, 3.8vw, 2.3rem); color: var(--amber); }
+.jg-assignment p:not(.jg-kicker), .jg-debrief > p:not(.jg-kicker) { font-size: .83rem; line-height: 1.6; color: var(--dim); }
+.jg-assignment button { width: 100%; margin-top: 7px; }
+.jg-settings-list { max-width: 650px; margin-bottom: 20px; }
+.jg-settings > a { display: inline-block; margin: 12px; }
+.jg-debrief { display: grid; align-content: center; text-align: center; }
+.jg-debrief h2 { margin-bottom: 10px; }
+.jg-debrief > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+#jurassic-game[data-result="won"] .jg-debrief { background: radial-gradient(ellipse at 50% 100%, #482c1a,#101711 68%); }
 
-.jg-archive{display:grid;grid-template-columns:minmax(230px,.78fr) minmax(0,1.8fr);gap:13px;align-items:start;padding:clamp(10px,3vw,38px);max-width:1260px;margin:0 auto}
-.jg-archive .jg-section-lead h2{font-size:clamp(1.65rem,4vw,2.85rem)}
-.jg-archive .jg-section-lead{margin-bottom:11px}
-.jg-search{display:grid;gap:4px;margin:7px 0;color:var(--quiet);font-size:.75rem}
-#jurassic-game .jg-search input{border:1px solid #567061;min-height:42px;border-radius:5px;background:#101c17;padding:8px 10px;width:100%;font-size:.86rem}
-.jg-records{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-#jurassic-game .jg-records button{display:flex;justify-content:space-between;gap:7px;line-height:1.15;min-height:39px;padding:6px 8px;font-size:.81rem}
-.jg-records small{align-self:center;white-space:nowrap;color:#b8cbbc;font:.63rem Park Mono,monospace}
-.jg-record{background:#162721;border:1px solid #536e5e;border-radius:7px;overflow:hidden;min-width:0}
-.jg-record-image{min-height:220px;height:clamp(220px,41dvh,385px);position:relative;isolation:isolate;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at center,#5a6750,#232f25 74%)}
-.jg-record-image img{width:100%;height:100%;min-height:0;object-fit:contain;object-position:center 58%;filter:drop-shadow(0 13px 16px #0005)}
-.jg-record-image span{position:absolute;top:10px;left:12px;padding:3px 7px;background:#11211dd9;color:#deebd9;font:.66rem Park Mono,monospace;border-radius:3px}
-.jg-record-body{padding:13px}
-.jg-record-body h2{font-size:clamp(1.6rem,3.9vw,2.6rem);line-height:1.05;letter-spacing:-.037em}
-#jg-scientific{color:#b7cdbb;margin:3px 0 9px!important;font-style:italic}
-.jg-record-body dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0!important}
-.jg-record-body dl>div{background:#102018;padding:6px 8px;border-left:2px solid #5d866c}
-.jg-record-body dt{color:#b2ccba;font-size:.73rem}.jg-record-body dd{margin:0;font-weight:620}
-.jg-record-body a{display:inline-block;color:#b9d9bf;font-size:.72rem;margin-top:8px;text-underline-offset:3px}
-.jg-settings>label{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #476855;background:#192a21;padding:11px 14px;margin:7px 0;border-radius:5px}
-.jg-settings>label small{color:#b6cdbd;display:block}.jg-settings input{appearance:auto;width:22px;height:22px;flex:none;accent-color:#d9c58d}
-.jg-settings>a{display:inline-block;color:var(--quiet);margin-top:12px;text-underline-offset:3px}
-#jp-dino{width:82%;height:77%;background:none;mask:none;object-fit:contain;object-position:center bottom}
-.jp-camera-frame,.jp-crisis-monitor{background:#1d2e26 center/cover no-repeat}
-:is(.jp-camera-frame,.jp-crisis-monitor)[data-zone='rex']{background-image:url('../assets/jurassic/terrain/rex-feed.webp')}
-:is(.jp-camera-frame,.jp-crisis-monitor)[data-zone='raptor']{background-image:url('../assets/jurassic/terrain/raptor-feed.webp')}
-.jp-camera-frame[data-zone='triceratops']{background-image:url('../assets/jurassic/terrain/triceratops-feed.webp')}
-.jp-camera-frame[data-zone='brachiosaurus']{background-image:url('../assets/jurassic/terrain/brachiosaurus-feed.webp')}
-:is(.jp-camera-frame,.jp-crisis-monitor) canvas:not([data-mode='live']){visibility:hidden}
-#jurassic-game #jg-portrait[hidden]{display:none}
-.jg-record[data-locked] .jg-record-image{height:52px;min-height:0;background:#1d3429}
+.jg-archive { display: grid; grid-template-columns: minmax(240px,.95fr) minmax(0,1.05fr); gap: 30px; }
+.jg-search { display: grid; gap: 5px; color: var(--dim); font-size: .78rem; margin-bottom: 13px; }
+.jg-records-group { margin: 16px 0; }
+.jg-records-group h3 { color: var(--phosphor); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 7px; }
+.jg-records-group div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+#jurassic-game .jg-records-group button { text-align: left; font-size: .76rem; padding: 0; overflow: hidden; }
+.jg-records-group button span { display: block; padding: 7px; }
+.jg-records-group button img { display: block; width: 100%; aspect-ratio: 2.5; object-fit: cover; filter: saturate(.65); }
+.jg-records-group button[aria-pressed="true"] { border-color: var(--amber) !important; }
+.jg-record { align-self: start; border: 1px solid var(--line); background: var(--panel); }
+.jg-record-image { position: relative; }
+.jg-record-image img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.jg-record-image span { position: absolute; bottom: 9px; left: 10px; padding: 4px 6px; background: #05100dda; color: var(--phosphor); font-size: .75rem; }
+.jg-record-body { padding: 15px; }
+.jg-record-body h3 { font-size: clamp(1.3rem, 3vw, 2rem); margin: 0; }
+.jg-record-body p { color: var(--dim); line-height: 1.5; font-size: .84rem; }
+.jg-record-body dl { display: grid; grid-template-columns: repeat(2,1fr); margin: 14px 0 0; gap: 10px; }
+.jg-record-body dt { font-size: .68rem; text-transform: uppercase; color: var(--dim); }
+.jg-record-body dd { margin: 3px 0 0; font-size: .78rem; }
 
-@media(max-width:770px){
-  #jurassic-game{width:100%;height:100dvh;border-radius:0}
-  .jg-header,.jg-footer{padding-inline:9px}.jg-footer{min-height:43px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
-  .jg-home{padding:19px 15px}.jg-home-image{background-position:58% 26%}.jg-home::before{background:linear-gradient(0deg,#09110ffb 9%,#101d16ea 29%,#0c1611b0 51%,#101b1521 83%)}
-  .jg-home-main{gap:9px}.jg-home-main p{font-size:.91rem;margin-bottom:3px}.jg-home h2{font-size:clamp(2.4rem,10.5vw,4.1rem)}
-  .jg-home-modes{gap:5px}.jg-home-modes button{min-height:58px!important}
-  .jg-play{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:7px;min-height:0}
-  .jg-monitor-group,.jg-field{gap:5px}
-  .jg-shift-bar{padding:4px 6px}.jg-shift-bar>div{display:grid;gap:2px;align-items:start}.jg-shift-bar>div span,.jg-shift-bar>span{font-size:.60rem;text-align:left}
-  .jg-feed{height:clamp(168px,30.5dvh,334px)}.jg-camera-header{left:9px;right:9px;top:8px}.jg-camera-caption{bottom:6px;left:9px;right:9px;font-size:.64rem}
-  #jurassic-game .jg-cameras button{min-height:43px;padding:5px 4px;gap:2px}.jg-cameras strong{font-size:.73rem}.jg-cameras small{font-size:.59rem}
-  .jg-task,.jg-pause-panel{min-height:0;padding:8px}.jg-task-heading{margin-bottom:4px}.jg-task #jg-observation{margin-bottom:4px;font-size:.85rem;line-height:1.3}
-  .jg-task #jg-coaching{font-size:.73rem;margin:3px 0;line-height:1.27}
-  .jg-actions{margin-top:6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  #jurassic-game .jg-actions button{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-height:40px;padding:4px 6px;font-size:.76rem}
-  .jg-actions small{font-size:.58rem}.jg-crews>div{padding:4px 7px;min-height:36px}
-  .jg-dispatch{font-size:.64rem;min-height:27px;padding:4px 6px}
-  .jg-archive{grid-template-columns:minmax(0,1fr);gap:7px}.jg-records{display:flex;overflow:auto;scrollbar-width:thin;padding-bottom:3px;max-width:100%}
-  #jurassic-game .jg-records button{min-width:108px;flex:0 0 auto;display:grid;min-height:39px}
-  .jg-record-image{min-height:155px;height:30dvh}.jg-section-lead{margin-bottom:10px}
+#jurassic-game[data-screen="shift"] {
+  width: min(1460px, 100%);
+  max-height: 100dvh;
+  overflow: auto;
+  border-color: #212824;
+  background: #060807;
 }
-@media(max-height:675px) and (max-width:770px){
-  .jg-feed{height:clamp(114px,23dvh,190px)}.jg-dispatch:empty{display:none}
-  .jg-header,.jg-footer{padding-block:4px}.jg-footer{min-height:33px}.jg-home{padding-top:9px}
+#jurassic-game[data-screen="shift"] .jg-header,
+#jurassic-game[data-screen="shift"] .jg-footer { display: none; }
+.jg-stage { position: relative; height: min(100dvh - 2px, 890px); min-height: 300px; background: #030504; overflow: hidden; isolation: isolate; }
+.jg-office, .jg-monitor, .jg-office-shade { position: absolute; inset: 0; }
+.jg-office { overflow: hidden; touch-action: none; background: #030505; }
+.jg-pan { position: absolute; top: 0; left: 0; height: 100%; width: max(188%, calc(var(--stage-height, 510px) * 2.70)); will-change: transform; }
+.jg-office-art { position: absolute; inset: 0; background: url("../assets/jurassic/night/office.webp") center / 100% 100%; filter: brightness(.56) saturate(.73); }
+.jg-stage[data-phase="normal"] .jg-office-art { filter: brightness(.72) saturate(.76); }
+.jg-office-shade { box-shadow: inset 0 0 90px #0009; background: linear-gradient(0deg,#0008,transparent 26%); pointer-events: none; }
+.jg-office-shade::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg,#0002 0 1px,transparent 2px 4px); }
+.jg-opening { position: absolute; top: 24.5%; height: 69%; width: 15.3%; overflow: hidden; }
+.jg-opening.jg-west { left: 9.9%; }
+.jg-opening.jg-east { left: 79%; }
+.jg-flood, .jg-shutter, .jg-door-animal { position: absolute; pointer-events: none; transition: opacity .1s; }
+.jg-flood { inset: 0; opacity: 0; background: radial-gradient(ellipse at 60% 5%,#d9dcc4c9, #c0dcd56e 23%,#bfddd51f 66%, transparent), url("../assets/jurassic/night/office.webp") var(--door-x, 11.7%) 77% / 654% 145%; box-shadow: inset 0 0 28px #0006; }
+.jg-east .jg-flood { --door-x: 93.3%; }
+.jg-opening[data-light="true"] .jg-flood { opacity: .84; }
+.jg-door-animal { max-width: none; width: 223%; left: 4%; top: 17%; filter: brightness(.78) saturate(.57) drop-shadow(-3px 8px 8px #000d); }
+.jg-door-animal[data-species="dilophosaurus"] { left: -114%; top: 28%; }
+.jg-east .jg-door-animal { left: -127%; transform: scaleX(-1); }
+.jg-east .jg-door-animal[data-species="dilophosaurus"] { left: 0; }
+.jg-shutter { inset: 0; transform: translateY(-103%); transition: transform .24s ease-out; background: linear-gradient(90deg,#000c,#3a3a3340 12%,transparent 80%,#000b), repeating-linear-gradient(#181b19 0%, #333830 3%, #4b4c40 5%, #1a1e1c 6%, #101210 8%); border-bottom: 6px solid #151713; }
+.jg-opening[data-shutter="true"] .jg-shutter { transform: translateY(0); }
+.jg-fan { position: absolute; width: 6.8%; height: 18.4%; left: 33.5%; top: 48.5%; border-radius: 50%; opacity: .33; background: conic-gradient(transparent 0deg,#382b1b80 30deg,transparent 60deg,transparent 120deg,#382b1b80 150deg,transparent 185deg,transparent 235deg,#382b1b80 268deg,transparent 305deg); animation: jg-fan .26s linear infinite; }
+@keyframes jg-fan { to { transform: rotate(1turn); } }
+.jg-wall-panel { position: absolute; z-index: 1; top: 44%; width: clamp(68px, 9.5vw, 112px); padding: 5px; border: 1px solid #555249; border-radius: 2px; background: linear-gradient(110deg,#23231e,#171914); box-shadow: 4px 6px 13px #000b; display: grid; gap: 4px; }
+.jg-west-controls { left: 26.3%; }
+.jg-east-controls { right: 22.1%; }
+.jg-wall-panel small { color: #b8aa8c; text-align: center; font-size: .65rem; letter-spacing: .19em; }
+#jurassic-game .jg-wall-panel button { min-height: 39px; padding: 3px; font-size: clamp(.62rem, 1.6vw, .83rem); border-color: #575348; color: #d0c7b2; background: #303028; touch-action: none; }
+#jurassic-game .jg-wall-panel button[data-shutter][aria-pressed="true"] { background: #672f25; color: #ffe0be; border-color: #a9624d; }
+#jurassic-game .jg-wall-panel button[data-light][aria-pressed="true"] { background: #817954; color: #fff9cf; border-color: #c8ba82; }
+.jg-stage[data-phase="grid"] .jg-office-art { animation: jg-grid 1.8s steps(1) both; }
+@keyframes jg-grid { 0%,28% { filter: brightness(.6); } 16%,53% { filter: brightness(.18); } 58% { filter: brightness(.78); } 100% { filter: brightness(.02); } }
+.jg-stage[data-phase="grid"] .jg-opening, .jg-stage[data-phase="grid"] .jg-wall-panel { visibility: hidden; }
+.jg-stage[data-investigation="true"] .jg-office-art { filter: brightness(.17) saturate(.48); }
+.jg-stage[data-investigation="true"] .jg-wall-panel { filter: brightness(.57); }
+.jg-stage[data-phase="blackout"] .jg-fan { animation-play-state: paused; }
+
+.jg-monitor { display: grid; grid-template-columns: minmax(0,1fr) minmax(218px, 28%); gap: 8px; padding: 59px 15px 58px; background: radial-gradient(ellipse,#101816,#030504 85%); touch-action: none; }
+.jg-cctv { position: relative; border: 1px solid #5c7166; overflow: hidden; background: #020805; isolation: isolate; }
+.jg-cctv canvas { width: 100%; height: 100%; display: block; object-fit: fill; }
+.jg-crt-noise { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg,#0208038a 0 1px,#d1efde11 2px,transparent 3px 5px),radial-gradient(ellipse,#0000 38%,#010603b8 100%); }
+.jg-camera-head, .jg-camera-foot { display: flex; position: absolute; left: 0; right: 0; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; text-transform: uppercase; font-size: clamp(.63rem,1.6vw,.9rem); color: #e0f0e0; text-shadow: 1px 1px #000, -1px 0 #3c6b52; font-weight: 700; }
+.jg-camera-head { top: 0; background: linear-gradient(#010503b0,transparent); }
+.jg-camera-head b { margin-left: 9px; }
+.jg-camera-foot { bottom: 0; background: linear-gradient(transparent,#010503c4); }
+#jg-signal { color: #e7aa65; white-space: nowrap; }
+.jg-island { display: flex; flex-direction: column; min-height: 0; border: 1px solid #3c5548; background: #0b1510; overflow: hidden; }
+.jg-island header { padding: 7px 8px; text-align: center; border-bottom: 1px solid #334b3b; font-size: .75rem; color: var(--phosphor); letter-spacing: .10em; }
+.jg-island header small { display: block; color: var(--dim); font-size: .6rem; margin-top: 2px; }
+.jg-map { width: 100%; min-height: 0; max-width: 390px; height: 100%; margin: auto; position: relative; background: repeating-linear-gradient(0deg,#344d352c 0 1px,transparent 1px 16px), repeating-linear-gradient(90deg,#344d352c 0 1px,transparent 1px 16px); }
+.jg-map svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+.jg-coast { fill: #182d20; stroke: #60806a; stroke-width: .65; }
+.jg-contours { fill: none; stroke: #638369; stroke-width: .35; stroke-opacity: .46; }
+#jg-roads { stroke: #96b398; stroke-width: .3; stroke-dasharray: 1 .65; stroke-opacity: .63; }
+#jurassic-game .jg-map button { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%,-50%); min-height: unset; width: clamp(24px,3.7vw,41px); height: clamp(24px, 4.2vh, 35px); padding: 0; background: #192e24; border-color: #648675; color: #c9e5cf; font-size: clamp(.66rem,1.4vw,.91rem); }
+#jurassic-game .jg-map button[aria-pressed="true"] { color: #19150c; background: #e6ad6f; border-color: #ffd699; z-index: 2; }
+
+.jg-hud { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 13px; padding: 8px 14px; background: linear-gradient(#050807e8,#0508078f,transparent); color: #dfebe0; pointer-events: none; }
+.jg-hud div:not(.jg-hud-actions) { display: grid; gap: 2px; text-shadow: 1px 2px #000; }
+.jg-hud span { font-size: .65rem; letter-spacing: .08em; color: #b4c6b8; }
+.jg-hud b { font-size: clamp(1rem, 3vw, 1.45rem); }
+.jg-hud-power { margin-right: auto; }
+#jg-usage { display: flex; gap: 3px; height: 5px; }
+#jg-usage i { width: 10px; background: #8c9d8d31; }
+#jg-usage i.on { background: #99c17d; }
+#jg-usage i.on:nth-child(n+3) { background: #c09757; }
+#jg-usage i.on:nth-child(n+5) { background: #c56957; }
+.jg-hud-actions { display: flex; gap: 5px; pointer-events: auto; }
+#jurassic-game .jg-hud-actions button { min-height: 34px; padding: 4px 10px; background: #09130edc; }
+.jg-caption { position: absolute; z-index: 4; bottom: 54px; left: 50%; transform: translateX(-50%); font-size: clamp(.65rem,2vw,.83rem); width: max-content; max-width: 78%; text-align: center; margin: 0; padding: 6px 9px; color: #eee6ce; background: #060a07d9; pointer-events: none; }
+.jg-caption:empty { display: none; }
+.jg-look { position: absolute; z-index: 4; bottom: 9px; left: 10px; right: 10px; display: flex; justify-content: space-between; pointer-events: none; }
+#jurassic-game .jg-look button { pointer-events: auto; min-width: 42px; min-height: 40px; padding: 0 10px; font-size: 1.52rem; line-height: 1; background: #0e1712bc; color: #bbccbe; }
+#jurassic-game .jg-monitor-toggle { position: absolute; z-index: 5; bottom: 9px; left: 50%; transform: translateX(-50%); width: min(44%, 245px); min-height: 41px; padding: 4px 9px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: clamp(.68rem, 2.2vw,.86rem); color: #d0e0d2; background: #101e17ed; border-color: #799283; touch-action: none; }
+.jg-monitor-toggle b { line-height: .9; font-size: 1.6rem; }
+.jg-monitor-toggle[aria-expanded="true"] b { transform: rotate(180deg); }
+.jg-stage-message { position: absolute; z-index: 4; top: 23%; left: 50%; transform: translateX(-50%); width: min(90%, 495px); padding: 13px; white-space: pre-line; color: #b5d9bb; background: #050d09ec; border: 1px solid #54705c; font-size: clamp(.64rem,2.05vw,.85rem); line-height: 1.45; pointer-events: none; }
+.jg-stage[data-phase="grid"] .jg-stage-message { color: #f4b880; border-color: #946342; }
+.jg-cinematic { position: absolute; z-index: 6; inset: 0; overflow: hidden; background: #000; }
+.jg-stage[data-phase="rescue"] .jg-cinematic { background: linear-gradient(0deg,#d8a2624d,#0000),url("../assets/jurassic/night/helipad.webp") center / cover; animation: jg-dawn 10s both ease-in; }
+.jg-stage[data-phase="rescue"] .jg-cinematic::before { content: ""; position: absolute; inset: -80%; background: conic-gradient(from 0deg,#fffbe100,#fffbe194 12deg,#fffbe100 29deg); mix-blend-mode: screen; animation: jg-searchlight 4s linear infinite; }
+@keyframes jg-searchlight { to { transform: rotate(360deg); } }
+@keyframes jg-dawn { 0% { filter: brightness(.45); } 85%,100% { filter: brightness(1.96) sepia(.38); } }
+.jg-stage[data-phase="rescue"] .jg-caption { z-index: 7; }
+.jg-cinematic img { position: absolute; }
+.jg-pause-panel { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: #020604cb; overflow: auto; padding: 14px; }
+.jg-pause-panel > div { background: #121d17; padding: 17px; border: 1px solid #586c5f; width: min(100%, 405px); }
+.jg-pause-panel h2 { font-size: 2rem; margin-bottom: 13px; }
+.jg-pause-panel button { margin: 2px; }
+.jg-sandbox > div { width: min(100%, 715px); }
+#jg-events { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+#jurassic-game #jg-events button { font-size: .77rem; margin: 0; padding: 4px; }
+.jg-sandbox-footer { margin-top: 8px; }
+.jg-rotate { display: none; }
+.jg-stage[data-reduced="true"] *, .jg-stage[data-reduced="true"] *::before { animation: none !important; transition: none !important; }
+.jg-stage[data-reduced="true"][data-phase="grid"] .jg-office-art { filter: brightness(.20); }
+.jg-stage[data-paused="true"] *, .jg-stage[data-paused="true"] *::before { animation-play-state: paused !important; }
+.jg-stage:is([data-phase="rescue"], [data-phase="attack"]) .jg-hud { z-index: 8; background: transparent; }
+.jg-stage:is([data-phase="rescue"], [data-phase="attack"]) .jg-hud > div:not(.jg-hud-actions) { visibility: hidden; }
+
+@media (max-width: 650px) {
+  #jurassic-game { width: calc(100% - 14px); }
+  .jg-home, .jg-config { grid-template-columns: 1fr; }
+  .jg-home { gap: 16px; }
+  .jg-home h2 { font-size: clamp(4rem, 14.5vw, 6rem); }
+  .jg-home h2 br { display: none; }
+  .jg-home-feed { min-height: 170px; }
+  .jg-archive { grid-template-columns: 1fr; gap: 12px; }
+  .jg-records-group div { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .jg-archive[data-selected="true"] .jg-archive-browser { max-height: 220px; overflow: auto; }
+}
+@media (orientation: portrait) {
+  .jg-stage { height: min(56dvh, 56vw + 100px); min-height: 304px; }
+  .jg-monitor { grid-template-columns: minmax(0,1fr) 40%; gap: 4px; padding-inline: 5px; }
+  .jg-rotate { display: block; padding: 10px; text-align: center; color: var(--dim); font-size: .7rem; margin: 0; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .jg-stage { min-height: 253px; }
+  .jg-monitor { padding: 47px 8px 45px; grid-template-columns: minmax(0,1fr) max(27%,195px); }
+  .jg-island header { padding: 3px; }
+  .jg-island header small { display: none; }
+  .jg-caption { bottom: 46px; }
+  #jurassic-game .jg-monitor-toggle { min-height: 34px; bottom: 6px; }
+  .jg-look { bottom: 5px; }
+  #jurassic-game .jg-wall-panel button { min-height: 41px; }
+}
+
+/* Winter roster and analog research terminal */
+#jurassic-game[data-screen="home"] { background: #080b0a; }
+.jg-ingen { display: inline-flex; align-items: center; padding-right: 11px; }
+.jg-ingen img { display: block; width: 47px; height: 35px; object-fit: contain; filter: invert(1) sepia(.13); mix-blend-mode: screen; clip-path: inset(2px); }
+.jg-home { position: relative; isolation: isolate; grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); gap: 36px; }
+.jg-home::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,#070a09 0%,#070a09ed 33%,#070a0961 70%,#070a0970), url("../assets/jurassic/night/home-watch.webp") 67% 54% / cover; }
+.jg-home h2 { color: #d5d8ce; text-shadow: 0 2px 32px #000, 2px 0 #7d877c88; }
+.jg-home-feed { border-color: #36403b; background: #070b09; }
+.jg-home-art { background: linear-gradient(0deg,#090c0ae0,transparent 53%,#0b161841), url("../assets/jurassic/night/home-watch.webp") 67% 56% / cover; filter: saturate(.68) brightness(.78); }
+#jurassic-game .jg-home-modes button:not(.jg-primary) { background: #0c1410dd; }
+.jg-roster { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; margin-bottom: 24px; }
+#jurassic-game .jg-roster button { padding: 8px; min-height: 58px; text-align: left; }
+.jg-roster small { display: block; font-size: .69rem; margin-top: 3px; opacity: .74; }
+#jurassic-game .jg-roster [aria-pressed="true"] { color: var(--amber); background: #282118; border-color: #a27d54; }
+#jurassic-game .jg-roster [data-complete="true"]::after { content: "Logged"; display: block; margin-top: 4px; color: #a0c799; font-size: .64rem; }
+.jg-pay { width: min(100%,480px); margin: 12px auto 17px; text-align: left; color: #26261a; background: #c7c1a4; padding: 17px 22px; border: 1px solid #717164; box-shadow: 4px 7px 0 #0005; }
+.jg-pay > span { display: block; font-size: .66rem; letter-spacing: .1em; }
+.jg-pay > strong { display: block; margin: 6px 0 9px; font-size: 1.32rem; }
+.jg-pay dl { display: grid; grid-template-columns: 38% 1fr; gap: 4px; padding: 8px 0; border-block: 1px dotted #575744; font-size: .76rem; }
+.jg-pay dd { margin: 0; font-weight: 700; }
+.jg-pay p { margin-bottom: 0; font-size: .73rem; }
+
+.jg-archive { grid-template-columns: minmax(210px,.68fr) minmax(0,1.32fr); gap: 22px; background: #0b100e; }
+.jg-archive-browser h2 { font-size: clamp(1.65rem,3.5vw,3rem); }
+.jg-records-group { margin: 12px 0; }
+.jg-records-group div { display: grid; grid-template-columns: 1fr; gap: 2px; }
+#jurassic-game .jg-records-group button { min-height: 34px; display: flex; align-items: center; border-color: #2d3932; gap: 4px; background: #101713; }
+.jg-records-group button img { flex: none; width: 56px; height: 34px; object-fit: cover; object-position: 50% 40%; border-right: 1px solid #222f2a; }
+.jg-record { background: #0a0f0d; border-color: #455046; overflow: hidden; }
+.jg-record-image { background: #040604; overflow: hidden; border-bottom: 1px solid #586455; }
+.jg-record-image img { width: 100%; aspect-ratio: 1.46; max-height: 510px; object-fit: cover; object-position: 50% 42%; }
+.jg-record-image::after { content: ""; pointer-events: none; position: absolute; inset: 0; background: linear-gradient(0deg,#000c 0%,transparent 26%), repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 5px); }
+.jg-record-image span { z-index: 1; bottom: 12px; border: 1px solid #4b6355; color: #c3d8c3; font-size: .67rem; }
+.jg-record-image .jg-record-film { inset: auto 10px 12px auto; color: #a5b7a6; }
+.jg-record-body { padding: 16px 19px 19px; }
+.jg-record-title h3 { text-transform: uppercase; letter-spacing: .04em; }
+.jg-record-title p { margin: 4px 0 12px; font-style: italic; }
+.jg-record-body dl { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 9px 0; border-block: 1px solid #324139; }
+.jg-record-body dd { color: #c6d5c7; }
+.jg-record-body > a { font-size: .72rem; }
+
+.jg-opening { background: #02060585; }
+.jg-flood { background: linear-gradient(90deg,#0105039c,transparent 22%,transparent 79%,#010503a6),
+  radial-gradient(ellipse at 51% 8%,#e2dfbb80,#bdcfc830 47%,#0103029c 84%); box-shadow: inset 0 0 28px #0006; }
+.jg-opening::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg,#010303d2,transparent 16%,transparent 82%,#010303dd); }
+.jg-opening .jg-door-animal { z-index: 1; width: 117%; left: -27%; top: 16%; opacity: .025; filter: brightness(.22) saturate(.44) drop-shadow(3px 7px 8px #000e); transition: opacity .065s, filter .065s; }
+.jg-opening .jg-door-animal[data-species="dilophosaurus"] { left: -24%; top: 18%; width: 114%; }
+.jg-opening .jg-door-animal[data-species="carnotaurus"] { left: -19%; top: 9%; }
+.jg-opening.jg-east .jg-door-animal { left: 17%; transform: scaleX(-1); }
+.jg-opening[data-light="true"] .jg-door-animal { opacity: .97; filter: brightness(.69) saturate(.59) drop-shadow(2px 7px 9px #000e); }
+.jg-door-animal { mask-image: linear-gradient(#000 0 79%, transparent 100%); }
+.jg-opening[data-arriving="true"] .jg-door-animal { animation: jg-threshold .3s ease-out both; }
+@keyframes jg-threshold { from { translate: var(--door-entry, -16%) 0; } to { translate: 0 0; } }
+.jg-opening.jg-east { --door-entry: 16%; }
+.jg-opening[data-light="true"] .jg-flood { opacity: .85; }
+.jg-opening .jg-shutter { z-index: 2; }
+
+.jg-stage[data-phase="blackout"] .jg-hud { background: none; }
+.jg-stage[data-phase="blackout"] .jg-hud > div:not(.jg-hud-actions) { visibility: hidden; }
+.jg-stage[data-phase="blackout"] .jg-hud button { opacity: .3; }
+.jg-stage[data-phase="blackout"] .jg-hud button:hover,
+.jg-stage[data-phase="blackout"] .jg-hud button:focus-visible { opacity: 1; }
+
+.jg-stage[data-phase="rescue"][data-dawn="true"] .jg-cinematic { display: grid; place-content: center; background: #040606; animation: none; }
+.jg-stage[data-phase="rescue"][data-dawn="true"] .jg-cinematic::before { display: none; }
+#jg-dawn-clock { color: #d1e0ce; font-size: clamp(2.6rem,9vw,6rem); letter-spacing: .10em; text-shadow: 0 0 23px #a7ccb988; }
+.jg-stage[data-phase="attack"] .jg-cinematic::after { content: ""; position: absolute; inset: 0; opacity: .34; background: repeating-linear-gradient(0deg,#000c 0 2px,#becab533 3px,transparent 5px),radial-gradient(ellipse,transparent 20%,#000a 100%); pointer-events: none; animation: jg-impact-noise 1.25s both; }
+@keyframes jg-impact-noise { 0% { transform: translateY(6%); opacity: 0; } 22% { transform: translateY(-2%); opacity: .62; } 33% { transform: translateY(3%) scale(1.12); opacity: .33; } 100% { opacity: 0; } }
+
+@media (max-width:650px) {
+  .jg-home, .jg-archive { grid-template-columns: 1fr; }
+  .jg-roster { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .jg-records-group div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .jg-record-image .jg-record-film { display: none; }
+}
+
+/* Full-screen terminal and the outpost's fixed hall views. */
+#jurassic-game, #jurassic-game[data-screen="shift"] {
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow-x: hidden;
+  box-shadow: none;
+}
+html:has(#jurassic-game[open]) { overflow: hidden; }
+.jg-header, .jg-footer { padding-inline: max(16px,calc((100vw - 1160px) / 2)); }
+.jg-home { min-height: max(575px, calc(100dvh - 117px)); align-items: center; padding-inline: max(20px, calc((100vw - 1120px) / 2)); }
+.jg-home-feed { min-height: clamp(300px, 64vh, 680px); }
+.jg-page { width: min(100%, 1260px); margin-inline: auto; }
+.jg-stage { height: 100dvh; }
+#jurassic-game.jg-menu-cut::after {
+  content: "";
+  position: fixed;
+  z-index: 12;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg,#c0d4c490 0 1px,#131d188c 2px 6px,transparent 7px 11px);
+  mix-blend-mode: screen;
+  animation: jg-menu-sync .23s steps(4,end) both;
+}
+@keyframes jg-menu-sync {
+  0% { transform: translateY(-26%); opacity: .58; }
+  43% { transform: translateY(8%); opacity: .38; }
+  100% { transform: translateY(12%); opacity: 0; }
+}
+@media (prefers-reduced-motion:reduce) { #jurassic-game.jg-menu-cut::after { display: none; } }
+
+.jg-opening {
+  --hall: url("../assets/jurassic/night/outpost-west.webp");
+  background: #070806;
+}
+.jg-opening.jg-east { --hall: url("../assets/jurassic/night/outpost-east.webp"); }
+.jg-hall-plate {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#02040388,transparent 21% 81%,#0204039b),var(--hall) center / cover;
+  filter: brightness(.135) saturate(.61);
+  transition: filter .105s ease-out;
+}
+.jg-opening[data-light="true"] .jg-hall-plate { filter: brightness(.86) saturate(.73); }
+.jg-opening.jg-east[data-light="true"] .jg-hall-plate { filter: brightness(.72) saturate(.68); }
+.jg-opening[data-light="true"] .jg-flood { opacity: .49; }
+.jg-opening .jg-door-animal,
+.jg-opening .jg-outage-animal {
+  position: absolute;
+  left: -11%;
+  top: 10%;
+  width: 115%;
+  z-index: 1;
+  max-width: none;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 57%,#000c 71%,transparent 100%);
+}
+.jg-opening .jg-door-animal[data-species] { top: 12%; left: -14%; width: 116%; opacity: .09; filter: brightness(.26) saturate(.56); }
+.jg-opening.jg-east .jg-door-animal[data-species] { left: 11%; }
+.jg-opening .jg-door-animal[data-species="rex"] { top: 4%; left: -6%; width: 118%; }
+.jg-opening[data-light="true"] .jg-door-animal[data-species] {
+  filter: brightness(.76) saturate(.66) drop-shadow(9px 7px 11px #000d);
+  opacity: .98;
+}
+.jg-watch-window {
+  --window-hall: url("../assets/jurassic/night/outpost-west.webp");
+  position: absolute;
+  width: 4.9%;
+  height: 26%;
+  top: 30%;
+  left: 4.35%;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b110d;
+  border: max(3px,.32vw) solid #282a22;
+  box-shadow: 0 1px 3px #000, inset 0 0 5px #000;
+}
+.jg-east-window { --window-hall: url("../assets/jurassic/night/outpost-east.webp"); width: 3.9%; left: 94.9%; }
+.jg-watch-window::before, .jg-watch-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--window-hall) 48% 31% / auto 160%;
+  filter: brightness(.18);
+  transition: filter .1s ease-out;
+}
+.jg-watch-window[data-light="true"]::before { filter: brightness(.68) saturate(.65); }
+.jg-watch-window::after {
+  background: linear-gradient(130deg,#75857828,transparent 35% 69%,#0b120ebf),repeating-linear-gradient(0deg,transparent 0 15%,#13161048 15% 16%);
+  filter: none;
+}
+.jg-watch-window img {
+  position: absolute;
+  width: 178%;
+  max-width: none;
+  left: -55%;
+  top: -12%;
+  filter: brightness(.5) saturate(.55);
+}
+.jg-east-window img { transform: scaleX(-1); left: -24%; }
+
+.jg-map-office {
+  position: absolute;
+  top: 93%;
+  left: 49%;
+  transform: translate(-50%,-50%);
+  color: #f7d2a6;
+  background: #111913;
+  padding: 2px 4px;
+  border: 1px solid #a87f51;
+  font-size: clamp(.56rem, 1.7vw, .8rem);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.jg-map-office i { display: inline-block; width: 5px; height: 5px; background: #e9b380; border-radius: 50%; }
+#jg-roads .jg-office-route { stroke: #e0a86c; stroke-width: .55; stroke-dasharray: none; }
+#jg-transcript { margin-top: 13px; font-size: .79rem; color: #c2cfc1; }
+#jg-transcript p { line-height: 1.35; }
+
+.jg-stage[data-phase="blackout"] { background: #030403; }
+.jg-stage[data-phase="blackout"] .jg-office { visibility: visible; }
+.jg-stage[data-phase="blackout"] .jg-pan { opacity: 1; }
+.jg-stage[data-phase="blackout"] .jg-office-art { filter: brightness(.148) saturate(.29); }
+.jg-stage[data-phase="blackout"] .jg-wall-panel { visibility: hidden; }
+.jg-stage[data-phase="blackout"] .jg-hall-plate { filter: brightness(.09) saturate(.36); }
+.jg-stage[data-phase="blackout"] .jg-shutter { filter: brightness(.24) saturate(.4); }
+.jg-stage[data-phase="blackout"] .jg-watch-window { opacity: .34; }
+.jg-stage[data-phase="blackout"] .jg-look { opacity: .23; }
+.jg-opening .jg-outage-animal[data-species] {
+  opacity: .87;
+  filter: brightness(.29) saturate(.46) drop-shadow(8px 6px 9px #000);
+  animation: jg-in-dark .95s ease-out both;
+}
+.jg-opening.jg-east .jg-outage-animal { left: 10%; transform: scaleX(-1); }
+@keyframes jg-in-dark {
+  from { filter: brightness(.07) saturate(.30); translate: var(--door-entry,-16%) 0; opacity: 0; }
+  to { filter: brightness(.29) saturate(.46); translate: 0; opacity: .87; }
+}
+
+.jg-stage[data-phase="attack"] .jg-cinematic { background: #050705; animation: none; }
+.jg-stage[data-phase="attack"] .jg-cinematic img[data-species] {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 37%;
+  transform-origin: var(--impact-origin, 50%) 50%;
+  animation: jg-camera-lunge 1.12s cubic-bezier(.16,.69,.33,.97) both;
+}
+.jg-stage[data-attack-side="west"] { --impact-origin: 35%; }
+.jg-stage[data-attack-side="east"] { --impact-origin: 64%; }
+@keyframes jg-camera-lunge {
+  0% { transform: scale(1.01) rotate(-1.5deg); filter: brightness(.24) contrast(1.15); }
+  13% { transform: scale(1.10) rotate(.7deg); filter: brightness(.53) contrast(1.04); }
+  25% { transform: scale(1.33) translateX(-1.3%) rotate(-2.6deg); filter: brightness(1.4) contrast(1.18); }
+  36% { transform: scale(1.43) translateX(1.7%) rotate(1.8deg); filter: brightness(.94) contrast(1.16); }
+  59% { transform: scale(1.54) rotate(-.7deg); filter: brightness(.61) contrast(1.15); }
+  100% { transform: scale(1.60); filter: brightness(.16) contrast(1.22); }
+}
+.jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic img { visibility: hidden; }
+.jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic::after {
+  opacity: .68;
+  background: repeating-linear-gradient(0deg,#101a148e 0 2px,#86918774 3px,transparent 5px),
+    repeating-linear-gradient(94deg,#263c30a0 1px,#000 5px,#53675a66 8px);
+  animation: jg-signal-loss .21s steps(3,end) infinite;
+}
+@keyframes jg-signal-loss { to { transform: translate(1%,3%) scale(1.11); } }
+.jg-stage[data-reduced="true"][data-phase="attack"] .jg-cinematic img[data-species] { transform: none; filter: brightness(.69); opacity: 1; }
+.jg-sandbox { grid-template-rows: minmax(0,1fr); }
+.jg-sandbox > div { display: flex; max-height: calc(100dvh - 28px); min-height: 0; flex-direction: column; overflow: hidden; }
+#jg-events { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.jg-sandbox-footer { display: flex; flex: none; flex-wrap: wrap; }
+
+@media (max-width:650px) {
+  .jg-home { min-height: 0; }
+  .jg-home-feed { min-height: 190px; }
+}
+@media (orientation:portrait) {
+  .jg-stage { height: min(65dvh, 62vw + 112px); }
+  .jg-gameplay { min-height: 100dvh; }
+}
+@media (max-height:480px) and (orientation: landscape) {
+  .jg-home { min-height: 600px; }
 }

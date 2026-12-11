@@ -351,7 +351,7 @@ class Park:
     def tick(self, now):
         state = self.state
         self.failure_until = {key:end for key,end in self.failure_until.items() if end > now}
-        if state.get('mission'):
+        if state.get('mission') or state.get('night'):
             self.last_step = now
             return
         if state['scene'] and state['scene'].get('until',now+1) <= now:
@@ -438,6 +438,10 @@ class Park:
             raise ValueError('Invalid park selection.')
         if command == 'sync':
             return
+        if command == 'night':
+            self.night_signal(data, now)
+            return
+        state.pop('night', None)
         if command == 'shift':
             self.shift_signal(key, data, now)
             return
@@ -568,6 +572,33 @@ class Park:
             self.room = token_urlsafe(18) if data.get('on') is True else None
         else:
             raise ValueError('Unknown park control.')
+
+    def night_signal(self, data, now):
+        phase = data.get('key')
+        overlay = data.get('overlay', '')
+        side = data.get('side', '')
+        species = data.get('species', '')
+        serial = data.get('serial', 0)
+        if (phase not in ('menu', 'normal', 'grid', 'survival', 'investigation', 'blackout', 'attack', 'rescue', 'sunrise', 'holiday')
+                or overlay not in ('', 'thunder', 'shutter', 'footstep', 'charge', 'observation')
+                or side not in ('', 'west', 'east')
+                or species not in ('', *self.species)
+                or type(serial) is not int or serial < 0
+                or any(type(data.get(key)) is not bool for key in ('monitor', 'west', 'east', 'reduced'))):
+            raise ValueError('Invalid night shift signal.')
+        intensity = number(data.get('intensity'), 0, 1)
+        power = number(data.get('power'), 0, 100)
+        phase_age = number(data.get('phaseAge', 0), 0, 1500)
+        effect_age = number(data.get('effectAge', 0), 0, 1500)
+        previous = self.state.get('night', {})
+        self.state.pop('mission', None)
+        self.state['night'] = dict(
+            phase=phase, power=power, reduced=data['reduced'], monitor=data['monitor'], west=data['west'], east=data['east'],
+            since=previous['since'] if previous.get('phase') == phase else now - phase_age,
+            overlay=overlay, side=side, species=species, serial=serial, intensity=intensity,
+            effect_at=previous['effect_at'] if previous.get('serial') == serial else now - effect_age,
+        )
+        self.state.update(incident=None, ambient=None, scene=None, tour=None, events=[])
 
     def shift_signal(self, signal, data, now):
         zone, weather, reduced = data.get('zone'), data.get('weather'), data.get('reduced')

@@ -5,12 +5,17 @@ const replacement = { click:'relay', scan:'relay', fence:'static', restored:'wel
 const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','raptor','brachiosaurus','dilophosaurus','frill','denied','expense','mirror',
   'triceratops','gallimimus','parasaurolophus','stegosaurus','ankylosaurus','spinosaurus','carnotaurus','compy','pteranodon','mosasaurus','distant','footstep','breath',
   'rain','jungle','wind','thunder','generator','gate','metal','relay','failed','static','vehicle','shutdown','helicopter','alarm','bells',
-  'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security']);
+  'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security',
+  'night-orientation','night-airlift','night-rescue','night-menu','night-music-box',
+  'night-call-1','night-call-2','night-call-3','night-call-4','night-call-5',
+  'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
+  'night-office-fan','night-field-charge','night-field-impact','night-field-hit']);
 
 export function jurassicAudio() {
   let context, output, muted = false, routed = true, ready = false, session, sequence = 0, generation = 0, score;
-  let levels = { ambience:.62, roar:.65, music:.46 };
+  let levels = { ambience:.62, roar:.65, music:.46, master:1 };
   const buffers = new Map(), active = new Set(), loops = new Map();
+  const channels = new Map(), channelVersions = new Map();
 
   function unlock() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -37,7 +42,7 @@ export function jurassicAudio() {
   }
 
   function updateVolume() {
-    if (context) output.gain.setTargetAtTime(muted || !routed ? 0 : .83, context.currentTime,.035);
+    if (context) output.gain.setTargetAtTime(muted || !routed ? 0 : .83 * levels.master, context.currentTime,.035);
   }
 
   function chain(buffer,pan,volume) {
@@ -59,11 +64,18 @@ export function jurassicAudio() {
     const frame = generation;
     const actual = audioAssets.has(key) ? key : replacement[key];
     if (!actual) return false;
+    const channel = options.channel;
+    if (channel) stopChannel(channel);
+    const channelVersion = channelVersions.get(channel);
     let buffer = await load(actual);
     if (!buffer && replacement[key] && replacement[key] !== actual) buffer = await load(replacement[key]);
-    if (!buffer || frame !== generation || muted || !routed) return false;
+    if (!buffer || frame !== generation || channelVersions.get(channel) !== channelVersion || muted || !routed) return false;
     const volume = options.music ? levels.music * .74 : species.has(key) ? levels.roar : 1;
     const { source } = chain(buffer,pan,volume * intensity);
+    if (channel) {
+      channels.set(channel, source);
+      source.addEventListener('ended', () => { if (channels.get(channel) === source) channels.delete(channel); });
+    }
     if (options.music) {
       if (score) { try { score.stop(); } catch {} }
       score = source;
@@ -73,6 +85,13 @@ export function jurassicAudio() {
     else source.start(0,offset);
     if (options.wait) await new Promise(resolve => source.addEventListener('ended', resolve, { once:true }));
     return true;
+  }
+
+  function stopChannel(channel) {
+    channelVersions.set(channel, (channelVersions.get(channel) || 0) + 1);
+    const source = channels.get(channel);
+    if (source) { try { source.stop(); } catch {} }
+    channels.delete(channel);
   }
 
   function layers(wanted) {
@@ -105,10 +124,16 @@ export function jurassicAudio() {
     for (const entry of loops.values()) entry.cancelled = true;
     loops.clear();
     for (const source of active) { try { source.stop(); } catch {} }
-    active.clear(); score = null;
+    active.clear(); channels.clear(); score = null;
   }
 
-  function configure(value) { levels = { ...levels, ...value }; }
+  function configure(value) {
+    if (value.master !== undefined && levels.master !== value.master) {
+      levels.master = value.master;
+      updateVolume();
+    }
+    levels = { ...levels, ...value };
+  }
 
   function update(state) {
     configure(state.settings);
@@ -153,7 +178,8 @@ export function jurassicAudio() {
     }
   }
 
-  return { unlock, cue, update, stop, configure,
+  return { unlock, cue, update, stop, stopChannel, configure, layers,
+    preload(keys) { if (context) for (const key of keys) void load(key); },
     theme() { if (unlock()) void cue('theme',.71,0,{music:true}); },
     enabled() { return !muted; }, ready() { return ready; },
     mute(value) { muted=value; updateVolume(); if (muted) stop(); else unlock(); },

@@ -1,512 +1,951 @@
+﻿import { catalog, clamp, parkMedia } from './jurassic-world.js';
+import { attackBeat, calls, cameras, connections, difficulties, nights, nightShift, scenarios } from './jurassic-shifts.js';
 import { jurassicAudio } from './jurassic-audio.js';
-import { actions, nightShift, shifts, zones } from './jurassic-shifts.js';
-import { catalog, parkMedia } from './jurassic-world.js';
+import { dossierArt, nightCamera, preloadNight, strikeArt, thresholdArt } from './jurassic-night-visuals.js';
 import { getStored, setStored } from './storage.js';
 
-const initialRecords = ['rex', 'triceratops', 'brachiosaurus'];
-const teamNames = { ranger:'Ranger', tech:'Technician' };
-const weatherNames = { clear:'Clear', dusk:'Dusk', storm:'Thunderstorm', night:'Blackout' };
-const zonePan = { triceratops:-.45, raptor:-.24, rex:.42, brachiosaurus:.30 };
-const array = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+const defaults = { difficulty: 'standard', minutes: 6, intro: true, tree: true,
+  captions: true, reduced: false, audio: true, volume: .8, seed: '' };
+const durations = [6, 12, 18, 24];
+const names = { raptor: 'Velociraptor', dilophosaurus: 'Dilophosaurus', rex: 'Tyrannosaurus rex', carnotaurus: 'Carnotaurus' };
+const fieldNotes = {
+  rex: 'The subject stopped outside the south outpost when its generator tripped. It remained by the wall for eleven minutes. The scrape on the exterior housing sits above the doorframe.',
+  raptor: 'Personnel found three fresh claw marks below the west shutter after a routine head count. All three were on the interior face of the steel.',
+  dilophosaurus: 'Maintenance logged a film on the east service camera after lights-out. Audio from the bay still picked up a call after the animal stopped appearing on video.',
+  carnotaurus: 'Freight tunnel footage shows the subject withdrawing into the dark whenever the camera turns. The last intact frame places it just past the loading stripe.',
+};
+const failure = 'CRITICAL SYSTEM FAILURE\nPRIMARY POWER GRID      OFFLINE\nPERIMETER CONTAINMENT   OFFLINE\nEXTERNAL COMMUNICATIONS LIMITED\nSTAND BY FOR AUXILIARY POWER';
+const audioKeys = ['metal', 'breath', 'dilophosaurus', 'frill', 'helicopter', 'shutdown', 'thunder',
+  'dispatch-recovery', 'night-rescue', 'night-music-box', 'night-menu', 'night-shutter-down', 'night-shutter-up',
+  'night-crt-on', 'night-crt-off', 'night-crt-switch', 'night-office-fan', 'night-field-charge',
+  'night-field-impact', 'night-field-hit', 'night-signal-loss'];
+const callLengths = [17.5, 15, 13.6, 13.2, 14.4];
+const lightingPriority = { thunder: 20, shutter: 30, observation: 30, footstep: 70, charge: 70 };
+const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const press = (control, value) => control.setAttribute('aria-pressed', String(value));
+const soundDirection = side => side === 'west' ? -.83 : side === 'east' ? .83 : 0;
 
-function stored(key) {
-  try { return JSON.parse(getStored(key) || '{}') || {}; }
-  catch { return {}; }
+function readSettings() {
+  try {
+    const saved = { ...defaults, ...JSON.parse(getStored('jurassic-night') || '{}') };
+    saved.minutes = durations.includes(saved.minutes) ? saved.minutes : defaults.minutes;
+    saved.difficulty = Object.hasOwn(difficulties, saved.difficulty) ? saved.difficulty : defaults.difficulty;
+    return saved;
+  } catch {
+    return { ...defaults };
+  }
 }
 
-function element(tag, value) {
-  const node = document.createElement(tag);
-  if (value) node.textContent = value;
-  return node;
-}
-
-function button(label, operation, detail) {
-  const control = element('button');
-  control.type = 'button';
-  control.append(element('strong', label));
-  if (detail) control.append(element('small', detail));
-  control.onclick = operation;
-  return control;
-}
-
-function facts(target, entries) {
-  target.replaceChildren(...entries.map(([label, value]) => {
-    const group = element('div');
-    group.append(element('dt', label), element('dd', String(value)));
-    return group;
-  }));
-}
-
-export function makeParkGame(dialog, getConnection, { freeplay, exit, restore }) {
-  const $ = key => document.getElementById('jg-' + key);
-  const set = (key, value) => { if ($(key).textContent !== value) $(key).textContent = value; };
-  const audio = jurassicAudio();
-  const preferences = stored('park-shift-settings');
-  const settings = { assist: preferences.assist === true, reduced: preferences.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches, audio: preferences.audio !== false };
-  const saves = stored('park-shift-progress');
-  const completed = new Set(array(saves.completed));
-  const records = new Set([...initialRecords, ...array(saves.records)]);
-  const entry = key => shifts.findIndex(shift => shift.id === key);
-  const accessible = index => index === 0 || completed.has(shifts[index - 1].id);
-
-  let engine, camera, cameraPromise, screen, paused, frame, lastFrame, lastPaint, terminalTimer, working;
-  let run = 0, alertId = 0, recordKey = 'rex', playingRecord, atlas, credits, archivePromise, actionKey;
-  let connection, connecting, blockedRun, heartbeat, sending, inFlight, sent, desired, departure = Promise.resolve();
-  let briefingStatus = '';
-  const cameraButtons = new Map(Object.entries(zones).map(([key, zone]) => {
-    const control = button(zone.short, () => { engine?.observe(key); refresh(); }, 'Quiet');
-    control.setAttribute('aria-label', `${zone.label}, camera ${zone.camera}`);
-    $('sector-nav').append(control);
-    return [key, control];
-  }));
-
-  function saveProgress() {
-    setStored('park-shift-progress', JSON.stringify({ completed:[...completed], records:[...records] }));
-  }
-
-  function saveSettings() {
-    setStored('park-shift-settings', JSON.stringify(settings));
-    $('assist').checked = settings.assist;
-    $('reduced').checked = settings.reduced;
-    $('audio-setting').checked = settings.audio;
-    $('sound').setAttribute('aria-pressed', String(settings.audio));
-    $('sound').setAttribute('aria-label', settings.audio ? 'Mute park audio' : 'Enable park audio');
-  }
-
-  function sound(on) {
-    settings.audio = on;
-    audio.mute(!on);
-    saveSettings();
-    if (on && screen === 'home') audio.theme();
-    if (on && screen === 'shift') refresh();
-  }
-
-  function show(name) {
-    screen = name;
-    dialog.dataset.screen = name;
-    for (const item of dialog.querySelectorAll('[data-jg-screen]')) item.hidden = item.dataset.jgScreen !== name;
-    $('back').hidden = ['home', 'shift'].includes(name);
-    $('content').scrollTop = 0;
-    if (name !== 'shift') camera?.hidden();
-    if (name === 'home') set('archive-count', `${records.size} specimen records available`);
-    if (name === 'archive') void loadArchive();
-    if (name === 'briefing') showBriefing();
-    if (name === 'settings') saveSettings();
-  }
-
-  function showBriefing() {
-    $('shifts').replaceChildren(...shifts.map((shift, index) => {
-      const launch = button('', () => start(shift.id));
-      launch.replaceChildren();
-      const tag = element('span', shift.time);
-      tag.className = 'jg-shift-number';
-      const brief = element('span');
-      brief.append(element('strong', shift.title), element('small', shift.brief));
-      const status = completed.has(shift.id) ? 'Replay' : accessible(index) ? 'Start' : 'Locked';
-      launch.append(tag, brief, element('em', status));
-      launch.disabled = !accessible(index);
-      if (launch.disabled) launch.title = `Complete ${shifts[index - 1].title} first`;
-      launch.setAttribute('aria-label', `${status} · ${shift.title}`);
-      return launch;
-    }));
-    if (briefingStatus) $('shifts').prepend(element('p', briefingStatus));
-  }
-
-  function cameraView(view) {
-    if (!cameraPromise) {
-      cameraPromise = import('./jurassic-camera.js').then(({ parkCamera }) => {
-        camera = parkCamera($('camera'));
-        if (screen === 'shift' && dialog.open) refresh();
-      }).catch(() => { $('camera').dataset.mode = 'poster'; });
+function treeBridge(getConnection, update, restore) {
+  let owner, join, leave = Promise.resolve(), desired, enabled = false, request, heartbeat, sent;
+  let generation = 0;
+  function send(station, payload) {
+    const { phaseAt, effectAt, ...message } = payload;
+    if (message.command === 'night') {
+      const now = performance.now();
+      message.phaseAge = clamp(Math.max(0, now - phaseAt) / 1000, 0, 1500);
+      message.effectAge = clamp(Math.max(0, now - effectAt) / 1000, 0, 1500);
     }
-    camera?.show(view);
+    return station.link.command({ ...message, token: station.token });
   }
 
-  function start(id) {
-    if (!accessible(entry(id))) return;
-    abandon();
-    engine = nightShift(id, settings);
-    paused = false;
-    working = true;
-    alertId = 0;
-    lastFrame = lastPaint = 0;
-    actionKey = undefined;
-    briefingStatus = '';
-    audio.stop();
-    if (settings.audio) {
-      audio.unlock();
-      if (id === shifts[0].id) void audio.cue('journey', .8, 0, { music:true, length:11 });
-    }
-    show('shift');
-    pause(false);
-    refresh();
-    frame = requestAnimationFrame(tick);
-    void linkTree(false);
-  }
-
-  function tick(timestamp) {
-    if (!working) return;
-    if (!paused && !document.hidden && lastFrame) engine.advance((timestamp - lastFrame) / 1000);
-    lastFrame = timestamp;
-    if (timestamp - lastPaint > 90) { lastPaint = timestamp; refresh(); }
-    if (working) frame = requestAnimationFrame(tick);
-  }
-
-  function pause(value) {
-    paused = value;
-    lastFrame = 0;
-    $('pause-panel').hidden = !value;
-    $('task').hidden = $('crews').hidden = $('dispatch').hidden = value;
-    $('pause').hidden = value;
-    if (value) audio.stop();
-    if (screen === 'shift' && engine) refresh();
-    if (value) $('resume').focus({ preventScroll:true });
-  }
-
-  function refresh() {
-    if (!engine || screen !== 'shift') return;
-    const state = engine.snapshot();
-    const { call, mission, selected, pending, crews } = state;
-    const job = Object.values(crews).find(item => item?.zone === selected);
-    const selectedClear = state.cleared.some(item => item.zone === selected && state.now - item.at < 4);
-    const signal = state.state === 'failed' ? 'breach' : state.state === 'complete' ? 'complete' : call?.critical ? 'critical' : job ? 'responding' : call?.type === 'camera' ? 'offline' : call ? 'call' : selectedClear ? 'clear' : 'normal';
-    const zone = zones[selected];
-    const outage = call?.type === 'camera' && state.state === 'active';
-    const { weather } = mission;
-    const view = { zone:selected, weather, signal:outage ? 'offline' : signal === 'breach' && settings.reduced ? 'critical' : signal, reduced:settings.reduced, paused:paused || document.hidden || (signal === 'breach' && settings.reduced) };
-    $('feed').dataset.zone = selected;
-    $('feed').dataset.signal = view.signal;
-    $('feed').toggleAttribute('data-breach', state.state === 'failed');
-    $('feed').toggleAttribute('data-scare', state.state === 'failed' && !settings.reduced);
-    set('shift-name', mission.title);
-    set('shift-date', `${mission.time} · ${weatherNames[weather]}`);
-    set('progress', `${state.won} / ${mission.calls.length} calls cleared`);
-    set('camera-id', `CAM ${zone.camera}`);
-    set('camera-name', zone.label);
-    const cameraMode = $('camera').dataset.mode;
-    set('camera-state', state.state === 'failed' ? 'BREACH' : paused ? 'PAUSED' : outage ? 'BACKUP AUDIO' : call?.critical ? 'AT RISK' : cameraMode === 'poster' ? 'STILL FEED' : cameraMode !== 'live' ? 'TUNING' : 'LIVE');
-    set('camera-caption', state.state === 'failed' ? 'The perimeter has been breached.' : outage ? 'Main feed offline. Battery microphone active.' : '');
-    $('pause').disabled = state.state !== 'active';
-    cameraView(view);
-    if (!paused && !document.hidden) audio.update({ session:`shift-${run}`, weather:weather === 'storm' ? 'thunder' : weather === 'night' ? 'rain' : weather, main:true, settings:{ roar:.85, music:.53, ambience:.45 }, events:[] });
-
-    for (const [key, control] of cameraButtons) {
-      const item = pending.find(incident => incident.zone === key);
-      const crew = Object.values(crews).find(entry => entry?.zone === key);
-      const status = state.state !== 'active' ? key === state.failed ? 'Breached' : 'Closed' : item?.critical ? 'At risk' : crew ? 'En route' : item ? 'Needs you' : 'Quiet';
-      control.setAttribute('aria-pressed', String(key === selected));
-      control.toggleAttribute('data-alert', state.state === 'active' && Boolean(item && !crew));
-      control.toggleAttribute('data-critical', state.state === 'active' ? Boolean(item?.critical) : key === state.failed);
-      control.lastChild.textContent = status;
-      control.disabled = paused || state.state !== 'active';
-    }
-    set('ranger', crews.ranger ? `${zones[crews.ranger.zone].short} · ${crews.ranger.remaining}s` : 'Available');
-    set('tech', crews.tech ? `${zones[crews.tech.zone].short} · ${crews.tech.remaining}s` : 'Available');
-    renderCall(state, job);
-    if (!paused) dispatchNotes(state);
-    const urgent = pending.find(item => item.critical) || pending[0];
-    const treeSignal = !call && urgent && state.state === 'active' ? urgent.critical ? 'critical' : 'call' : signal;
-    desired = { command:'shift', key:treeSignal, zone:!call && urgent ? urgent.zone : selected, weather, reduced:settings.reduced };
-    syncTree();
-    if (state.state !== 'active' && working) conclude(state);
-  }
-
-  function renderCall(state, job) {
-    const { call, pending, crews, next } = state;
-    const terminal = state.state !== 'active';
-    const urgent = [...pending].sort((a,b) => a.remaining - b.remaining)[0];
-    $('task').toggleAttribute('data-critical', Boolean(call?.critical) || state.state === 'failed');
-    set('task-state', terminal ? 'Shift ended' : call ? call.critical ? 'Containment at risk' : `Response ${call.progress} of ${call.total}` : urgent ? 'Other cameras need attention' : 'Monitoring park');
-    set('task-title', terminal ? state.state === 'failed' ? 'Perimeter breached' : 'All paddocks secure' : call?.title || (urgent ? `${zones[urgent.zone].short} needs a response` : 'No calls on this camera'));
-    set('task-time', !terminal && call ? `${call.remaining}s` : '');
-    set('observation', terminal ? '' : call?.sight || (urgent ? 'Switch to that camera to investigate.' : next === null ? 'Stand by while dispatch finishes the checks.' : `The next call is due in ${next}s. You can wait or check in with dispatch now.`));
-    $('coaching').hidden = !call?.guide || terminal;
-    set('coaching', !terminal && call?.guide || '');
-
-    const signature = JSON.stringify([terminal, call?.id, call?.phase, call?.choices, job?.action, !!crews.ranger, !!crews.tech, urgent?.zone, next !== null]);
-    if (signature === actionKey) return;
-    actionKey = signature;
-    const controls = [];
-    if (!terminal && job) {
-      controls.push(element('p', `${teamNames[actions[job.action].team]} en route. You can check another camera.`));
-    } else if (!terminal && call) {
-      for (const key of call.choices) {
-        const action = actions[key];
-        const pick = button(action.label, () => { engine.dispatch(key); refresh(); }, `${teamNames[action.team]} · ${crews[action.team] ? 'busy' : action.time + 's'}`);
-        pick.disabled = Boolean(crews[action.team]);
-        controls.push(pick);
-      }
-    } else if (!terminal && (urgent || next !== null)) {
-      const control = button(urgent ? `Open ${zones[urgent.zone].short} camera` : 'Check in with dispatch', () => {
-        if (urgent) engine.observe(urgent.zone);
-        else if (engine.nextCall()) engine.observe(engine.snapshot().pending[0].zone);
-        refresh();
-      });
-      control.className = 'jg-primary';
-      controls.push(control);
-    }
-    $('actions').replaceChildren(...controls);
-  }
-
-  function dispatchNotes(state) {
-    for (const note of state.alerts) {
-      if (note.id <= alertId) continue;
-      alertId = note.id;
-      if (note.kind === 'observed' || note.kind === 'brief') continue;
-      const pan = zonePan[note.zone] || 0;
-      $('dispatch').toggleAttribute('data-alert', ['critical','breach','mistake'].includes(note.kind));
-      set('dispatch', note.text);
-      if (note.kind === 'call') {
-        void audio.cue('relay', .23, pan);
-        if (note.zone === 'raptor' || note.zone === 'rex') void audio.cue('footstep', .21, pan, { length:.85 });
-      }
-      else if (note.kind === 'dispatch') void audio.cue('static', .27, 0, { length:.28 });
-      else if (note.kind === 'critical') void audio.cue('alarm', .48, pan);
-      else if (note.kind === 'clear') void audio.cue('gate', .25);
-      else if (note.kind === 'mistake') void audio.cue('failed', .35);
-    }
-  }
-
-  function conclude(state) {
-    working = false;
-    const won = state.state === 'complete';
-    const newRecords = new Set();
-    if (state.cleared.some(item => item.zone === 'raptor') && !records.has('raptor')) newRecords.add('raptor');
-    if (won) {
-      completed.add(state.id);
-      for (const key of state.mission.sightings) if (!records.has(key)) newRecords.add(key);
-    }
-    for (const key of newRecords) records.add(key);
-    saveProgress();
-    audio.stop();
-    if (won) void audio.cue('welcome', .67, 0, { music:true, length:15 });
-    else void audio.cue(zones[state.failed].species, settings.reduced ? .25 : .95);
-    set('result-code', won ? 'SHIFT COMPLETE' : 'CONTAINMENT FAILED');
-    set('result', won ? 'The park is secure' : `${zones[state.failed].label} breached`);
-    set('result-description', won ? 'Dispatch can reopen the service roads. The next team has your report.' : `${zones[state.failed].label} ran out of recovery time. Return to the camera sooner or start the procedure while another crew is out.`);
-    facts($('stats'), [['Calls cleared', `${state.won}/${state.mission.calls.length}`], ['Retries', state.mistakes], ['Critical calls', state.critical]]);
-    $('research').hidden = !newRecords.size;
-    set('research', `${newRecords.size} ${newRecords.size === 1 ? 'specimen record added' : 'specimen records added'} to the archive.`);
-    const next = shifts[entry(state.id) + 1];
-    $('next-shift').hidden = !won || !next;
-    $('next-shift').onclick = next ? () => start(next.id) : null;
-    $('retry').onclick = () => start(state.id);
-    terminalTimer = setTimeout(() => {
-      show('debrief');
-      $('result').tabIndex = -1;
-      $('result').focus({ preventScroll:true });
-      releaseTree(true);
-    }, won ? 650 : settings.reduced ? 950 : 1900);
-  }
-
-  function abandon() {
-    working = false;
-    run++;
-    cancelAnimationFrame(frame);
-    clearTimeout(terminalTimer);
-    audio.stop();
-    releaseTree();
-  }
-
-  function token() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2,'0')).join('');
-  }
-
-  async function linkTree(explicit) {
-    if (screen !== 'shift') {
-      if (explicit) set('tree-status', getConnection() ? 'Tree connects when the shift begins' : 'Sign in to a tree in TreeController');
-      return;
-    }
-    if (connection || !working || (!explicit && blockedRun === run)) return;
-    if (connecting) {
-      if (connecting.run !== run) void connecting.finished.then(() => linkTree(explicit));
-      return;
-    }
-    const link = getConnection();
-    if (!link) { if (explicit) set('tree-status', 'Sign in to a tree in TreeController'); return; }
-    const currentRun = run;
-    const lease = token();
-    let finish;
-    const attempt = { link, lease, run:currentRun, finished:new Promise(resolve => { finish=resolve; }) };
-    connecting = attempt;
-    set('tree-status', `Connecting to ${link.name}…`);
-    let joined = false;
-    try {
-      await departure;
-      if (currentRun !== run || !working) return;
-      await link.command({ command:'join', token:lease });
-      joined = true;
-      if (currentRun !== run || !working) return;
-      const payload = desired;
-      if (payload) await link.command({ ...payload, token:lease });
-      if (currentRun !== run || !working) return;
-      connection = attempt;
-      sent = JSON.stringify(payload);
-      link.playing();
-      set('tree-status', `LEDs synced · ${link.name}`);
-      syncTree();
-    } catch (error) {
-      if (currentRun === run) {
-        blockedRun = run;
-        const reason = error.status === 409 ? 'Tree is in use' : [400,404].includes(error.status) ? 'Tree needs the park update' : 'Tree unavailable';
-        set('tree-status', `Playing locally · ${reason}`);
-      }
-    } finally {
-      if (joined && connection !== attempt) {
-        await link.command({ command:'leave', token:lease }).catch(() => {});
-        restore?.();
-      }
-      if (connecting === attempt) connecting = null;
-      finish();
-    }
-  }
-
-  function syncTree(force=false) {
-    const active = connection;
-    if (!active || sending || !desired) return;
+  function flush(force = false) {
+    if (!owner || !desired || request) return;
     const message = JSON.stringify(desired);
-    if (!force && sent === message && heartbeat) return;
-    clearTimeout(heartbeat);
-    inFlight = message;
-    sending = active.link.command({ ...desired, token:active.lease });
-    sending.then(() => { if (active === connection) sent = message; }).catch(() => {
-      if (active !== connection) return;
-      releaseTree();
-      set('tree-status', 'Playing locally · Tree link interrupted');
+    if (message === sent && !force) return;
+    const station = owner;
+    request = send(station, desired);
+    request.then(() => { sent = message; }).catch(() => {
+      if (station !== owner) return;
+      disconnect();
+      update('Tree link interrupted · local play');
     }).finally(() => {
-      sending = null;
-      inFlight = undefined;
-      if (!connection) return;
-      heartbeat = setTimeout(() => syncTree(true), 2200);
-      if (active !== connection || sent !== JSON.stringify(desired)) syncTree();
+      request = null;
+      if (owner && sent !== JSON.stringify(desired)) flush();
     });
   }
 
-  function releaseTree(flush=false) {
-    const active = connection;
-    connection = null;
-    clearTimeout(heartbeat);
-    heartbeat = 0;
-    const terminal = flush && desired && ![sent, inFlight].includes(JSON.stringify(desired)) ? desired : null;
-    sent = undefined;
-    if (active) {
-      const queued = (sending || Promise.resolve()).catch(() => {});
-      departure = queued.then(async () => {
-        if (terminal) {
-          await active.link.command({ ...terminal, token:active.lease }).catch(() => {});
-          await new Promise(resolve => setTimeout(resolve,650));
-        }
-        await active.link.command({ command:'leave', token:active.lease }).catch(() => {});
-        await restore?.();
-      });
+  function connect(explicit = false) {
+    if (!enabled || owner || join) return;
+    const link = getConnection();
+    if (!link) {
+      update(explicit ? 'Sign in to a tree in TreeController' : 'Local play · no tree connected');
+      return;
     }
-    set('tree-status', 'Playable without a tree');
+    const run = generation;
+    const station = { link, token: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('') };
+    update('Connecting to ' + link.name + '…');
+    join = (async () => {
+      let joined = false;
+      try {
+        await leave;
+        if (run !== generation) return;
+        await send(station, { command: 'join' });
+        joined = true;
+        if (run !== generation) return;
+        const payload = desired;
+        await send(station, payload);
+        if (run !== generation) return;
+        owner = station;
+        sent = JSON.stringify(payload);
+        link.playing();
+        update('LEDs synced · ' + link.name);
+        heartbeat = setInterval(() => flush(true), 2800);
+        flush();
+      } catch (error) {
+        if (run === generation) update(error.status === 400 || error.status === 404
+          ? 'Local play · tree needs the Night Shift update' : error.status === 409
+            ? 'Local play · tree is in use' : 'Local play · tree unavailable');
+      } finally {
+        if (joined && owner !== station) {
+          await send(station, { command: 'leave' }).catch(() => {});
+          await restore?.();
+        }
+        join = null;
+        if (enabled && run !== generation) connect();
+      }
+    })();
+  }
+
+  function disconnect() {
+    generation++;
+    clearInterval(heartbeat);
+    const station = owner;
+    owner = null;
+    if (station) leave = (request || Promise.resolve()).catch(() => {}).then(async () => {
+      await send(station, { command: 'leave' }).catch(() => {});
+      await restore?.();
+    });
+  }
+
+  return {
+    connect,
+    enable(on) {
+      if (on === enabled) return;
+      enabled = on;
+      if (on) connect();
+      else { disconnect(); update('Physical tree lighting off'); }
+    },
+    update(state) { desired = state; flush(); },
+  };
+}
+
+export function makeParkGame(dialog, getConnection, { exit, restore }) {
+  const get = id => dialog.querySelector('#jg-' + id);
+  const put = (id, value) => { const node = get(id); if (node.textContent !== value) node.textContent = value; };
+  const hide = (id, value) => { get(id).hidden = value; };
+  const settings = readSettings();
+  const audio = jurassicAudio();
+  const stage = get('stage'), office = get('office'), panorama = get('pan'), monitor = get('monitor');
+  const cameraButtons = new Map(), levelButtons = new Map(), durationButtons = new Map(), nightButtons = [];
+  const lightButtons = [...dialog.querySelectorAll('[data-light]')];
+  const shutterButtons = [...dialog.querySelectorAll('[data-shutter]')];
+  const lookButtons = [...dialog.querySelectorAll('[data-look]')];
+  const openings = [...dialog.querySelectorAll('[data-entrance]')];
+  const watchWindows = [...dialog.querySelectorAll('[data-window]')];
+  const wallPanels = [...dialog.querySelectorAll('[data-panel]')];
+  const tree = treeBridge(getConnection, message => put('tree-status', message), restore);
+  const usage = Array.from({ length: 5 }, () => get('usage').appendChild(element('i', '')));
+  const svg = 'http://www.w3.org/2000/svg';
+  const supplemental = new Set(['spinosaurus', 'carnotaurus', 'compy', 'mosasaurus', 'ankylosaurus', 'pteranodon']);
+  const mass = { rex: '7–9 t', raptor: '150–200 kg', dilophosaurus: '350–450 kg', triceratops: '6–9 t', brachiosaurus: '30–45 t',
+    gallimimus: '400–500 kg', parasaurolophus: '2–3 t', stegosaurus: '3–5 t', ankylosaurus: '5–8 t', spinosaurus: '6–9 t',
+    carnotaurus: '1–2 t', compy: '2–4 kg', pteranodon: '20–40 kg', mosasaurus: '10–15 t' };
+  let screen = 'home', model, current, free = false, paused = false, sandbox = false, run = 0;
+  let animation = 0, last = 0, pan = .5, panTarget = .5, activePointer, swipe, handleSwipe, suppressHandleClick = false;
+  let serial = 0, overlay, result, archive, archivePromise, selectedRecord, cameraRenderer;
+  let cleared = clamp(Math.floor(Number(getStored('jurassic-night-cleared'))) || 0, 0, nights.length);
+  let selectedNight = Math.min(cleared + 1, nights.length), call, lastAudioOnlyCue = 0;
+  let menuStatic;
+  const lightKeys = new Map();
+  let displayedPhase = '', displayedMonitor, lastTree, renderedTime;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => settings.reduced || reducedMotion.matches;
+  const save = () => setStored('jurassic-night', JSON.stringify(settings));
+
+  function makeButton(label, action, description) {
+    const button = element('button', label);
+    button.type = 'button';
+    if (description) button.append(element('small', description));
+    if (action) button.addEventListener('click', action);
+    return button;
+  }
+
+  function bindTap(control, action) {
+    let touch, recent;
+    control.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    control.addEventListener('pointerup', event => {
+      if (touch?.id !== event.pointerId) return;
+      const moved = Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
+      touch = null;
+      if (moved > 16) return;
+      recent = { at: performance.now(), x: event.clientX, y: event.clientY };
+      action();
+    });
+    control.addEventListener('pointercancel', () => { touch = null; });
+    control.addEventListener('click', event => {
+      const duplicate = recent && event.detail && performance.now() - recent.at < 650
+        && Math.hypot(event.clientX - recent.x, event.clientY - recent.y) < 25;
+      const fromTouch = event.pointerType === 'touch' || duplicate;
+      recent = null;
+      if (!fromTouch) action();
+    });
+  }
+
+  for (const side of ['west', 'east']) {
+    const checkpoint = cameras.find(camera => camera.id === side);
+    const route = document.createElementNS(svg, 'line');
+    route.setAttribute('class', 'jg-office-route');
+    for (const [key, value] of Object.entries({ x1: checkpoint.x, y1: checkpoint.y, x2: 49, y2: 93 })) route.setAttribute(key, value);
+    get('roads').append(route);
+  }
+
+  for (const camera of cameras) {
+    const button = makeButton(camera.number);
+    bindTap(button, () => interact('view', camera.id));
+    button.style.setProperty('--x', camera.x + '%');
+    button.style.setProperty('--y', camera.y + '%');
+    button.title = button.ariaLabel = 'Camera ' + camera.number + ' · ' + camera.name;
+    get('map').append(button);
+    cameraButtons.set(camera.id, button);
+    for (const adjacent of connections[camera.id]) {
+      const other = cameras.find(item => item.id === adjacent);
+      if (!other || other.number < camera.number) continue;
+      const line = document.createElementNS(svg, 'line');
+      for (const [key, value] of Object.entries({ x1: camera.x, y1: camera.y, x2: other.x, y2: other.y })) line.setAttribute(key, value);
+      get('roads').append(line);
+    }
+  }
+
+  for (const [key, level] of Object.entries(difficulties)) {
+    const button = makeButton(level.label, () => { settings.difficulty = key; save(); renderSettings(); }, level.hint);
+    get('levels').append(button);
+    levelButtons.set(key, button);
+  }
+  for (const minutes of durations) {
+    const button = makeButton(minutes + 'm', () => { settings.minutes = minutes; save(); renderSettings(); });
+    get('durations').append(button);
+    durationButtons.set(minutes, button);
+  }
+  for (const [index, night] of nights.entries()) {
+    const button = makeButton('Night ' + (index + 1), () => { selectedNight = index + 1; renderSettings(); }, night.name);
+    get('roster').append(button);
+    nightButtons.push(button);
+  }
+  for (const [key, label] of Object.entries(scenarios)) {
+    get('events').append(makeButton(label, () => {
+      setSandbox(false);
+      if (model?.trigger(key)) refresh();
+    }));
+  }
+
+  function renderSettings() {
+    for (const [key, button] of levelButtons) press(button, key === settings.difficulty);
+    for (const [minutes, button] of durationButtons) press(button, minutes === settings.minutes);
+    for (const [index, button] of nightButtons.entries()) {
+      button.disabled = index > cleared;
+      button.dataset.complete = String(index < cleared);
+      press(button, selectedNight === index + 1);
+    }
+    put('home-progress', cleared === nights.length ? 'All five nights complete' : 'Continue to Night ' + (cleared + 1));
+    for (const [id, key] of Object.entries({ 'audio-setting': 'audio', intro: 'intro', tree: 'tree', reduced: 'reduced', captions: 'captions' })) {
+      get(id).checked = settings[key];
+    }
+    press(get('sound'), settings.audio);
+    get('sound').ariaLabel = settings.audio ? 'Mute park audio' : 'Enable park audio';
+    get('volume').value = settings.volume;
+    get('seed').value = settings.seed;
+    put('hour', 'Each in-game hour lasts ' + settings.minutes * 10 + ' seconds.');
+    put('brief-details', 'Night ' + selectedNight + ' · ' + difficulties[settings.difficulty].label + ' · ' + settings.minutes + ' minutes');
+    stage.dataset.reduced = String(reduced());
+  }
+
+  function lights() {
+    let key = 'menu', power = 100, camera = false, west = false, east = false, side = '', species = '';
+    const now = performance.now();
+    let phaseAt = now;
+    if (screen === 'shift' && current) {
+      key = current.phase;
+      phaseAt -= current.phaseAge * 1000;
+      if (key === 'normal' && current.script === 'holiday') key = 'holiday';
+      if (current.encounter?.stage === 'investigation' && key === 'survival') {
+        key = 'investigation';
+        phaseAt = now - (current.time - current.encounter.start) * 1000;
+      }
+      if (key === 'rescue' && !free && current.night < nights.length) key = 'sunrise';
+      power = Math.ceil(current.power / 5) * 5;
+      if (!paused && !sandbox) {
+        camera = current.monitor && ['normal', 'survival', 'investigation'].includes(key);
+        west = current.exits.west.light;
+        east = current.exits.east.light;
+      }
+      if (key === 'attack') {
+        species = current.cause;
+        side = current.attackSide || '';
+        phaseAt += attackBeat.impact * 1000;
+        if (!current.attackSignal) key = 'blackout';
+      }
+      if ((paused || sandbox) && ['rescue', 'attack'].includes(key)) key = 'blackout';
+    } else if (screen === 'debrief') {
+      key = result?.type === 'won' ? 'sunrise' : 'blackout';
+    }
+    const effect = overlay && overlay.until > now ? overlay : null;
+    const payload = { command: 'night', key, power, monitor: camera, west, east, reduced: reduced(),
+      serial, overlay: effect?.type || '', intensity: effect?.strength || 0, side: side || effect?.side || '', species: species || effect?.species || '' };
+    const fingerprint = JSON.stringify(payload);
+    if (fingerprint !== lastTree) {
+      lastTree = fingerprint;
+      tree.update({ ...payload, phaseAt, effectAt: effect?.start ?? now });
+    }
+  }
+
+  function pulse(event, ttl) {
+    if (overlay?.until > performance.now() && lightingPriority[overlay.type] > lightingPriority[event.type]) return;
+    const now = performance.now();
+    overlay = { ...event, start: now, until: now + ttl };
+    serial++;
+    lights();
+  }
+
+  function ambience() {
+    if (!dialog.open || paused || sandbox || !settings.audio) return;
+    if (screen !== 'shift' || !current) {
+      audio.layers(screen === 'home' ? { 'night-menu': .48, rain: .12 } : { rain: .13 });
+      return;
+    }
+    if (['grid', 'blackout', 'attack', 'rescue'].includes(current.phase)) {
+      audio.layers(current.phase === 'blackout' ? { rain: .055 } : {});
+      return;
+    }
+    if (current.encounter?.stage === 'investigation') {
+      audio.layers({ rain: .05, 'night-office-fan': .065, breath: .12 });
+      return;
+    }
+    audio.layers({ rain: current.storm ? .25 : .059, 'night-office-fan': current.monitor ? .125 : .34,
+      ...(current.monitor ? { static: .018 } : {}) });
+  }
+
+  function playCall(offset = 0) {
+    if (!call) return;
+    void audio.cue('night-call-' + call.night, .70, -.07, { channel: 'dispatch', offset });
+  }
+
+  function stopCall() {
+    call = null;
+    audio.stopChannel('dispatch');
+  }
+
+  async function radio(key, fallback) {
+    void audio.cue('static', .16, 0, { length: .32 });
+    const activeRun = run;
+    const played = await audio.cue(key, .54);
+    if (!played && activeRun === run && !paused && !sandbox && fallback) void audio.cue(fallback, .52);
+  }
+
+  function playEvent(event) {
+    const { type, species, side, strength } = event;
+    const direction = soundDirection(side);
+    const cue = (key, gain, options) => void audio.cue(key, gain, direction, options);
+    if (type === 'switch') cue('night-crt-switch', .47, { channel: 'cctv' });
+    if (type === 'monitor') cue(event.on ? 'night-crt-on' : 'night-crt-off', .53, { channel: 'cctv' });
+    if (type === 'call-start') {
+      call = { night: event.night, at: current.time };
+      cue('relay', .30);
+      playCall();
+    }
+    if (type === 'light') cue('relay', .18, { length: .12 });
+    if (type === 'shutter' || type === 'lockdown') {
+      cue(type === 'lockdown' || event.on ? 'night-shutter-down' : 'night-shutter-up', .72, { channel: 'shutter-' + (side || 'both') });
+      pulse({ type: 'shutter', side: side || 'east' }, 950);
+    }
+    if (type === 'fault') { stopCall(); audio.stop(); cue('shutdown', .77); cue('static', .47, { length: 1 }); }
+    if (type === 'dispatch') cue('relay', .42);
+    if (type === 'thunder') { cue('thunder', strength || .5); pulse(event, 650); }
+    if (type === 'call') cue(species, strength || .51);
+    if (type === 'jam') cue('static', .60, { length: .7 });
+    if (type === 'approach') cue(species === 'raptor' ? 'metal' : 'dilophosaurus', .64, { length: 1.15 });
+    if (type === 'door') cue('dilophosaurus', .36, { length: 1.5 });
+    if (type === 'charge') {
+      const duration = Math.min(5.05, event.duration);
+      cue('night-field-charge', .88, { channel: 'charge', length: duration });
+      pulse({ type: 'charge', strength: .72, side }, duration * 1000);
+    }
+    if (type === 'strike') {
+      if (species === 'rex') audio.stopChannel('charge');
+      cue('night-field-hit', .47, { channel: 'hit-' + side });
+    }
+    if (type === 'retreat') cue('metal', .27, { length: 1.1 });
+    if (type === 'footstep') { cue('footstep', strength); pulse(event, 1450); }
+    if (type === 'breath') cue('breath', .65, { length: 4 });
+    if (type === 'recede') cue('footstep', .38, { length: 2.8 });
+    if (type === 'dead-power') { stopCall(); audio.stop(); cue('shutdown', .36, { length: 1.3 }); overlay = null; }
+    if (type === 'music-box') {
+      setPan(side === 'west' ? .025 : .975);
+      cue('night-music-box', .73, { channel: 'toy' });
+    }
+    if (type === 'music-cut') audio.stopChannel('toy');
+    if (type === 'morning') { stopCall(); audio.stop(); cue('relay', .34); }
+    if (type === 'arrival') { audio.stop(); cue('helicopter', .85); void radio('night-rescue', 'dispatch-recovery'); }
+    if (type === 'strike-start') {
+      result = event;
+      overlay = null;
+      stopCall();
+      audio.stop();
+    }
+    if (type === 'impact') {
+      serial++;
+      cue(species === 'dilophosaurus' ? 'frill' : species, reduced() ? .42 : .96, { length: .91, channel: 'scare' });
+      cue('night-field-impact', reduced() ? .34 : .78, { channel: 'scare-impact' });
+    }
+    if (type === 'signal-lost') {
+      audio.stopChannel('scare');
+      cue('night-signal-loss', .56, { channel: 'cctv' });
+    }
+    if (type === 'opening') cue('theme', .82, { music: true });
+    if (type === 'holiday') cue('bells', .46);
+    if (type === 'won' || type === 'lost') finish(event);
+  }
+
+  function finish(event) {
+    result = event;
+    if (free) {
+      model.trigger('calm');
+      setSandbox(true);
+      return;
+    }
+    dialog.dataset.result = event.type;
+    const won = event.type === 'won';
+    const final = won && event.night === nights.length;
+    if (won) { cleared = Math.max(cleared, event.night); setStored('jurassic-night-cleared', cleared); }
+    selectedNight = event.night;
+    put('result-code', won ? (final ? '0600 HOURS / AIRLIFT COMPLETE' : '0600 HOURS / SHIFT LOGGED') : 'INGEN INCIDENT REPORT / SIGNAL LOST');
+    put('result', won ? (final ? 'You made it off the island' : 'Night ' + event.night + ' complete') : 'Shift terminated');
+    put('result-description', won ? (final ? 'One last note from Dispatch. They asked me to leave the island copy unsigned. Keep yours. — Marisol'
+      : 'The relief signal is back. Dispatch has another assignment on file.')
+      : (names[event.species] || 'An animal') + ' breached the outpost. Rescue crews found the terminal still recording.');
+    hide('pay', !final);
+    hide('next-night', !won || final);
+    put('retry', won ? 'Replay night' : 'Retry night');
+    show('debrief');
+    if (final) void audio.cue('welcome', .75, 0, { music: true });
+  }
+
+  function setPan(value, immediate = false) {
+    panTarget = clamp(value);
+    if (immediate || reduced()) pan = panTarget;
+    positionOffice();
+  }
+
+  function positionOffice() {
+    const distance = Math.max(0, panorama.offsetWidth - office.clientWidth);
+    const origin = pan * distance;
+    panorama.style.transform = 'translateX(' + (-origin).toFixed(1) + 'px)';
+    for (const panel of wallPanels) {
+      const visible = panel.offsetLeft >= origin - 4 && panel.offsetLeft + panel.offsetWidth <= origin + office.clientWidth + 4;
+      panel.inert = !visible;
+    }
+  }
+
+  function render() {
+    const state = current;
+    if (screen !== 'shift' || !state) return;
+    const usable = ['normal', 'survival'].includes(state.phase) && !state.ended;
+    const investigation = state.encounter?.stage === 'investigation';
+    const minutes = Math.floor(state.elapsed / state.duration * 360);
+    const hour = Math.floor(minutes / 60);
+    stage.dataset.phase = state.phase;
+    stage.dataset.attackSignal = String(state.attackSignal);
+    stage.dataset.investigation = String(investigation);
+    hide('event-menu', !free);
+    hide('pause', state.ended);
+    put('hud-label', free ? 'FREE PLAY' : 'NIGHT ' + state.night);
+    put('clock', state.phase === 'normal' || state.phase === 'grid' ? '11:59 PM'
+      : (hour || 12) + ':' + String(minutes % 60).padStart(2, '0') + ' AM');
+    put('power-label', state.phase === 'normal' ? 'MAIN GRID' : 'AUX POWER');
+    put('power', free ? 'UNLIMITED' : state.phase === 'normal' ? 'ONLINE' : state.phase === 'grid' ? 'OFFLINE' : Math.ceil(state.power) + '%');
+    const loads = state.phase === 'blackout' || state.phase === 'grid' ? 0
+      : 1 + Number(state.monitor) + Object.values(state.exits).reduce((sum, side) => sum + Number(side.light) + Number(side.shutter), 0);
+    usage.forEach((bar, index) => bar.classList.toggle('on', index < loads));
+    get('usage').ariaLabel = 'Power usage ' + loads + ' of 5';
+    put('caption', settings.captions ? state.caption : '');
+
+    if (call && state.time - call.at > callLengths[call.night - 1]) stopCall();
+    hide('hang-up', !call);
+    get('hang-up').title = call ? calls[call.night - 1] : '';
+    const message = state.phase === 'grid' ? failure : state.phase === 'normal' && state.phaseAge < 3 && !free
+      ? 'SOUTH OUTPOST / WINTER CLOSURE\nINGEN SECURITY • DECEMBER 1993' : '';
+    put('stage-message', message);
+    hide('stage-message', !message);
+    hide('monitor-toggle', !usable);
+    hide('look', (!usable && state.phase !== 'blackout') || state.monitor);
+    if (displayedMonitor !== state.monitor) {
+      displayedMonitor = state.monitor;
+      hide('monitor', !state.monitor);
+      office.inert = state.monitor || paused || sandbox;
+      get('monitor-toggle').setAttribute('aria-expanded', String(state.monitor));
+      put('monitor-word', state.monitor ? 'Lower monitor' : 'Raise monitor');
+    }
+    for (const opening of openings) {
+      const side = opening.dataset.entrance;
+      const { light, shutter } = state.exits[side];
+      opening.dataset.light = String(light);
+      opening.dataset.shutter = String(shutter);
+      const animal = opening.querySelector('.jg-door-animal');
+      const danger = state.doors[side];
+      const present = danger && (!danger.charge || state.time > danger.until - 1.25);
+      animal.hidden = !present || shutter;
+      opening.dataset.arriving = String(Boolean(present && state.time < (danger.charge ? danger.until - .95 : danger.arrived + .3)));
+      if (present && animal.dataset.species !== danger.species) {
+        animal.dataset.species = danger.species;
+        animal.src = thresholdArt(danger.species);
+      }
+      const outageAnimal = opening.querySelector('.jg-outage-animal');
+      const outage = state.outage;
+      const reveal = outage?.stage === 'eyes' && outage.side === side;
+      outageAnimal.hidden = !reveal;
+      if (reveal && outageAnimal.dataset.species !== outage.species) {
+        outageAnimal.dataset.species = outage.species;
+        outageAnimal.src = thresholdArt(outage.species);
+      }
+    }
+    for (const window of watchWindows) {
+      const side = window.dataset.window;
+      const light = state.exits[side].light;
+      const danger = state.doors[side];
+      const present = danger && (!danger.charge || state.time > danger.until - 1.2);
+      window.dataset.light = String(light);
+      const reflection = window.querySelector('img');
+      reflection.hidden = !light || !present;
+      if (present && reflection.dataset.species !== danger.species) {
+        reflection.dataset.species = danger.species;
+        reflection.src = thresholdArt(danger.species);
+      }
+    }
+    for (const button of lightButtons) {
+      button.disabled = !usable;
+      press(button, state.exits[button.dataset.light].light);
+    }
+    for (const button of shutterButtons) {
+      button.disabled = !usable;
+      press(button, state.exits[button.dataset.shutter].shutter);
+    }
+    if (state.monitor) {
+      const camera = cameras.find(item => item.id === state.camera);
+      put('camera-id', 'CAM ' + camera.number);
+      put('camera-name', camera.name);
+      put('signal', state.interference ? 'SYNC' : camera.audioOnly ? 'AUDIO ONLY' : 'LIVE');
+      for (const [key, button] of cameraButtons) press(button, key === state.camera);
+      if (camera.audioOnly && state.animals.dilophosaurus.node === camera.id && state.time > lastAudioOnlyCue + 3.8) {
+        lastAudioOnlyCue = state.time;
+        void audio.cue('metal', .29, .45, { length: 1.35 });
+      }
+    }
+    if (displayedPhase !== state.phase) {
+      displayedPhase = state.phase;
+      hide('cinematic', !['attack', 'rescue'].includes(state.phase));
+      hide('impact', state.phase !== 'attack');
+      const dawn = state.phase === 'rescue' && !free && state.night < nights.length;
+      stage.dataset.dawn = String(dawn);
+      hide('dawn-clock', !dawn);
+      if (state.cause && state.phase === 'attack') {
+        const impact = get('impact');
+        impact.dataset.species = state.cause;
+        stage.dataset.attackSide = state.attackSide || '';
+        impact.src = strikeArt(state.cause);
+      }
+    }
+  }
+
+  function refresh(now = performance.now() / 1000, force = true) {
+    if (!model) return;
+    current = model.snapshot();
+    const events = model.drainEvents();
+    for (const event of events) playEvent(event);
+    if (!current || screen !== 'shift') return;
+    if (force || events.length || renderedTime !== current.time) {
+      renderedTime = current.time;
+      render();
+      lights();
+      ambience();
+    }
+    if (!paused && !sandbox && current.monitor) {
+      cameraRenderer ||= nightCamera(get('camera'));
+      cameraRenderer.draw(current, cameras.find(camera => camera.id === current.camera), now, reduced());
+    }
+  }
+
+  function tick(now) {
+    if (!model || !dialog.open) return;
+    if (!paused && !sandbox) {
+      const dt = last ? (now - last) / 1000 : 0;
+      model.advance(dt);
+      if (Math.abs(pan - panTarget) > .001) {
+        pan += (panTarget - pan) * (1 - Math.exp(-Math.min(.09, dt) * 15));
+        positionOffice();
+      }
+      refresh(now / 1000, false);
+    }
+    last = now;
+    if (model) animation = requestAnimationFrame(tick);
+  }
+
+  function interact(type, key, on) {
+    if (!model || paused || sandbox || !model.interact(type, key, on)) return false;
+    refresh();
+    return true;
+  }
+
+  function releaseLights() {
+    if (model) for (const key of ['east', 'west']) model.interact('light', key, false);
+    lightKeys.clear();
+  }
+
+  function gameOverlay() {
+    hide('pause-panel', !paused);
+    hide('sandbox', !sandbox);
+    stage.dataset.paused = String(paused || sandbox);
+    office.inert = Boolean(current?.monitor || paused || sandbox);
+    monitor.inert = paused || sandbox;
+    for (const id of ['monitor-toggle', 'look', 'pause', 'event-menu']) get(id).inert = paused || sandbox;
+    hide('transcript', free || !settings.intro);
+    if (model && !free) put('call-text', calls[selectedNight - 1]);
+    last = 0;
+    refresh();
+  }
+
+  function pause(on) {
+    if (!model || sandbox || paused === on || current?.ended) return;
+    paused = on;
+    if (on) { releaseLights(); audio.stop(); }
+    else {
+      audio.unlock();
+      if (call) playCall(current.time - call.at);
+      if (current.outage?.stage === 'eyes') {
+        void audio.cue('night-music-box', .73, soundDirection(current.outage.side), { channel: 'toy', offset: current.time - current.outage.start });
+      }
+    }
+    gameOverlay();
+    get(on ? 'resume' : 'pause').focus({ preventScroll: true });
+  }
+
+  function setSandbox(on) {
+    if (!model || !free || paused || sandbox === on) return;
+    sandbox = on;
+    if (on) { releaseLights(); audio.stop(); }
+    else audio.unlock();
+    gameOverlay();
+    get(on ? 'events-close' : 'event-menu').focus({ preventScroll: true });
+  }
+
+  function abandon() {
+    run++;
+    cancelAnimationFrame(animation);
+    releaseLights();
+    model = current = null;
+    paused = sandbox = false;
+    last = 0;
+    activePointer = swipe = handleSwipe = undefined;
+    displayedPhase = '';
+    displayedMonitor = undefined;
+    renderedTime = undefined;
+    overlay = null;
+    call = null;
+    lastAudioOnlyCue = -4;
+    audio.stop();
+  }
+
+  async function start(observation = false) {
+    const focus = document.activeElement;
+    if (focus instanceof HTMLButtonElement) focus.disabled = true;
+    const attempt = ++run;
+    audio.unlock();
+    audio.preload([...audioKeys, 'night-call-' + selectedNight]);
+    try { await preloadNight(); } finally { if (focus instanceof HTMLButtonElement) focus.disabled = false; }
+    if (run !== attempt || !dialog.open) return;
+    abandon();
+    result = null;
+    serial++;
+    free = observation;
+    const seed = settings.seed === '' ? Date.now() : Number(settings.seed);
+    model = nightShift({ ...settings, seed, free, night: selectedNight });
+    show('shift');
+    stage.style.setProperty('--stage-height', stage.clientHeight + 'px');
+    setPan(.5, true);
+    gameOverlay();
+    get('monitor-toggle').focus({ preventScroll: true });
+    animation = requestAnimationFrame(tick);
+  }
+
+  function show(next) {
+    const betweenMenus = next !== screen && !['shift', 'debrief'].includes(next) && !['shift', 'debrief'].includes(screen);
+    if (next !== 'shift' && screen === 'shift') abandon();
+    if (screen === 'archive' && next !== 'archive') { overlay = null; audio.stop(); }
+    screen = next;
+    dialog.dataset.screen = next;
+    for (const section of dialog.querySelectorAll('[data-jg-screen]')) section.hidden = section.dataset.jgScreen !== next;
+    hide('back', next === 'home' || next === 'shift');
+    dialog.scrollTop = 0;
+    renderSettings();
+    lights();
+    ambience();
+    if (betweenMenus && dialog.open) {
+      dialog.classList.remove('jg-menu-cut');
+      void dialog.offsetWidth;
+      dialog.classList.add('jg-menu-cut');
+      clearTimeout(menuStatic);
+      menuStatic = setTimeout(() => dialog.classList.remove('jg-menu-cut'), 235);
+      void audio.cue('night-crt-switch', .22, 0, { channel: 'cctv' });
+    }
+    if (next === 'archive') void loadArchive();
+  }
+
+  function renderRecords() {
+    if (!archive) return;
+    const search = get('search').value.trim().toLowerCase();
+    const root = get('records');
+    root.replaceChildren();
+    const groups = [
+      ['Carnivores', row => !supplemental.has(row[0]) && row[5] === 'Carnivore'],
+      ['Herbivores and omnivores', row => !supplemental.has(row[0]) && row[5] !== 'Carnivore'],
+      ['Supplemental archives', row => supplemental.has(row[0])],
+    ];
+    for (const [name, group] of groups) {
+      const records = archive.species.filter(row => group(row) && (row[1] + ' ' + row[2]).toLowerCase().includes(search));
+      if (!records.length) continue;
+      const section = element('section', '');
+      section.className = 'jg-records-group';
+      section.append(element('h3', name));
+      const list = element('div', '');
+      for (const [key, name] of records) {
+        const control = makeButton('', () => selectSpecies(key));
+        const portrait = new Image();
+        portrait.alt = '';
+        portrait.loading = 'lazy';
+        portrait.src = dossierArt(key);
+        control.dataset.species = key;
+        press(control, key === selectedRecord);
+        control.append(portrait, element('span', name));
+        list.append(control);
+      }
+      section.append(list);
+      root.append(section);
+    }
+    if (!root.childNodes.length) root.append(element('p', 'No matching species.'));
+  }
+
+  function selectSpecies(key) {
+    const [id, name, scientific, clade, era, diet, habitat, behavior, number, length, height, threat, , , , , notes] =
+      archive.species.find(row => row[0] === key);
+    selectedRecord = id;
+    const camera = cameras.find(item => item.id === ({ raptor: 'pen', dilophosaurus: 'dilo', carnotaurus: 'carno' }[id] || id));
+    hide('record', false);
+    get('record').closest('section').dataset.selected = 'true';
+    const portrait = get('portrait');
+    portrait.src = dossierArt(id);
+    portrait.alt = name;
+    put('record-number', 'SPECIMEN ' + String(number).padStart(3, '0'));
+    put('record-name', name);
+    put('scientific', scientific);
+    put('note', fieldNotes[id] || notes);
+    const facts = get('facts');
+    facts.replaceChildren();
+    for (const [label, value] of Object.entries({ Classification: clade, Period: era, Diet: diet, Size: length + ' m long / ' + height + ' m high',
+      'Estimated mass': mass[id], Habitat: habitat, Behavior: behavior, Paddock: camera?.name || 'Research archive', Containment: threat })) {
+      const pair = element('div', '');
+      pair.append(element('dt', label), element('dd', value));
+      facts.append(pair);
+    }
+    put('credit', 'Field image provenance');
+    get('credit').href = parkMedia('night', 'provenance', 'json');
+    for (const control of get('records').querySelectorAll('button[data-species]')) press(control, control.dataset.species === id);
   }
 
   async function loadArchive() {
-    if (!archivePromise) {
-      archivePromise = Promise.all([catalog(), fetch(parkMedia('', 'paleo-credits', 'json')).then(result => result.json()).catch(() => ({}))]);
-    }
-    set('record-count', 'Reading the field records…');
-    try { [atlas, credits] = await archivePromise; if (screen === 'archive') renderArchive(); }
-    catch { archivePromise = null; set('record-count', 'Records are unavailable. Reopen the archive to retry.'); }
-  }
-
-  function renderArchive() {
-    if (!atlas) return;
-    const search = $('search').value.trim().toLowerCase();
-    const specimens = atlas.species.filter(row => row.slice(1,3).some(value => value.toLowerCase().includes(search)))
-      .sort((a,b) => Number(records.has(b[0])) - Number(records.has(a[0])) || a[1].localeCompare(b[1]));
-    if (!specimens.some(row => row[0] === recordKey)) recordKey = specimens[0]?.[0];
-    set('record-count', `${records.size} of ${atlas.species.length} records discovered${specimens.length ? '' : ' · No matches'}`);
-    $('records').replaceChildren(...specimens.map(row => {
-      const select = button(row[1], () => {
-        recordKey = row[0];
-        for (const item of $('records').children) item.setAttribute('aria-pressed', String(item === select));
-        renderRecord(row);
-      }, records.has(row[0]) ? 'Available' : 'Locked');
-      select.setAttribute('aria-pressed', String(recordKey === row[0]));
-      return select;
-    }));
-    renderRecord(specimens.find(row => row[0] === recordKey));
-  }
-
-  function renderRecord(row) {
-    if (playingRecord && playingRecord !== row?.[0]) { audio.stop(); playingRecord = undefined; }
-    $('record').hidden = !row;
-    if (!row) return;
-    const [key, name, scientific, group, period, diet, habitat, , index] = row;
-    const available = records.has(key), credit = credits[key];
-    const file = $('portrait');
-    file.hidden = !available;
-    file.alt = available ? `Paleoart reconstruction of ${name}` : '';
-    if (available) {
-      const url = parkMedia('paleo', key, 'webp');
-      if (file.src !== url) file.src = url;
-    } else file.removeAttribute('src');
-    $('record').toggleAttribute('data-locked', !available);
-    set('record-number', `INGEN FIELD RECORD ${String(index).padStart(2,'0')}`);
-    set('record-name', name);
-    const identification = scientific.toLowerCase() === name.toLowerCase() ? group : scientific;
-    set('scientific', available ? identification : 'Research pending');
-    $('record-locked').hidden = available;
-    const unlockedBy = shifts.find(shift => shift.sightings.includes(key));
-    set('record-locked', key === 'raptor' ? 'Successfully respond to a call in Raptor Holding to open this record.' : `Complete ${unlockedBy?.title || 'a park shift'} to open this record.`);
-    $('vocal').hidden = !available;
-    $('vocal').disabled = playingRecord === key;
-    set('vocal', playingRecord === key ? 'Playing vocalization…' : '▶ Play vocalization');
-    $('vocal').onclick = async () => {
-      if (!settings.audio) sound(true);
-      audio.unlock();
-      playingRecord = key;
-      $('vocal').disabled = true;
-      set('vocal', 'Playing vocalization…');
-      const played = await audio.cue(key, .88, 0, { wait:true });
-      if (playingRecord === key) playingRecord = undefined;
-      if (recordKey === key) {
-        $('vocal').disabled = false;
-        set('vocal', played ? '▶ Replay vocalization' : '▶ Try vocalization again');
-      }
-    };
-    facts($('facts'), available ? [['Group',group], ['Period',period], ['Diet',diet], ['Park habitat',habitat]] : []);
-    set('note', available ? row[16] : '');
-    $('credit').hidden = !available || !credit;
-    if (available && credit) {
-      $('credit').href = credit.source;
-      set('credit', `Artwork · ${credit.artist} · ${credit.license}`);
+    if (archive) { renderRecords(); return; }
+    put('records', 'Loading records…');
+    try {
+      archivePromise ||= catalog();
+      archive = await archivePromise;
+      if (screen !== 'archive') return;
+      renderRecords();
+      selectSpecies(selectedRecord || 'rex');
+    } catch {
+      archivePromise = null;
+      if (screen === 'archive') put('records', 'Archive unavailable. Open the database again to retry.');
     }
   }
 
-  $('play').onclick = () => { if (settings.audio) audio.theme(); show('briefing'); };
-  $('back').onclick = () => { audio.stop(); show(screen === 'debrief' ? 'briefing' : 'home'); };
-  $('exit').onclick = () => dialog.close('exit');
-  $('sound').onclick = () => sound(!settings.audio);
-  $('freeplay').onclick = () => dialog.close('freeplay');
-  $('pause').onclick = () => pause(true);
-  $('resume').onclick = () => { if (settings.audio) audio.unlock(); pause(false); $('pause').focus({ preventScroll:true }); };
-  $('quit').onclick = () => { abandon(); briefingStatus = 'Shift ended. You can start it again from the beginning.'; show('briefing'); };
-  $('link').onclick = () => void linkTree(true);
-  $('search').oninput = renderArchive;
-  for (const name of ['assist', 'reduced']) $(name).onchange = event => { settings[name] = event.target.checked; saveSettings(); };
-  $('audio-setting').onchange = event => sound(event.target.checked);
-  for (const control of dialog.querySelectorAll('[data-jg-open]')) control.onclick = () => { audio.stop(); show(control.dataset.jgOpen); };
-  document.addEventListener('visibilitychange', () => { if (working && document.hidden && screen === 'shift') pause(true); });
-  dialog.addEventListener('cancel', event => { if (screen === 'shift' && working && !paused) { event.preventDefault(); pause(true); } });
+  dialog.querySelectorAll('[data-jg-open]').forEach(button => button.addEventListener('click', () => {
+    if (screen === 'home' && button.dataset.jgOpen === 'briefing') selectedNight = Math.min(cleared + 1, nights.length);
+    show(button.dataset.jgOpen);
+  }));
+  get('back').onclick = () => show('home');
+  get('exit').onclick = () => dialog.close();
+  get('start').onclick = () => start(false);
+  get('free').onclick = () => start(true);
+  get('retry').onclick = () => start(false);
+  get('next-night').onclick = () => { selectedNight = Math.min(selectedNight + 1, nights.length); void start(false); };
+  get('retry-pause').onclick = () => start(free);
+  bindTap(get('pause'), () => pause(true));
+  bindTap(get('resume'), () => pause(false));
+  bindTap(get('quit'), () => show('home'));
+  bindTap(get('leave'), () => dialog.close());
+  bindTap(get('event-menu'), () => setSandbox(true));
+  bindTap(get('events-close'), () => setSandbox(false));
+  bindTap(get('hang-up'), () => { stopCall(); refresh(); });
+  get('observe').onclick = () => start(true);
+  get('search').oninput = renderRecords;
+  get('vocal').onclick = () => {
+    if (!selectedRecord) return;
+    audio.unlock();
+    void audio.cue(selectedRecord, .88);
+    pulse({ type: 'observation', species: selectedRecord }, 10000);
+  };
+
+  function setAudio(value) {
+    settings.audio = value;
+    save();
+    audio.mute(!value);
+    renderSettings();
+    ambience();
+  }
+  get('sound').onclick = () => setAudio(!settings.audio);
+  get('audio-setting').onchange = event => setAudio(event.target.checked);
+  get('tree').onchange = event => { settings.tree = event.target.checked; save(); tree.enable(settings.tree); };
+  get('link').onclick = () => {
+    settings.tree = true; save(); renderSettings(); lights(); tree.enable(true); tree.connect(true);
+  };
+  for (const id of ['intro', 'captions', 'reduced']) {
+    get(id).onchange = event => { settings[id] = event.target.checked; save(); renderSettings(); lights(); };
+  }
+  get('volume').oninput = event => { settings.volume = Number(event.target.value); audio.configure({ master: settings.volume }); save(); };
+  get('seed').onchange = event => {
+    settings.seed = event.target.value === '' || !event.target.validity.valid ? '' : event.target.value;
+    save();
+    renderSettings();
+  };
+
+  const handle = get('monitor-toggle');
+  handle.onclick = event => {
+    if (event.pointerType === 'touch' || suppressHandleClick && event.detail) { suppressHandleClick = false; return; }
+    interact('monitor');
+  };
+  handle.onpointerdown = event => {
+    suppressHandleClick = false;
+    handleSwipe = event.clientY;
+    handle.setPointerCapture(event.pointerId);
+  };
+  handle.onpointerup = event => {
+    if (handleSwipe === undefined) return;
+    const dy = event.clientY - handleSwipe;
+    handleSwipe = undefined;
+    if (Math.abs(dy) > 22) {
+      suppressHandleClick = true;
+      if (current?.monitor ? dy > 0 : dy < 0) interact('monitor');
+    } else if (event.pointerType === 'touch') {
+      suppressHandleClick = true;
+      interact('monitor');
+    }
+  };
+  handle.onpointercancel = () => { handleSwipe = undefined; };
+  for (const button of lookButtons) bindTap(button, () => setPan(Number(button.dataset.look) < 0 ? 0 : 1));
+  for (const button of shutterButtons) bindTap(button, () => interact('shutter', button.dataset.shutter));
+  for (const button of lightButtons) {
+    const side = button.dataset.light;
+    bindTap(button, () => interact('light', side, !current?.exits[side].light));
+  }
+  office.addEventListener('pointerdown', event => {
+    if (event.target.closest('button') || paused || sandbox || !event.isPrimary) return;
+    activePointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: panTarget };
+    office.setPointerCapture(event.pointerId);
+  });
+  office.addEventListener('pointermove', event => {
+    if (paused || sandbox || current?.monitor) return;
+    if (activePointer?.id === event.pointerId) {
+      const distance = event.clientX - activePointer.x;
+      if (Math.abs(distance) > 7) setPan(activePointer.pan - distance / Math.max(90, stage.clientWidth * .52), true);
+    } else if (event.pointerType === 'mouse' && !event.target.closest('button')) {
+      const bounds = office.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width;
+      if (x < .16 || x > .84) setPan(x < .16 ? 0 : 1);
+    }
+  });
+  office.addEventListener('pointerup', event => {
+    if (activePointer?.id !== event.pointerId) return;
+    const bounds = office.getBoundingClientRect();
+    if (activePointer.y > bounds.bottom - 86 && activePointer.y - event.clientY > 38 && Math.abs(event.clientX - activePointer.x) < 60) interact('monitor');
+    activePointer = undefined;
+  });
+  office.addEventListener('pointercancel', () => { activePointer = undefined; });
+  monitor.addEventListener('pointerdown', event => {
+    if (event.target.closest('button') || !event.isPrimary) return;
+    swipe = { id: event.pointerId, y: event.clientY };
+    monitor.setPointerCapture(event.pointerId);
+  });
+  monitor.addEventListener('pointerup', event => {
+    if (swipe?.id === event.pointerId && event.clientY - swipe.y > 36) interact('monitor');
+    swipe = undefined;
+  });
+  monitor.addEventListener('pointercancel', () => { swipe = undefined; });
+
+  dialog.addEventListener('keydown', event => {
+    if (screen !== 'shift' || paused || sandbox || event.repeat) return;
+    const key = event.key.toLowerCase();
+    if (key === 'arrowleft' || key === 'arrowright') { event.preventDefault(); setPan(key === 'arrowleft' ? 0 : 1); }
+    if (key === 'm' || event.code === 'Space' && !event.target.closest('button')) { event.preventDefault(); interact('monitor'); }
+    if (key === 'q' || key === 'e') {
+      const side = key === 'q' ? 'west' : 'east';
+      setPan(side === 'west' ? 0 : 1);
+      interact('shutter', side);
+    }
+    if (key === 'a' || key === 'd') {
+      const side = key === 'a' ? 'west' : 'east';
+      setPan(side === 'west' ? 0 : 1);
+      if (interact('light', side, true)) lightKeys.set(key, side);
+    }
+  });
+  dialog.addEventListener('keyup', event => {
+    const key = event.key.toLowerCase();
+    if (lightKeys.has(key)) interact('light', lightKeys.get(key), false);
+    lightKeys.delete(key);
+  });
+  dialog.addEventListener('pointerdown', () => {
+    if (settings.audio && !audio.ready()) audio.unlock();
+  });
+  dialog.addEventListener('cancel', event => {
+    if (screen !== 'shift') return;
+    event.preventDefault();
+    if (sandbox) setSandbox(false);
+    else pause(!paused);
+  });
   dialog.addEventListener('close', () => {
     abandon();
-    camera?.hidden();
-    if (dialog.returnValue === 'freeplay') void freeplay();
-    else exit();
+    tree.enable(false);
+    exit?.();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && dialog.open && screen === 'shift') pause(true);
+  });
+  window.addEventListener('blur', () => {
+    if (model) { releaseLights(); refresh(); }
+  });
+  new ResizeObserver(() => {
+    if (!stage.clientHeight) return;
+    stage.style.setProperty('--stage-height', stage.clientHeight + 'px');
+    positionOffice();
+  }).observe(stage);
 
-  return function open(event) {
+  return function open() {
     if (dialog.open) return;
-    show('home');
-    saveSettings();
-    audio.mute(!settings.audio);
-    dialog.returnValue = '';
     dialog.showModal();
-    $('play').focus({ preventScroll:true });
-    if (settings.audio && event?.isTrusted) audio.theme();
+    show('home');
+    audio.configure({ master: settings.volume });
+    audio.mute(!settings.audio);
+    ambience();
+    lights();
+    tree.enable(settings.tree);
+    void preloadNight();
   };
 }
