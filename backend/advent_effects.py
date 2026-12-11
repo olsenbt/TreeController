@@ -1,9 +1,9 @@
-"""Render the December 5–9 Advent effects on either tree."""
+"""Render the scheduled 2026 Advent light effects on either tree."""
 
 import argparse
 from hashlib import sha256
 import json
-from math import atan2, cos, pi, sin, tau
+from math import atan2, cos, floor, pi, sin, tau
 from pathlib import Path
 from random import Random
 
@@ -12,7 +12,19 @@ from led_map import read_positions
 from spatial_effects import blend, height_angles, pack_frame, scale
 
 CLIPS = Path(__file__).resolve().parent / "advent_frames"
-PERIODS = {"advent_fireplace": 12, "advent_northern_lights": 20, "advent_windy_day": 16}
+PERIODS = {
+    "advent_fireplace": 12,
+    "advent_northern_lights": 20,
+    "advent_windy_day": 16,
+    "advent_icicle_drip": 6,
+    "advent_sugarplum_waltz": 12,
+    "advent_peppermint_pinwheel": 9,
+    "advent_candlelight_choir": 12,
+    "advent_christmas_express": 8,
+    "advent_frost_bloom": 18,
+    "advent_ornament_box": 12,
+    "advent_star_topper": 12,
+}
 FIRE_COLORS = ((85, 0, 0), (221, 20, 2), (255, 104, 6), (255, 219, 52))
 SKY_COLORS = ((2, 4, 14), (38, 238, 144), (113, 67, 252), (164, 206, 255), (255, 249, 225))
 STAR_PATHS = ((2.1, -2.7, .91, 1), (8.4, 1.25, .83, -1), (14.7, .30, .96, 1))
@@ -28,6 +40,23 @@ def wave(phase):
 
 def bound(value):
     return max(0, min(1, value))
+
+
+def band(distance, width):
+    return bound(1 - abs(distance) / width)
+
+
+def palette(colors):
+    return tuple(map(bytes.fromhex, colors.split()))
+
+
+def strand_coordinates(points):
+    """Use the same center and height as the browser's tree preview."""
+    center_x = sum(x for x, _, _ in points) / len(points)
+    center_z = sum(z for _, _, z in points) / len(points)
+    base = min(y for _, y, _ in points)
+    span = max(y for _, y, _ in points) - base or 1
+    return [((y - base) / span, atan2(z - center_z, x - center_x)) for x, y, z in points]
 
 
 def fireplace(points):
@@ -112,7 +141,164 @@ def rudolph(points):
     return frame
 
 
-SPATIAL = {"advent_fireplace": fireplace, "advent_northern_lights": northern_lights, "advent_windy_day": windy_day}
+def icicle_drip(points):
+    night, ice, white = palette("041025 48bfff e5faff")
+    icicles = []
+    for height, angle in strand_coordinates(points):
+        column = angle * 6 / tau
+        icicle = floor(column + .5)
+        center = band(column - icicle, .38)
+        hanging = center * bound((height - .56 - .09 * cos(icicle * tau / 6)) * 3.6)
+        icicles.append((height, center, icicle % 6 * .29, blend(night, ice, .76 * hanging)))
+
+    def frame(elapsed):
+        cycle = elapsed / PERIODS["advent_icicle_drip"]
+        for height, center, offset, background in icicles:
+            drip = (cycle + offset) % 1
+            trail = height - (1.06 - 1.20 * drip)
+            drop = center * band(trail, .15 if trail > 0 else .055) * min(1, drip * 9, (1 - drip) * 10)
+            yield blend(background, white, drop)
+    return frame
+
+
+def sugarplum_waltz(points):
+    plum, pink, mint = palette("220939 f066ca a0ffe4")
+    coordinates = strand_coordinates(points)
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_sugarplum_waltz"]
+        rise = .5 + .29 * sin(turn)
+        for height, angle in coordinates:
+            alignment = cos(angle - turn)
+            if alignment > 0:
+                yield blend(plum, pink, alignment ** 4 * band(height - rise, .36))
+            else:
+                yield blend(plum, mint, alignment ** 4 * band(height - (1 - rise), .36))
+    return frame
+
+
+def peppermint_pinwheel(points):
+    shadow, red, cream = palette("4d0a1c ff254c fff1dc")
+    spokes = [3 * angle + 5.5 * height ** 2 for height, angle in strand_coordinates(points)]
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_peppermint_pinwheel"]
+        for phase in spokes:
+            spoke = cos(phase - turn)
+            yield blend(shadow, cream if spoke > 0 else red, .26 + .74 * abs(spoke) ** .65)
+    return frame
+
+
+def candlelight_choir(points):
+    dark, amber, flame = palette("190b06 ee7722 ffdf9b")
+    candles = []
+    for height, angle in strand_coordinates(points):
+        row = floor(height * 4)
+        column = angle * 7 / tau + .5 * row
+        candle = floor(column + .5)
+        wick = band(column - candle, .46)
+        rise = height * 4 - row
+        glow = wick * band(rise - .45, .45)
+        tip = wick * band(rise - .63, .24)
+        candles.append((glow, tip, candle * tau * 2 / 7 + row * 1.84))
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_candlelight_choir"]
+        for glow, tip, phase in candles:
+            flicker = .72 + .18 * wave(7 * turn + phase) + .10 * wave(13 * turn - 2 * phase)
+            yield blend(blend(dark, amber, glow * flicker), flame, tip * flicker)
+    return frame
+
+
+def christmas_express(points):
+    pine, red, gold, green = palette("092b24 e43e4b ffc871 59d884")
+    tracks = []
+    for height, angle in strand_coordinates(points):
+        track = height - (.31 + .075 * sin(angle))
+        rails = .22 * max(band(track - .10, .048), band(track + .10, .048))
+        tracks.append((angle, blend(pine, gold, rails), band(track - .02, .10),
+                       band(track - .03, .19), band(track, .16)))
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_christmas_express"]
+        for angle, background, lamp_width, engine_width, coach_width in tracks:
+            distance = (turn - angle) % tau
+            if distance >= 2.09:
+                yield background
+                continue
+            lamp = band(distance - .22, .19) * lamp_width
+            engine = band(distance - .55, .29) * engine_width
+            coaches = max(band(distance - 1.17, .28), band(distance - 1.81, .28)) * coach_width
+            yield blend(blend(blend(background, red, engine), green, coaches), gold, lamp)
+    return frame
+
+
+def frost_bloom(points):
+    night, blue, frost = palette("081938 2a8fd5 c7ffff")
+    patterns = [(height, wave(6 * angle + 15 * height) ** 5, wave(6 * angle - 25 * height) ** 8)
+                for height, angle in strand_coordinates(points)]
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_frost_bloom"]
+        front = -.14 + 1.48 * (.5 - .5 * cos(turn)) ** .72
+        for height, branches, crystals in patterns:
+            growth = bound((front - height + .15 * branches) * 5)
+            light = blend(night, blue, growth * (.36 + .56 * branches))
+            yield blend(light, frost, growth * max(.84 * branches, .36 * crystals))
+    return frame
+
+
+def ornament_box(points):
+    pine, *ornaments = palette("0a2919 ff3963 45e0cf a686ff ffbb47")
+    bulbs = []
+    for index, (height, angle) in enumerate(strand_coordinates(points)):
+        row = floor(height * 6)
+        column = (angle / tau + row / 18) % 1 * 9
+        sector = floor(column)
+        group = (row * 3 + sector * 5) % len(ornaments)
+        shape = band(column - sector - .5, .48) * band(height * 6 - row - .5, .48)
+        bulbs.append((group, shape, index * 2.39996))
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_ornament_box"]
+        glows = [.34 + .66 * wave(turn - group * tau / 4) ** 3 for group in range(len(ornaments))]
+        for group, shape, phase in bulbs:
+            glint = .16 * wave(3 * turn + phase) ** 8
+            brightness = bound(bound(1.35 * shape) * glows[group] + glint * (1 - shape))
+            yield blend(pine, ornaments[group], brightness)
+    return frame
+
+
+def star_topper(points):
+    night, gold, white = palette("1e1042 ffd05a fff5da")
+    coordinates = strand_coordinates(points)
+
+    def frame(elapsed):
+        time = elapsed % PERIODS["advent_star_topper"]
+        pulse = time * .15
+        flare = .33 + .67 * band(time - 1.55, 1.25)
+        for height, angle in coordinates:
+            rings = max(band(height - 1.20 + pulse, .074), .80 * band(height - 1.43 + pulse, .082),
+                        .59 * band(height - 1.66 + pulse, .09))
+            tip = bound((height - .81) / .17) * flare
+            shimmer = .78 + .22 * wave(5 * angle + tau * time / 4)
+            yield blend(blend(night, gold, rings * shimmer), white, tip)
+    return frame
+
+
+SPATIAL = {
+    "advent_fireplace": fireplace,
+    "advent_northern_lights": northern_lights,
+    "advent_windy_day": windy_day,
+    "advent_icicle_drip": icicle_drip,
+    "advent_sugarplum_waltz": sugarplum_waltz,
+    "advent_peppermint_pinwheel": peppermint_pinwheel,
+    "advent_candlelight_choir": candlelight_choir,
+    "advent_christmas_express": christmas_express,
+    "advent_frost_bloom": frost_bloom,
+    "advent_ornament_box": ornament_box,
+    "advent_star_topper": star_topper,
+}
 SIMPLE = {"advent_vintage_cycle": vintage_cycle, "advent_rudolph": rudolph}
 EFFECTS = SPATIAL.keys() | SIMPLE.keys()
 

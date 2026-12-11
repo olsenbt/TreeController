@@ -55,25 +55,50 @@ const openingEffects = [
 ].map((effect, index) => ({ ...effect, day: index + 1, key: 'calendar-' + (index + 1), kind: 'spatial', requiresUpdatedPi: true }));
 
 const december2026 = [
-  { script: 'advent_fireplace', name: 'Fireplace', colors: ['550000', 'dd1402', 'ff6806', 'ffdb34'],
+  { day: 5, script: 'advent_fireplace', name: 'Fireplace', colors: ['550000', 'dd1402', 'ff6806', 'ffdb34'],
     detail: 'Red embers and orange flames flicker at the base as yellow tongues of fire sway up the branches.',
     preview: previewFireplace },
-  { script: 'advent_northern_lights', name: 'Northern Lights & Shooting Stars',
+  { day: 6, script: 'advent_northern_lights', name: 'Northern Lights & Shooting Stars',
     colors: ['02040e', '26ee90', '7143fc', 'a4ceff', 'fff9e1'],
     detail: 'Green and violet aurora curtains ripple as white shooting stars streak across the sky.',
     preview: previewNorthernLights },
-  { script: 'advent_windy_day', name: 'Windy Day', colors: ['f7fbff', '85929e'],
+  { day: 7, script: 'advent_windy_day', name: 'Windy Day', colors: ['f7fbff', '85929e'],
     detail: 'White gusts curl around the branches, lifting and thinning as they go.',
     preview: previewWind },
-  { script: 'advent_vintage_cycle', name: 'Old-School Christmas Lights', kind: 'animation',
+  { day: 8, script: 'advent_vintage_cycle', name: 'Old-School Christmas Lights', kind: 'animation',
     colors: ['ff0000', 'ff5a00', 'ffcf00', '00ff00', '003fff', 'a000ff', 'ffd7a5'],
     detail: 'The whole tree holds one solid color for five seconds, then clicks to the next.',
     preview: previewVintage },
-  { script: 'advent_rudolph', name: 'Find Rudolph', kind: 'animation', colors: ['ff0000'],
+  { day: 9, script: 'advent_rudolph', name: 'Find Rudolph', kind: 'animation', colors: ['ff0000'],
     detail: 'Find the one red bulb before it moves to another branch. It stays put for ten seconds.',
     preview: previewRudolph },
-].map((effect, index) => ({
-  kind: 'spatial', ...effect, day: index + 5, key: 'calendar-' + (index + 5), requiresUpdatedPi: true,
+  { day: 11, script: 'advent_icicle_drip', name: 'Icicle Drip', colors: ['041025', '48bfff', 'e5faff'],
+    detail: 'White drops fall at different times from blue icicles hanging high in the tree.',
+    preview: previewIcicleDrip },
+  { day: 12, script: 'advent_sugarplum_waltz', name: 'Sugarplum Waltz', colors: ['220939', 'f066ca', 'a0ffe4'],
+    detail: 'Pink and mint lights circle a plum-colored tree, trading places from top to bottom.',
+    preview: previewSugarplumWaltz },
+  { day: 13, script: 'advent_peppermint_pinwheel', name: 'Peppermint Pinwheel', colors: ['4d0a1c', 'ff254c', 'fff1dc'],
+    detail: 'Curved red and cream spokes spin around the tree like a peppermint candy.',
+    preview: previewPeppermintPinwheel },
+  { day: 14, script: 'advent_candlelight_choir', name: 'Candlelight Choir', colors: ['190b06', 'ee7722', 'ffdf9b'],
+    detail: 'Rows of amber candles flicker independently among the branches.',
+    preview: previewCandlelightChoir },
+  { day: 15, script: 'advent_christmas_express', name: 'Christmas Express', colors: ['092b24', 'e43e4b', 'ffc871', '59d884'],
+    detail: 'A golden headlamp leads a red engine and two green coaches around the lower branches.',
+    preview: previewChristmasExpress },
+  { day: 16, script: 'advent_frost_bloom', name: 'Frost Bloom', colors: ['081938', '2a8fd5', 'c7ffff'],
+    detail: 'Feathery frost climbs the tree, holds for a moment, then thaws from the tips.',
+    preview: previewFrostBloom },
+  { day: 17, script: 'advent_ornament_box', name: 'Ornament Box',
+    colors: ['0a2919', 'ff3963', '45e0cf', 'a686ff', 'ffbb47'],
+    detail: 'Ruby, teal, violet and gold ornaments take turns glowing against evergreen branches.',
+    preview: previewOrnamentBox },
+  { day: 18, script: 'advent_star_topper', name: 'Star Topper', colors: ['1e1042', 'ffd05a', 'fff5da'],
+    detail: 'A warm white star lights up at the tip, then sends three gold rings down the tree.',
+    preview: previewStarTopper },
+].map(effect => ({
+  kind: 'spatial', ...effect, key: 'calendar-' + effect.day, requiresUpdatedPi: true,
 }));
 
 export const adventEffects = [...openingEffects, ...december2026];
@@ -101,7 +126,7 @@ export function calendarEffects(archive, originals, season) {
     scheduled[3] = { day: 4, key: 'calendar-4', name: 'S.H.I.E.L.D.', activity: 'marvel' };
     for (const effect of december2026) scheduled[effect.day - 1] = effect;
     scheduled[9] = { day: 10, key: 'calendar-10', name: 'The Gathering', activity: 'gathering' };
-    scheduled[10] = { day: 11, key: 'calendar-11', name: 'Jurassic Park', activity: 'jurassic' };
+    scheduled[23] = { day: 24, key: 'calendar-24', name: 'Jurassic Park', activity: 'jurassic' };
   }
   return scheduled;
 }
@@ -113,6 +138,8 @@ const blend = (base, highlight, strength) => base.map((value, channel) =>
 const mix = (base, highlight, strength) => blend(base, highlight, strength).map(channel => .4 * channel);
 const wave = phase => .5 + .5 * Math.sin(phase);
 const bound = value => Math.max(0, Math.min(value, 1));
+const band = (distance, width) => bound(1 - Math.abs(distance) / width);
+const previewLight = color => color.map(channel => .28 * channel);
 const starPaths = [[2.1, -2.7, .91, 1], [8.4, 1.25, .83, -1], [14.7, .30, .96, 1]];
 
 function previewFireplace({ height, phase }, elapsed, colors) {
@@ -167,6 +194,90 @@ function previewVintage(_point, elapsed, colors) {
 function previewRudolph({ id }, elapsed, [red], count) {
   const jump = Math.floor(elapsed / 10) * .61803398875 + .437;
   return id === Math.floor((jump % 1) * count) ? red.map(channel => .28 * channel) : [0, 0, 0];
+}
+
+function previewIcicleDrip({ height, phase }, elapsed, [night, ice, white]) {
+  const column = phase * 6 / TAU;
+  const icicle = Math.round(column);
+  const center = band(column - icicle, .38);
+  const drip = wrap(elapsed / 6 + wrap(icicle, 6) * .29, 1);
+  const trail = height - (1.06 - 1.20 * drip);
+  const drop = center * band(trail, trail > 0 ? .15 : .055) * Math.min(1, drip * 9, (1 - drip) * 10);
+  const hanging = center * bound((height - .56 - .09 * Math.cos(icicle * TAU / 6)) * 3.6);
+  return previewLight(blend(blend(night, ice, .76 * hanging), white, drop));
+}
+
+function previewSugarplumWaltz({ height, phase }, elapsed, [plum, pink, mint]) {
+  const turn = TAU * elapsed / 12;
+  const alignment = Math.cos(phase - turn);
+  const rise = .5 + .29 * Math.sin(turn);
+  const pinkLight = bound(alignment) ** 4 * band(height - rise, .36);
+  const mintLight = bound(-alignment) ** 4 * band(height - (1 - rise), .36);
+  return previewLight(blend(blend(plum, pink, pinkLight), mint, mintLight));
+}
+
+function previewPeppermintPinwheel({ height, phase }, elapsed, [shadow, red, cream]) {
+  const turn = TAU * elapsed / 9;
+  const spoke = Math.cos(3 * phase + 5.5 * height ** 2 - turn);
+  return previewLight(blend(shadow, spoke > 0 ? cream : red, .26 + .74 * Math.abs(spoke) ** .65));
+}
+
+function previewCandlelightChoir({ height, phase }, elapsed, [dark, amber, flame]) {
+  const turn = TAU * elapsed / 12;
+  const row = Math.floor(height * 4);
+  const column = phase * 7 / TAU + .5 * row;
+  const candle = Math.round(column);
+  const wick = band(column - candle, .46);
+  const rise = height * 4 - row;
+  const flickerPhase = candle * TAU * 2 / 7 + row * 1.84;
+  const flicker = .72 + .18 * wave(7 * turn + flickerPhase) + .10 * wave(13 * turn - 2 * flickerPhase);
+  const glow = wick * band(rise - .45, .45);
+  const tip = wick * band(rise - .63, .24);
+  return previewLight(blend(blend(dark, amber, glow * flicker), flame, tip * flicker));
+}
+
+function previewChristmasExpress({ height, phase }, elapsed, [pine, red, gold, green]) {
+  const turn = TAU * elapsed / 8;
+  const distance = wrap(turn - phase, TAU);
+  const track = height - (.31 + .075 * Math.sin(phase));
+  const lamp = band(distance - .22, .19) * band(track - .02, .10);
+  const engine = band(distance - .55, .29) * band(track - .03, .19);
+  const coaches = Math.max(band(distance - 1.17, .28), band(distance - 1.81, .28)) * band(track, .16);
+  const rails = .22 * Math.max(band(track - .10, .048), band(track + .10, .048));
+  const light = blend(blend(pine, gold, rails), red, engine);
+  return previewLight(blend(blend(light, green, coaches), gold, lamp));
+}
+
+function previewFrostBloom({ height, phase }, elapsed, [night, blue, frost]) {
+  const turn = TAU * elapsed / 18;
+  const front = -.14 + 1.48 * (.5 - .5 * Math.cos(turn)) ** .72;
+  const branches = wave(6 * phase + 15 * height) ** 5;
+  const crystals = wave(6 * phase - 25 * height) ** 8;
+  const growth = bound((front - height + .15 * branches) * 5);
+  return previewLight(blend(blend(night, blue, growth * (.36 + .56 * branches)), frost,
+    growth * Math.max(.84 * branches, .36 * crystals)));
+}
+
+function previewOrnamentBox({ id, height, phase }, elapsed, [pine, ...ornaments]) {
+  const turn = TAU * elapsed / 12;
+  const row = Math.floor(height * 6);
+  const column = wrap(phase / TAU + row / 18, 1) * 9;
+  const sector = Math.floor(column);
+  const group = (row * 3 + sector * 5) % ornaments.length;
+  const glow = .34 + .66 * wave(turn - group * TAU / 4) ** 3;
+  const shape = band(column - sector - .5, .48) * band(height * 6 - row - .5, .48);
+  const glint = .16 * wave(3 * turn + id * 2.39996) ** 8;
+  return previewLight(blend(pine, ornaments[group], bound(bound(1.35 * shape) * glow + glint * (1 - shape))));
+}
+
+function previewStarTopper({ height, phase }, elapsed, [night, gold, white]) {
+  const time = elapsed % 12;
+  const pulse = time * .15;
+  const rings = Math.max(band(height - 1.20 + pulse, .074), .80 * band(height - 1.43 + pulse, .082),
+    .59 * band(height - 1.66 + pulse, .09));
+  const tip = bound((height - .81) / .17) * (.33 + .67 * band(time - 1.55, 1.25));
+  const shimmer = .78 + .22 * wave(5 * phase + TAU * time / 4);
+  return previewLight(blend(blend(night, gold, rings * shimmer), white, tip));
 }
 
 export const adventPreviews = new Map(Object.entries({
