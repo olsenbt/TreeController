@@ -40,6 +40,15 @@ class NightLightingTest(unittest.TestCase):
         self.assertGreater(sum(strong), sum(reduced))
         self.assertGreater(sum(reduced), sum(baseline))
 
+    def test_charge_pulses_scale_with_the_audio_playback_rate(self):
+        baseline = self.render()
+        settings = dict(overlay='charge', side='west', intensity=.8)
+        normal = self.render(**settings, serial=1, effectAge=2.12)
+        longer = self.render(**settings, serial=2, effectAge=2.12*6.5/5.05, chargeDuration=6.5)
+        self.assertGreater(sum(normal), sum(baseline))
+        for a, b in zip(normal, longer):
+            self.assertAlmostEqual(a, b)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -308,7 +308,11 @@
           <div class="jg-hud-power"><span id="jg-power-label">AUX POWER</span><b id="jg-power">100%</b><small id="jg-usage" aria-label="Power usage"></small></div>
           <div class="jg-hud-actions"><button type="button" id="jg-hang-up" hidden>End call</button><button type="button" id="jg-event-menu" hidden>Events</button><button type="button" id="jg-pause" aria-label="Pause shift">Ⅱ</button></div>
         </div>
-        <div class="jg-stage-message" id="jg-stage-message" hidden></div>
+        <p class="jg-call-status" id="jg-call-status" role="status" hidden></p>
+        <div class="jg-stage-message" id="jg-stage-message" hidden>
+          <div id="jg-failure" role="status"></div>
+          <button type="button" id="jg-generator" hidden>Start auxiliary generator</button>
+        </div>
         <p class="jg-caption" id="jg-caption" role="status"></p>
         <div class="jg-look" id="jg-look"><button type="button" data-look="-1" aria-label="Pan left">‹</button><button type="button" data-look="1" aria-label="Pan right">›</button></div>
         <button type="button" class="jg-monitor-toggle" id="jg-monitor-toggle" aria-expanded="false" aria-controls="jg-monitor"><b aria-hidden="true">⌃</b><span id="jg-monitor-word">Raise monitor</span></button>

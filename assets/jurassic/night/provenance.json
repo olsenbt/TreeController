@@ -71,6 +71,24 @@
       "modifications": ["Radio band-pass", "Compression", "MP3 encoding"]
     },
     {
+      "files": ["../audio/night-call-orientation.mp3", "../audio/night-call-last-relief.mp3"],
+      "source": "Supplied Night One script and Night Shift dialogue voiced offline with Piper and the Lessac English voice",
+      "sourceUrl": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_US/lessac/low",
+      "script": "../../../js/jurassic-orientation.js",
+      "modifications": ["Telephone band-pass and saturation", "Paper rustle and handset foley", "MP3 encoding"]
+    },
+    {
+      "files": ["../audio/night-rex-run.mp3", "../audio/night-hall-shock.mp3", "../audio/night-room-tone.mp3", "../audio/night-office-radio.mp3"],
+      "source": "Original synthesized foley and room ambience, with a traditional carol arrangement for the office radio",
+      "modifications": ["Separate footfalls, claw transients, and approach rumble", "Telephone-era filters", "MP3 encoding"]
+    },
+    {
+      "files": ["../audio/night-death-raptor.mp3", "../audio/night-death-dilophosaurus.mp3", "../audio/night-death-carnotaurus.mp3", "../audio/night-death-rex.mp3"],
+      "source": "Processed versions of the project's existing dinosaur vocalizations, credited in the audio source registry",
+      "credits": "../audio-sources.json",
+      "modifications": ["Rising pitch", "Tape saturation and echoes", "MP3 encoding"]
+    },
+    {
       "files": ["../audio/night-music-box.mp3"],
       "source": "Locally rendered toy-box arrangement of John Williams’s Jurassic Park film theme",
       "sourceUrl": "https://www.youtube.com/watch?v=A6dKbEey-uc",

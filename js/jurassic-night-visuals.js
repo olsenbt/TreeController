@@ -10,7 +10,8 @@ export const dossierArt = key => nightArt('archive-' + key);
 const species = ['raptor', 'dilophosaurus', 'rex', 'carnotaurus'];
 // Each point is on the floor in front of one transfer gate in the fixed camera plate.
 const transferPositions = [
-  { species: 'carnotaurus', x: .53, y: .76, width: .30, exposure: 1.04, flip: false },
+  { species: 'rex', x: .60, y: .64, width: .41, exposure: 1.08, flip: false },
+  { species: 'carnotaurus', x: .49, y: .78, width: .29, exposure: 1.04, flip: false },
   { species: 'raptor', x: .19, y: .80, width: .32, exposure: 1.25, flip: true },
   { species: 'dilophosaurus', x: .81, y: .82, width: .32, exposure: 1.26, flip: true },
 ];
@@ -126,8 +127,10 @@ export function nightCamera(canvas) {
     const fault = state.phase === 'grid';
     const disrupted = camera.audioOnly || fault;
     const breakUp = state.interference || disrupted;
-    const unstable = !reduced && (state.interference || fault || (!camera.audioOnly && now % 13.4 < .34));
+    const trackingSlip = !camera.audioOnly && state.time >= 13.4 && state.time % 13.4 < .34;
+    const unstable = !reduced && (state.interference || fault || trackingSlip);
     const frequency = state.encounter?.stage === 'approach' ? 5 : 3;
+    const chargeView = state.chargeProgress !== null && (camera.id === 'tour' || camera.id === 'west');
     const background = image(nightArt(camera.art)).picture;
     frame.fillStyle = '#06100c';
     frame.fillRect(0, 0, width, height);
@@ -150,7 +153,7 @@ export function nightCamera(canvas) {
       for (const animal of transfer ? [] : Object.values(state.animals)) {
         if (animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
         const crossing = camera.id === 'tour';
-        const running = animal.species === 'rex' && state.chargeProgress !== null && (crossing || camera.id === 'west');
+        const running = animal.species === 'rex' && chargeView;
         const runAtlas = running ? image(nightArt('rex-run-atlas')).picture : null;
         const character = runAtlas?.naturalWidth ? runAtlas : image(creatureArt(animal.species)).picture;
         if (!character.naturalWidth) continue;
@@ -159,7 +162,7 @@ export function nightCamera(canvas) {
         const runX = crossing ? .69 - near * .38 : .54 + near * .05;
         const x = width * (running ? runX : site.x + (animal.pose - .5) * site.slip);
         const floor = height * (running ? .59 + near * .46 : site.floor + (animal.pose - .5) * .13);
-        const w = running ? width * (.22 + near * (crossing ? .54 : 1.13)) :
+        const w = running ? width * (.27 + near * (crossing ? .52 : 1.10)) :
           width * animalScales[animal.species] * site.scale * (.68 + animal.pose * .54);
         const h = w * character.naturalHeight / character.naturalWidth * (character === runAtlas ? 1.5 : 1);
         frame.filter = 'blur(3px)';
@@ -172,7 +175,7 @@ export function nightCamera(canvas) {
         tint.save();
         tint.translate(x, floor);
         if (!running && animal.pose > .61) tint.scale(-1, 1);
-        tint.filter = running ? 'saturate(.41) brightness(.77) contrast(1.08) blur(.47px)' : 'saturate(.36) brightness(.59) contrast(1.11) blur(.55px)';
+        tint.filter = running ? 'saturate(.48) brightness(1.12) contrast(1.08) blur(.47px)' : 'saturate(.36) brightness(.59) contrast(1.11) blur(.55px)';
         if (character === runAtlas) {
           const stride = reduced ? 2 : Math.floor(state.time * 14) % 12;
           const column = stride % 6, row = Math.floor(stride / 6) + (crossing ? 2 : 0);
@@ -185,8 +188,8 @@ export function nightCamera(canvas) {
         tint.save();
         tint.globalCompositeOperation = 'source-atop';
         const shade = tint.createLinearGradient(x - w * .46, floor - h, x + w * .42, floor - h * .21);
-        shade.addColorStop(0, '#020503e0');
-        shade.addColorStop(.39, running ? '#03060561' : '#030605b5');
+        shade.addColorStop(0, running ? '#02050391' : '#020503e0');
+        shade.addColorStop(.39, running ? '#03060541' : '#030605b5');
         shade.addColorStop(.72, site.temperature + (running ? '38' : '28'));
         shade.addColorStop(1, '#04090791');
         tint.fillStyle = shade;
@@ -265,7 +268,7 @@ export function nightCamera(canvas) {
     const grain = patterns[Math.floor(now * (reduced ? 7 : 27)) % patterns.length];
     context.save();
     context.imageSmoothingEnabled = false;
-    const clearFeed = camera.id === 'pen' || camera.id === 'rex';
+    const clearFeed = camera.id === 'pen' || camera.id === 'rex' || chargeView;
     context.globalAlpha = reduced ? (breakUp ? .17 : .05) : (unstable ? .46 : camera.audioOnly ? .10 : clearFeed ? .07 : .12);
     context.drawImage(grain, 0, 0, width, height);
     context.restore();

@@ -8,6 +8,8 @@ const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','
   'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security',
   'night-orientation','night-airlift','night-rescue','night-menu','night-island-tape','night-music-box',
   'night-call-1','night-call-2','night-call-3','night-call-4','night-call-5',
+  'night-call-orientation','night-call-last-relief','night-office-radio','night-room-tone','night-hall-shock','night-rex-run',
+  'night-death-raptor','night-death-dilophosaurus','night-death-carnotaurus','night-death-rex',
   'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
   'night-office-fan','night-field-charge','night-field-impact','night-field-hit','night-guard-scream']);
 
@@ -77,6 +79,8 @@ export function jurassicAudio() {
     if (length <= 0) return false;
     const volume = options.music ? levels.music * .74 : species.has(key) ? levels.roar : 1;
     const { source } = chain(buffer,pan,volume * intensity);
+    const rate = options.rate ?? 1;
+    source.playbackRate.value = rate;
     if (channel) {
       channels.set(channel, source);
       source.addEventListener('ended', () => { if (channels.get(channel) === source) channels.delete(channel); });
@@ -89,8 +93,9 @@ export function jurassicAudio() {
     if (options.onEnd) source.addEventListener('ended', () => {
       if (frame === generation && channelVersions.get(channel) === channelVersion) options.onEnd();
     }, { once:true });
-    source.start(0,offset,length);
-    options.onStart?.(length);
+    const began = context.currentTime;
+    source.start(began,offset,length);
+    options.onStart?.(length / rate, () => offset + Math.min(length, (context.currentTime - began) * rate));
     if (deferred) await deferred;
     return true;
   }
@@ -115,7 +120,8 @@ export function jurassicAudio() {
       if (beat >= length) continue;
       const envelope = Math.min(1, beat / .014, (length - beat) / .04);
       const tone = frequency => Math.sin(2 * Math.PI * frequency * t);
-      samples[i] = envelope * (ring ? (tone(440) + .66 * tone(480) + .08 * tone(920)) * .14
+      const bell = (tone(831) + .52 * tone(998) + .22 * tone(1606)) * (.61 + .39 * tone(28) ** 2);
+      samples[i] = envelope * (ring ? bell * .17
         : tone(t < .28 ? 523 : t < .56 ? 659 : 784) * .14);
     }
     const channel = ring ? 'handset' : 'dawn';
@@ -154,12 +160,19 @@ export function jurassicAudio() {
     }
   }
 
-  function stop() {
+  function stop(keepChannel) {
     generation++;
     for (const entry of loops.values()) entry.cancelled = true;
     loops.clear();
-    for (const source of active) { try { source.stop(); } catch {} }
+    const keep = channels.get(keepChannel);
+    for (const source of active) {
+      if (source !== keep) { try { source.stop(); } catch {} }
+    }
     active.clear(); channels.clear(); score = null;
+    if (keep) {
+      active.add(keep);
+      channels.set(keepChannel, keep);
+    }
   }
 
   function configure(value) {

@@ -19,7 +19,7 @@ BLUE = (55,127,232)
 GREEN = (86,202,70)
 CYAN = (62,198,244)
 PURPLE = (116,58,170)
-# Onsets measured in the edited concrete run recording.
+# Onsets in the T. rex charge recording before scaling to the encounter length.
 CHARGE_ONSETS = (.05, .40, .95, 1.45, 2.0, 2.5, 3.05, 3.6, 4.1, 4.7)
 PALETTES = {
     'brachiosaurus':(110,179,77),'triceratops':(181,108,53),'gallimimus':(243,177,67),
@@ -339,12 +339,14 @@ def night_light(state, pixel, t, now):
         add(base, WARM, reduced*strength*ridge(x*direction-.7,.7)*ridge(effect_age-.06,.23))
     elif overlay == 'footstep' and not state.get('accent') and 0 <= effect_age < 1.4:
         add(base,WARM,strength*.67*ridge(y-effect_age*.88,.25))
-    elif overlay == 'charge' and CHARGE_ONSETS[0] <= effect_age < 5.05:
-        onset = CHARGE_ONSETS[bisect_right(CHARGE_ONSETS,effect_age)-1]
-        step = effect_age-onset
-        if step < .34:
+    elif overlay == 'charge':
+        charge_time = effect_age * 5.05 / state.get('charge_duration', 5.05)
+        if CHARGE_ONSETS[0] <= charge_time < 5.05:
+            onset = CHARGE_ONSETS[bisect_right(CHARGE_ONSETS,charge_time)-1]
+            step = charge_time-onset
             direction = -1 if state['side'] == 'west' else 1
-            add(base,WARM,strength*.46*ridge(y-step*3,.32)*ridge(x*direction-.68,.79)*clip(effect_age/3.1))
+            if step < .34:
+                add(base,WARM,strength*.46*ridge(y-step*3,.32)*ridge(x*direction-.68,.79)*clip(charge_time/3.1))
     elif overlay == 'shutter' and phase != 'investigation' and effect_age < .9:
         direction = -1 if state['side'] == 'west' else 1
         height = 1-effect_age*1.4 if strength >= .7 else effect_age*1.4
