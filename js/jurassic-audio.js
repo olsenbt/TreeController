@@ -7,8 +7,8 @@ const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','
   'rain','jungle','wind','thunder','generator','gate','metal','relay','failed','static','vehicle','shutdown','helicopter','alarm','bells',
   'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security',
   'night-orientation','night-airlift','night-rescue','night-menu','night-island-tape','night-music-box',
-  'night-call-1','night-call-2','night-call-3','night-call-4','night-call-5',
-  'night-call-orientation','night-call-last-relief','night-office-radio','night-room-tone','night-hall-shock','night-rex-run',
+  'jp_day1','jp_day2','jp_day3','jp_day4','night-room-tone','night-hall-shock','night-rex-run',
+  'night-brownout','night-drift','night-pulse','night-daybreak',
   'night-death-raptor','night-death-dilophosaurus','night-death-carnotaurus','night-death-rex',
   'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
   'night-office-fan','night-field-charge','night-field-impact','night-field-hit','night-guard-scream']);
@@ -107,29 +107,39 @@ export function jurassicAudio() {
     channels.delete(channel);
   }
 
-  function signal(kind) {
+  function signal(kind, offset = 0, onEnd) {
     if (!context || muted || !routed) return;
     const ring = kind === 'ring';
-    const duration = ring ? 2.65 : .86;
+    const duration = ring ? 2.85 : .115;
     const buffer = context.createBuffer(1, Math.ceil(duration * context.sampleRate), context.sampleRate);
     const samples = buffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) {
       const t = i / context.sampleRate;
-      const beat = ring ? t % 1.53 : t % .28;
-      const length = ring ? .91 : .21;
-      if (beat >= length) continue;
-      const envelope = Math.min(1, beat / .014, (length - beat) / .04);
       const tone = frequency => Math.sin(2 * Math.PI * frequency * t);
-      const bell = (tone(831) + .52 * tone(998) + .22 * tone(1606)) * (.61 + .39 * tone(28) ** 2);
-      samples[i] = envelope * (ring ? bell * .17
-        : tone(t < .28 ? 523 : t < .56 ? 659 : 784) * .14);
+      if (ring) {
+        const beat = t % 1.53;
+        if (beat >= .91) continue;
+        const envelope = Math.min(1, beat / .014, (.91 - beat) / .04);
+        const bell = (tone(831) + .52 * tone(998) + .22 * tone(1606)) * (.61 + .39 * tone(28) ** 2);
+        samples[i] = envelope * bell * .18;
+      } else {
+        // Two contacts in the handset cradle, separated by 32 ms.
+        const age = t < .032 ? t : t - .032;
+        samples[i] = .44 * Math.exp(-age * 95) * (tone(t < .032 ? 1150 : 480) + Math.random() - .5);
+      }
     }
-    const channel = ring ? 'handset' : 'dawn';
+    const channel = 'handset';
     stopChannel(channel);
-    const { source } = chain(buffer, ring ? -.16 : 0, 1);
+    const { source } = chain(buffer, -.16, 1);
     channels.set(channel, source);
-    source.addEventListener('ended', () => { if (channels.get(channel) === source) channels.delete(channel); }, { once: true });
-    source.start();
+    source.addEventListener('ended', () => {
+      if (channels.get(channel) !== source) return;
+      channels.delete(channel);
+      onEnd?.();
+    }, { once: true });
+    const began = context.currentTime;
+    source.start(began, offset);
+    return () => Math.min(duration, offset + context.currentTime - began);
   }
 
   function layers(wanted, immediate = false) {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cameras, customNight, nightShift, nights, standardMinutes } from '../js/jurassic-shifts.js';
+import { calls } from '../js/jurassic-orientation.js';
+import { cameraSweep } from '../js/jurassic-night-visuals.js';
+import { cameras, customNight, nightShift, standardMinutes } from '../js/jurassic-shifts.js';
 
 const quiet = { night: customNight, custom: {}, seed: 4157, intro: false, debug: true };
 const eventsOf = (game, type) => game.drainEvents().filter(event => event.type === type);
@@ -13,18 +15,20 @@ function waitFor(game, predicate, seconds = 120) {
   assert.ok(predicate(game.snapshot()), 'Simulation condition was not reached');
 }
 
-test('campaign starts with four animals at the compound and only the five recorded nights ring', () => {
+test('campaign starts with three in transfer, rex in isolation and calls on nights one through four', () => {
   for (let night = 1; night <= customNight; night++) {
     const game = nightShift({ night, seed: 33 });
     const { duration, phase, power, elapsed, camera, animals } = game.snapshot();
     assert.equal(duration, standardMinutes * 60);
-    assert.equal(phase, night === 1 ? 'normal' : 'survival');
+    assert.equal(phase, 'survival');
     assert.equal(elapsed, 0);
     assert.equal(power, 100);
     assert.equal(camera, 'pen');
     assert.deepEqual(Object.values(animals).filter(animal => animal.node === 'pen').map(animal => animal.species),
-      ['raptor', 'dilophosaurus', 'carnotaurus', 'rex']);
-    assert.equal(eventsOf(game, 'call-start').length, Number(night < nights.length));
+      ['raptor', 'dilophosaurus', 'carnotaurus']);
+    assert.equal(animals.rex.node, 'rex');
+    assert.deepEqual(eventsOf(game, 'call-start').map(event => calls[event.night - 1].asset),
+      night <= 4 ? ['jp_day' + night] : []);
   }
 });
 
@@ -35,25 +39,27 @@ test('the opening transfer lineup outlasts the initial tune-in and departs one a
   assert.deepEqual(cameras.slice(0, 2).map(({ id, number }) => [id, number]), [['pen', '01'], ['rex', '02']]);
   game.interact('monitor');
   game.advance(10);
-  assert.deepEqual(inCompound(), ['raptor', 'dilophosaurus', 'carnotaurus', 'rex']);
-  waitFor(game, () => inCompound().length === 3, 8);
   assert.deepEqual(inCompound(), ['raptor', 'dilophosaurus', 'carnotaurus']);
+  waitFor(game, () => inCompound().length === 2, 8);
+  assert.deepEqual(inCompound(), ['raptor', 'carnotaurus']);
   assert.equal(game.snapshot().animals.rex.node, 'rex');
   assert.equal(game.snapshot().interference, true);
+  game.interact('view', 'visitor');
   waitFor(game, () => inCompound().length === 0, 8);
   assert.equal(game.snapshot().animals.rex.node, 'rex');
   assert.ok(game.interact('view', 'rex'));
   assert.equal(game.snapshot().camera, 'rex');
 });
 
-test('camera selection persists and shutters and separate lamps draw the expected reserve', () => {
+test('camera selection persists and shutters and interlocked lamps draw the expected reserve', () => {
   assert.equal(cameras.length, 11);
   const game = nightShift(quiet);
   assert.equal(game.interact('view', 'maintenance'), false);
   assert.ok(game.interact('shutter', 'west'));
   assert.ok(game.interact('light', 'west', true));
   assert.ok(game.interact('light', 'east', true));
-  assert.equal(game.snapshot().exits.west.light, true);
+  assert.equal(game.snapshot().exits.west.light, false);
+  assert.equal(game.snapshot().exits.east.light, true);
   const rate = Object.values(game.diagnostics().loads).reduce((sum, part) => sum + part);
   game.advance(10);
   assert.ok(Math.abs(game.snapshot().power - (100 - 10 * rate)) < 1e-8);
@@ -86,7 +92,7 @@ test('custom difficulty is fixed and the seed yields the same rolls across frame
   assert.equal(first.snapshot().animals.raptor.level, 20);
   assert.equal(first.snapshot().animals.dilophosaurus.level, 8);
   assert.equal(first.snapshot().animals.carnotaurus.level, 0);
-  assert.equal(first.snapshot().animals.rex.node, 'pen');
+  assert.equal(first.snapshot().animals.rex.node, 'rex');
 });
 
 test('static on a watched camera does not change subsequent movement rolls', () => {
@@ -96,7 +102,7 @@ test('static on a watched camera does not change subsequent movement rolls', () 
   watching.interact('monitor');
   office.advance(.3);
   watching.advance(.3);
-  watching.interact('view', 'visitor');
+  watching.interact('view', 'maintenance');
   office.advance(32);
   watching.advance(32);
   const rolls = game => game.diagnostics().events.filter(event => event.type === 'roll');
@@ -155,8 +161,10 @@ test('a west breach while viewing CCTV disables the panel until the delayed atta
   game.interact('monitor');
   waitFor(game, state => state.doors.west?.breachAt !== undefined, 12);
   assert.equal(game.snapshot().phase, 'survival');
+  game.advance(1.4);
   game.interact('monitor');
   game.advance(.3);
+  assert.equal(game.snapshot().phase, 'survival');
   game.interact('shutter', 'west');
   game.interact('light', 'west', true);
   assert.equal(eventsOf(game, 'jammed').length, 2);
@@ -251,10 +259,10 @@ test('a charge that consumes the last of the reserve causes an immediate blackou
   const game = nightShift({ ...quiet, minutes: 4, seed: 542, custom: { rex: 20 } });
   game.interact('shutter', 'west');
   game.interact('shutter', 'east');
-  game.advance(51);
+  game.advance(12);
   game.interact('light', 'west', true);
   game.interact('light', 'east', true);
-  waitFor(game, state => state.phase === 'blackout', 40);
+  waitFor(game, state => state.phase === 'blackout', 70);
   const events = game.drainEvents();
   const cut = events.findLast(event => event.type === 'dead-power');
   const strike = events.findLast(event => event.type === 'strike');
@@ -264,33 +272,35 @@ test('a charge that consumes the last of the reserve causes an immediate blackou
   assert.equal(game.snapshot().shutterMotion.west.position, 0);
 });
 
-test('the orientation call runs before survival, followed by the quiet interval and one generator startup', () => {
-  const game = nightShift({ night: 1, seed: 33, orientationWait: 266, debug: true });
-  assert.equal(eventsOf(game, 'call-start').length, 1);
-  game.advance(250);
-  assert.equal(game.snapshot().opening, 'call');
-  assert.ok(Object.values(game.snapshot().animals).every(animal => animal.node === 'pen'));
-  assert.equal(game.snapshot().elapsed, 0);
-  assert.ok(game.interact('call-finished'));
-  game.advance(11.8);
-  assert.equal(game.snapshot().opening, 'quiet');
-  game.advance(.4);
-  assert.equal(game.snapshot().phase, 'grid');
-  assert.equal(game.snapshot().opening, 'dark');
-  assert.equal(game.interact('generator'), false);
-  game.advance(5);
-  assert.equal(game.snapshot().opening, 'standby');
-  assert.equal(eventsOf(game, 'generator-standby').length, 1);
-  game.advance(10);
-  assert.equal(game.snapshot().opening, 'standby');
-  assert.ok(game.interact('generator'));
-  assert.equal(game.interact('generator'), false);
-  game.advance(2.6);
-  assert.equal(game.snapshot().phase, 'survival');
-  assert.equal(game.snapshot().elapsed, 0);
-  assert.equal(game.snapshot().power, 100);
-  assert.equal(game.interact('generator'), false);
-  assert.equal(nightShift({ night: 1, intro: false }).snapshot().phase, 'survival');
+test('calls never delay the clock, controls, reserve or patrols', () => {
+  const withCall = nightShift({ night: 1, seed: 33 });
+  const silent = nightShift({ night: 1, seed: 33, intro: false });
+  assert.equal(eventsOf(withCall, 'call-start').length, 1);
+  assert.equal(eventsOf(silent, 'call-start').length, 0);
+  for (const game of [withCall, silent]) {
+    assert.ok(game.interact('monitor'));
+    game.advance(19);
+    assert.equal(game.snapshot().phase, 'survival');
+    assert.ok(game.snapshot().elapsed >= 19);
+    assert.ok(game.snapshot().power < 100);
+    game.interact('monitor');
+    game.advance(180);
+    assert.equal(game.interact('generator'), false);
+  }
+  assert.deepEqual(withCall.snapshot(), silent.snapshot());
+  assert.deepEqual(withCall.drainEvents(), silent.drainEvents());
+});
+
+test('CCTV sweeps in both directions, except when fixed or audio only', () => {
+  for (const camera of cameras) {
+    const views = Array.from({ length: 40 }, (_, second) => cameraSweep(camera, second));
+    if (camera.audioOnly) assert.ok(views.every(view => !view.trim));
+    else {
+      assert.ok(views.some(view => view.position === 0));
+      assert.ok(views.some(view => view.position === 1));
+    }
+    assert.equal(cameraSweep(camera, 7, true).trim, 0);
+  }
 });
 
 test('the doorway shocks on the first illuminated look per encounter', () => {
@@ -308,7 +318,7 @@ test('the doorway shocks on the first illuminated look per encounter', () => {
 
 test('a free play sandbox can still replay faults and attacks', () => {
   const game = nightShift({ free: true, seed: 33 });
-  assert.equal(game.snapshot().phase, 'normal');
+  assert.equal(game.snapshot().phase, 'survival');
   assert.ok(game.trigger('grid'));
   assert.equal(game.snapshot().phase, 'grid');
   game.advance(4);
@@ -323,4 +333,115 @@ test('a free play sandbox can still replay faults and attacks', () => {
   assert.equal(game.snapshot().power, 0);
   assert.ok(game.trigger('lockdown'));
   assert.equal(game.snapshot().power, 100);
+});
+
+for (const [species, side] of [['raptor', 'west'], ['dilophosaurus', 'east']]) {
+  const options = { ...quiet, custom: { [species]: 20 } };
+  test(species + ' warns, appears, tests the shutter, then leaves the window', () => {
+    const game = nightShift(options);
+    waitFor(game, state => Boolean(state.thresholds[side]));
+    const door = game.snapshot().doors[side];
+    game.interact('light', side, true);
+    game.interact('shutter', side);
+    game.advance(.4);
+    assert.ok(game.snapshot().thresholds[side]);
+    assert.ok(door.blockedAt);
+    waitFor(game, state => !state.thresholds[side], 7);
+    const cues = game.drainEvents().filter(event => event.side === side && event.species === species);
+    assert.deepEqual(cues.map(event => event.type), ['approach', 'door', 'reveal', 'strike', 'scratch', 'retreat']);
+    assert.ok(cues.at(-1).at - door.blockedAt >= door.hold - .001);
+    game.interact('shutter', side);
+    game.advance(5);
+    assert.equal(game.snapshot().phase, 'survival');
+  });
+  for (const watching of [false, true]) {
+    test(species + ' breaches an open door with monitor ' + (watching ? 'up' : 'down'), () => {
+      const game = nightShift(options);
+      waitFor(game, state => Boolean(state.thresholds[side]));
+      const door = game.snapshot().doors[side];
+      if (watching) game.interact('monitor');
+      game.advance(door.until - door.arrived - .2);
+      assert.equal(game.snapshot().thresholds[side], door);
+      game.advance(.4);
+      assert.equal(game.snapshot().thresholds[side], null);
+      assert.ok(door.breachAt >= door.until);
+      assert.equal(game.snapshot().animals[species].state, 'inside');
+      waitFor(game, state => state.phase === 'attack', 4);
+      const { time, attackSide, cause } = game.snapshot();
+      assert.equal(cause, species);
+      assert.equal(attackSide, side);
+      assert.ok(Math.abs(time - door.breachAt - (watching ? 3.7 : .65)) < .11);
+      game.advance(3);
+      const sequence = ['office-breath', 'strike-start', 'impact', 'signal-lost', 'lost'];
+      assert.deepEqual(game.drainEvents().map(event => event.type).filter(type => sequence.includes(type)), sequence);
+    });
+  }
+  test(species + ' can enter if the shutter is reopened during scratching', () => {
+    const game = nightShift(options);
+    waitFor(game, state => Boolean(state.thresholds[side]));
+    game.interact('shutter', side);
+    waitFor(game, state => state.doors[side].scratched, 4);
+    game.interact('shutter', side);
+    waitFor(game, state => state.phase === 'attack', 8);
+    assert.equal(game.snapshot().cause, species);
+  });
+}
+
+test('a carnotaurus investigation respects the east shutter and the lamp reveals it', () => {
+  for (const closed of [false, true]) {
+    const game = nightShift({ ...quiet, custom: { carnotaurus: 20 } });
+    waitFor(game, state => state.encounter?.stage === 'investigation');
+    if (closed) game.interact('shutter', 'east');
+    game.interact('light', 'east', true);
+    assert.equal(game.snapshot().thresholds.east.species, 'carnotaurus');
+    assert.equal(eventsOf(game, 'reveal').length, 1);
+    game.advance(6);
+    assert.equal(game.snapshot().phase, closed ? 'survival' : 'attack');
+    assert.equal(eventsOf(game, 'strike').length, Number(closed));
+  }
+});
+
+test('an undefended charge reaches the west threshold just before impact', () => {
+  const game = nightShift({ ...quiet, custom: { rex: 20 } });
+  waitFor(game, state => state.chargeProgress !== null);
+  assert.equal(game.snapshot().thresholds.west, null);
+  waitFor(game, state => Boolean(state.thresholds.west), 7);
+  const door = game.snapshot().thresholds.west;
+  assert.ok(door.until - game.snapshot().time <= 1.25);
+  game.advance(1.4);
+  assert.equal(game.snapshot().phase, 'attack');
+  assert.equal(game.snapshot().cause, 'rex');
+});
+
+test('campaign patrols activate in stages and become more aggressive over the week', () => {
+  const levels = game => Object.values(game.snapshot().animals).map(animal => animal.level);
+  const first = nightShift({ night: 1, seed: 33 });
+  assert.deepEqual(levels(first), [0, 0, 0, 0]);
+  first.advance(91);
+  assert.deepEqual(levels(first), [3, 0, 0, 0]);
+  first.advance(90);
+  assert.deepEqual(levels(first), [4, 2, 0, 0]);
+  for (let night = 2; night <= 6; night++) {
+    const prior = levels(nightShift({ night: night - 1 }));
+    const next = levels(nightShift({ night }));
+    assert.ok(next.every((level, index) => level >= prior[index]));
+    assert.ok(next.some((level, index) => level > prior[index]));
+  }
+});
+
+test('the raptor hesitates once when observed, then leaves while the camera stays up', () => {
+  const game = nightShift({ ...quiet, custom: { raptor: 20 } });
+  game.interact('monitor');
+  game.advance(20);
+  assert.equal(game.snapshot().animals.raptor.node, 'pen');
+  game.advance(6);
+  assert.equal(game.snapshot().animals.raptor.node, 'visitor');
+});
+
+test('empty reserve produces the breaker, footsteps, presence, silence and attack in order', () => {
+  const game = nightShift(quiet);
+  for (const side of ['west', 'east']) game.interact('shutter', side);
+  game.advance(260);
+  const cues = ['dead-power', 'footstep', 'footstep', 'outage-presence', 'outage-silence', 'strike-start', 'impact', 'lost'];
+  assert.deepEqual(game.drainEvents().map(event => event.type).filter(type => cues.includes(type)), cues);
 });

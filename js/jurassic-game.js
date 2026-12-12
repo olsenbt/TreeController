@@ -1,8 +1,9 @@
 ﻿import { catalog, clamp, parkMedia } from './jurassic-world.js';
-import { attackBeat, calls, cameras, connections, controlTravel, customNight, difficulties, durations, nights, nightShift, nightSpecies,
-  orientationTiming, scenarios, standardCustom, standardMinutes } from './jurassic-shifts.js';
+import { attackBeat, cameras, connections, controlTravel, customNight, difficulties, durations, nights, nightShift, nightSpecies,
+  scenarios, standardCustom, standardMinutes } from './jurassic-shifts.js';
+import { calls } from './jurassic-orientation.js';
 import { jurassicAudio } from './jurassic-audio.js';
-import { dossierArt, nightArt, nightCamera, preloadNight, strikeArt, thresholdArt } from './jurassic-night-visuals.js';
+import { cameraSweep, dossierArt, nightArt, nightCamera, preloadNight, strikeArt, thresholdArt } from './jurassic-night-visuals.js';
 import { getStored, setStored } from './storage.js';
 
 const defaults = { difficulty: 'standard', minutes: standardMinutes, intro: true, tree: true, treeBrightness: .6,
@@ -13,21 +14,19 @@ const fieldNotes = {
   dilophosaurus: 'Maintenance logged a film on the east service camera after lights-out. Audio from the bay still picked up a call after the animal stopped appearing on video.',
   carnotaurus: 'Freight tunnel footage shows the subject withdrawing into the dark whenever the camera turns. The last intact frame places it just past the loading stripe.',
 };
-const failure = 'INGEN / ISLA NUBLAR SECURITY NETWORK\n\nCRITICAL SYSTEM FAILURE\nMAIN POWER          OFFLINE\nSURVEILLANCE        OFFLINE\nCONTAINMENT GRID    OFFLINE\nAUXILIARY GENERATOR ';
 const audioKeys = ['metal', 'breath', 'dilophosaurus', 'frill', 'helicopter', 'shutdown', 'thunder',
   'night-menu', 'night-island-tape', 'night-shutter-down', 'night-shutter-up', 'failed',
   'night-crt-on', 'night-crt-off', 'night-crt-switch', 'night-office-fan', 'night-rex-run',
   'night-field-impact', 'night-field-hit', 'night-signal-loss', 'footstep', 'rex', 'raptor', 'relay', 'static', 'gate',
-  'generator', 'night-office-radio', 'night-room-tone', 'night-hall-shock',
+  'night-brownout', 'night-pulse', 'night-drift', 'night-daybreak', 'night-room-tone', 'night-hall-shock',
   'night-death-raptor', 'night-death-dilophosaurus', 'night-death-carnotaurus', 'night-death-rex'];
 const lightingPriority = { thunder: 20, shutter: 30, observation: 30, footstep: 70, charge: 70, reveal: 80, impact: 90 };
 // Eye centers on the full corridor photos before the doorway clips them.
-const thresholdEyes = { raptor: [209, 376], rex: [221, 232], dilophosaurus: [317, 346], carnotaurus: [294, 299] };
+const thresholdEyes = { rex: [221, 232] };
 const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 const press = (control, value) => control.setAttribute('aria-pressed', String(value));
 const soundDirection = side => side === 'west' ? -.83 : side === 'east' ? .83 : 0;
 const nightLabel = night => night === customNight ? 'Custom Night' : night === nights.length ? 'Night 6 · Overtime' : 'Night ' + night;
-const callAsset = night => night === 1 ? 'night-call-orientation' : night === 5 ? 'night-call-last-relief' : 'night-call-' + night;
 const tapeTime = elapsed => {
   const seconds = Math.floor(elapsed);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -192,7 +191,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   const mass = { rex: '7–9 t', raptor: '150–200 kg', dilophosaurus: '350–450 kg', triceratops: '6–9 t', brachiosaurus: '30–45 t',
     gallimimus: '400–500 kg', parasaurolophus: '2–3 t', stegosaurus: '3–5 t', ankylosaurus: '5–8 t', spinosaurus: '6–9 t',
     carnotaurus: '1–2 t', compy: '2–4 kg', pteranodon: '20–40 kg', mosasaurus: '10–15 t' };
-  let screen = 'home', model, current, free = false, paused = false, sandbox = false, run = 0;
+  let screen = 'home', model, current, free = false, paused = false, sandbox = false;
   let animation = 0, last = 0, pan = .5, panTarget = .5, activePointer, swipe, handleSwipe, suppressHandleClick = false;
   let serial = 0, overlay, result, archive, archivePromise, selectedRecord, cameraRenderer;
   let cleared = clamp(Math.floor(Number(getStored('jurassic-night-cleared'))) || 0, 0, nights.length);
@@ -203,7 +202,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   const outputLog = [];
   let menuStatic;
   const lightKeys = new Map();
-  let displayedPhase = '', displayedMonitor, displayedOpening, lastTree, renderedTime;
+  let displayedPhase = '', displayedMonitor, lastTree, renderedTime;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => settings.reduced || reducedMotion.matches;
   const save = () => setStored('jurassic-night', JSON.stringify(settings));
@@ -257,6 +256,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     bindTap(button, () => interact('view', camera.id));
     button.style.setProperty('--x', camera.x + '%');
     button.style.setProperty('--y', camera.y + '%');
+    button.dataset.channel = camera.id;
     button.title = button.ariaLabel = 'Camera ' + camera.number + ' · ' + camera.name;
     get('map').append(button);
     const controls = [button];
@@ -275,6 +275,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       if (!other || other.number < camera.number) continue;
       const line = document.createElementNS(svg, 'line');
       for (const [key, value] of Object.entries({ x1: camera.x, y1: camera.y, x2: other.x, y2: other.y })) line.setAttribute(key, value);
+      line.dataset.ends = camera.id + ' ' + other.id;
       get('roads').append(line);
     }
   }
@@ -413,7 +414,9 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       return;
     }
     if (['grid', 'blackout', 'attack', 'rescue'].includes(current.phase)) {
-      audio.layers(current.phase === 'blackout' ? { rain: .055 } : {});
+      const presence = current.outage?.stage === 'eyes';
+      audio.layers(current.phase === 'blackout' && current.outage.stage !== 'silence'
+        ? { rain: .045, ...(presence && { 'night-drift': .38 }) } : {}, !presence);
       return;
     }
     if (current.encounter?.stage === 'investigation') {
@@ -422,17 +425,28 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     }
     audio.layers({ rain: current.storm ? .27 : .11, jungle: .028, 'night-office-fan': current.monitor ? .11 : .26,
       'night-room-tone': current.monitor ? .025 : .12,
-      ...(current.opening && { 'night-office-radio': call ? .035 : .092 }),
+      ...(Object.values(current.doors).some(Boolean) && { 'night-pulse': call ? .09 : .21 }),
       ...(current.monitor && { static: .024 }) });
   }
 
   function playCall() {
-    if (!call || call.playing || current.time < call.connectAt || paused || !settings.audio || !audio.ready()) return;
+    if (!call || call.playing || paused || !settings.audio || !audio.ready()) return;
     const transmission = call;
     transmission.playing = true;
     const ticket = ++transmission.ticket;
     const active = () => call === transmission && ticket === transmission.ticket;
-    void audio.cue(callAsset(transmission.night), .91, -.18, {
+    if (transmission.ringing) {
+      logOutput('audio', { key: 'ring' });
+      transmission.position = audio.signal('ring', transmission.offset, () => {
+        if (!active()) return;
+        Object.assign(transmission, { ringing: false, playing: false, offset: 0, position: undefined });
+        playCall();
+      });
+      return;
+    }
+    const key = calls[transmission.night - 1].asset;
+    logOutput('audio', { key });
+    void audio.cue(key, transmission.night === 4 ? .46 : .64, -.18, {
       channel: 'dispatch', offset: transmission.offset,
       onStart(length, position) { if (active()) transmission.position = position; },
       onEnd() {
@@ -454,8 +468,10 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   }
 
   function finishCall() {
+    if (!call) return;
     stopCall();
-    interact('call-finished');
+    audio.signal('click');
+    logOutput('audio', { key: 'handset-click' });
     refresh();
   }
 
@@ -465,6 +481,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     call.position = undefined;
     call.playing = false;
     call.ticket++;
+    audio.stopChannel('handset');
     audio.stopChannel('dispatch');
   }
 
@@ -482,13 +499,8 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       cue(type === 'switch' ? 'night-crt-switch' : event.on ? 'night-crt-on' : 'night-crt-off', .48, { channel: 'cctv' });
     }
     if (type === 'call-start') {
-      call = { night: event.night, connectAt: current.time + orientationTiming.ring, ticket: 0, offset: 0 };
-      if (settings.audio) {
-        audio.signal('ring');
-        logOutput('audio', { key: 'ring' });
-      }
+      call = { night: event.night, ringing: true, ticket: 0, offset: 0 };
     }
-    if (type === 'phone-disconnected') stopCall();
     if (type === 'light' && !paused && !sandbox) cue('relay', .18, { length: .12 });
     if (type === 'shutter' || type === 'lockdown') {
       cue(type === 'lockdown' || event.on ? 'night-shutter-down' : 'night-shutter-up', .72, { channel: 'shutter-' + (side || 'both') });
@@ -501,9 +513,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       cue('shutdown', .61);
       cue('night-crt-off', .43);
     }
-    if (type === 'generator-standby') cue('rex', .51, { length: 2.1, channel: 'outside' });
-    if (type === 'generator-start') cue('generator', .53, { length: orientationTiming.starting, channel: 'generator' });
-    if (type === 'dispatch') { audio.stopChannel('generator'); cue('relay', .42); }
+    if (type === 'dispatch') cue('relay', .42);
     if (type === 'thunder') {
       cue('thunder', strength || .5);
       if (cueAvailable) pulse(event, 650);
@@ -513,8 +523,11 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     if (type === 'jam') cue('static', .60, { length: .7 });
     if (type === 'jammed') cue('failed', .25, { length: .3, channel: 'relay-' + side });
     if (type === 'office-breath') cue('breath', .27, { length: .9, channel: 'nearby' });
-    if (type === 'approach') cue(species === 'raptor' ? 'metal' : 'dilophosaurus', .64, { length: 1.15 });
-    if (type === 'door') cue('dilophosaurus', .36, { length: 1.5 });
+    if (type === 'approach') cue(species === 'dilophosaurus' ? species : 'metal', .32, {
+      length: 1.15, rate: species === 'raptor' ? 1.19 : .68, channel: 'approach-' + side });
+    if (type === 'door') cue(side === 'west' ? 'night-field-hit' : 'dilophosaurus', .36,
+      { length: 1.5, rate: side === 'west' ? 1.45 : .94, channel: 'threshold-' + side });
+    if (type === 'scratch') cue('metal', .49, { length: 1.02, rate: side === 'west' ? .84 : .72, channel: 'threshold-' + side });
     if (type === 'feeding') cue('metal', .42, { length: 1.35, channel: 'cctv-feeding' });
     if (type === 'tape-bleed') cue('night-signal-loss', .25, { length: .85, channel: 'cctv' });
     if (type === 'reveal') {
@@ -530,7 +543,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       cue('night-field-hit', .47, { channel: 'hit-' + side });
       if (cueAvailable) pulse({ ...event, type: 'impact', strength: .72 }, 650);
     }
-    if (type === 'retreat') cue('metal', .27, { length: 1.1 });
+    if (type === 'retreat') cue('footstep', .31, { length: 1.25, rate: species === 'rex' ? .65 : 1.15 });
     if (type === 'footstep') {
       cue('footstep', strength);
       if (cueAvailable) pulse(event, 1450);
@@ -542,14 +555,14 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       audio.stop();
       overlay = null;
       if (event.impact) cue('night-field-hit', .47, { channel: 'hit-' + side });
-      cue('shutdown', .36, { length: 1.3 });
+      cue('night-brownout', .85, { channel: 'breaker' });
     }
     if (type === 'outage-presence') {
       setPan(side === 'west' ? .025 : .975);
       cue('breath', .66, { channel: 'presence' });
     }
-    if (type === 'outage-silence') audio.stopChannel('presence');
-    if (type === 'morning') { stopCall(); audio.stop(); audio.signal('morning'); logOutput('audio', { key: 'morning' }); }
+    if (type === 'outage-silence') audio.stop();
+    if (type === 'morning') { stopCall(); audio.stop(); cue('night-daybreak', .72, { channel: 'dawn' }); }
     if (type === 'arrival') { stopCall(); audio.stop(); cue('helicopter', .68); }
     if (type === 'strike-start') {
       result = event;
@@ -560,7 +573,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     if (type === 'impact') {
       serial++;
       cue('night-death-' + species, reduced() ? .47 : .95, { channel: 'death-roar' });
-      cue('night-field-impact', reduced() ? .13 : .25, { channel: 'scare-impact', length: .32 });
+      cue('night-field-impact', reduced() ? .13 : .36, { channel: 'scare-impact', length: .32 });
     }
     if (type === 'signal-lost') {
       cue('night-signal-loss', .26, { channel: 'cctv' });
@@ -590,15 +603,25 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       setStored('jurassic-night-continue', savedNight);
     }
     selectedNight = event.night;
+    const total = Math.floor(current.elapsed / current.duration * 360);
+    const endTime = (Math.floor(total / 60) || 12) + ':' + String(total % 60).padStart(2, '0') + ' AM';
+    const reserve = Math.ceil(current.power) + '% reserve';
+    put('report', won ? nightLabel(event.night) + '   /   ' + reserve + '   /   ' + settings.minutes + ' min'
+      : endTime + '   /   ' + nightSpecies[event.species] + '   /   ' + current.attackSide + ' entrance');
+    put('incident', won ? '' : current.power === 0 ? 'The shutters opened when the reserve ran dry.'
+      : { rex: 'The last frame on the west road shows an open gate.',
+        raptor: 'Claw marks run down the inside of the west shutter.',
+        dilophosaurus: 'The east window is coated in venom. The latch is intact.',
+        carnotaurus: 'The microphone caught a breath. Then the click of a relay.' }[event.species]);
     put('result-code', won ? (final ? 'INGEN / SHIFT CLOSED' : '06:00 / SOUTH OUTPOST') : 'SOUTH OUTPOST / ' + nightLabel(event.night));
-    put('result', won ? (final ? 'Assignment complete' : nightLabel(event.night) + ' complete') : 'Operator missing');
+    put('result', won ? (final ? 'Assignment complete' : event.night === 5 ? 'Week complete' : 'Shift complete') : 'Operator missing');
     hide('incident', won);
     hide('pay', !won || event.night !== 5);
     hide('credits', !final);
     hide('next-night', !won || event.night === customNight);
     put('next-night', final ? 'Configure Custom Night' : event.night === 5 ? 'Start overtime' : 'Continue');
     put('retry', won ? 'Replay night' : 'Retry night');
-    show('debrief', won ? undefined : 'death-roar');
+    show('debrief', won ? 'dawn' : 'death-roar');
     if (final) void audio.cue('welcome', .75, 0, { music: true });
   }
 
@@ -628,38 +651,25 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     stage.dataset.phase = state.phase;
     stage.dataset.attackSignal = String(state.attackSignal);
     stage.dataset.investigation = String(investigation);
-    stage.dataset.opening = state.opening || '';
+    stage.dataset.outage = state.outage?.stage || '';
     hide('event-menu', !free);
+    stage.dataset.low = String(state.power < 16 && usable);
     hide('pause', state.ended);
     put('hud-label', free ? 'FREE PLAY' : nightLabel(state.night).toUpperCase());
-    put('clock', state.phase === 'normal' || state.phase === 'grid' ? '11:59 PM' : (hour || 12) + ' AM');
-    put('power-label', state.phase === 'normal' ? 'MAIN GRID' : 'AUX POWER');
-    put('power', free ? 'UNLIMITED' : state.phase === 'normal' ? 'ONLINE' : state.phase === 'grid' ? 'OFFLINE' : Math.ceil(state.power) + '%');
+    put('clock', (hour || 12) + ' AM');
+    put('power-label', 'RESERVE');
+    put('power', free ? 'UNLIMITED' : Math.ceil(state.power) + '%');
     const loads = usable ? 1 + Number(state.monitor)
       + Object.keys(state.exits).reduce((sum, side) => sum + Number(state.exits[side].light) + Number(state.shutterMotion[side].draw), 0) : 0;
     usage.forEach((bar, index) => bar.classList.toggle('on', index < loads));
     get('usage').ariaLabel = 'Power usage ' + loads + ' of ' + usage.length;
     put('caption', settings.captions ? state.caption : '');
 
-    hide('hang-up', !call);
-    const callStatus = call ? state.time < call.connectAt ? 'Incoming call' : call.night === 1 ? 'Orientation call' : 'Dispatch call' : '';
+    hide('hang-up', !call || !settings.audio);
+    const callStatus = call && settings.audio ? call.ringing ? 'Incoming call' : call.night === 1 ? 'Orientation call' : 'Dispatch call' : '';
     put('call-status', callStatus);
     hide('call-status', !callStatus);
-    const terminal = state.opening === 'standby' || state.opening === 'starting';
-    const starting = state.opening === 'starting';
-    const message = terminal ? failure + (starting ? 'STARTING' : 'STANDBY') + '\n\nWARNING: PADDOCK INTEGRITY UNVERIFIED'
-      : state.phase === 'grid' && !state.opening ? 'CRITICAL SYSTEM FAILURE\nSTAND BY FOR AUXILIARY POWER' : '';
-    put('failure', message);
-    hide('stage-message', !message);
-    hide('generator', !terminal);
-    const generator = get('generator');
-    generator.disabled = starting;
-    put('generator', starting ? 'Starting auxiliary power…' : 'Start auxiliary generator');
-    if (displayedOpening !== state.opening) {
-      displayedOpening = state.opening;
-      if (state.opening === 'standby' && !paused) generator.focus({ preventScroll: true });
-      if (!state.opening && state.phase === 'survival') get('monitor-toggle').focus({ preventScroll: true });
-    }
+    hide('stage-message', state.phase !== 'grid');
     hide('monitor-toggle', !usable);
     hide('look', (!usable && state.phase !== 'blackout') || state.monitor || state.monitorMoving);
     stage.dataset.monitorMoving = String(state.monitorMoving);
@@ -682,8 +692,8 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       opening.dataset.shutter = String(shutter);
       opening.style.setProperty('--shutter-motion', state.shutterMotion[side].duration + 's');
       const animal = opening.querySelector('.jg-door-animal');
-      const danger = state.doors[side];
-      const present = danger && danger.breachAt === undefined && (!danger.charge || state.time > danger.until - 1.25);
+      const danger = state.thresholds[side];
+      const present = Boolean(danger);
       opening.dataset.shock = String(Boolean(present && light && state.time - danger.revealedAt < .31));
       animal.hidden = !present || state.shutterMotion[side].position === 1;
       opening.dataset.arriving = String(Boolean(present && state.time < (danger.charge ? danger.until - .95 : danger.arrived + .3)));
@@ -710,16 +720,17 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     for (const window of watchWindows) {
       const side = window.dataset.window;
       const light = state.exits[side].light;
-      const danger = state.doors[side];
-      const present = danger && danger.breachAt === undefined && (!danger.charge || state.time > danger.until - 1.2);
+      const danger = state.thresholds[side];
+      const present = Boolean(danger);
       window.dataset.light = String(light);
       const reflection = window.querySelector('img');
-      reflection.hidden = !light || !present;
+      reflection.hidden = !light || !present || state.shutterMotion[side].position < .7;
       if (present && reflection.dataset.species !== danger.species) {
         reflection.dataset.species = danger.species;
         reflection.src = thresholdArt(danger.species);
       }
     }
+    for (const panel of wallPanels) panel.dataset.jammed = String(state.doors[panel.dataset.panel]?.breachAt !== undefined);
     for (const button of lightButtons) {
       button.disabled = !usable;
       press(button, state.exits[button.dataset.light].light);
@@ -732,7 +743,17 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       const camera = cameras.find(item => item.id === state.camera);
       put('camera-id', 'CAM ' + camera.number);
       put('camera-name', camera.name);
-      get('feed').dataset.channel = camera.id;
+      if (get('feed').dataset.channel !== camera.id) {
+        get('feed').dataset.channel = camera.id;
+        get('crosshair').setAttribute('transform', 'translate(' + camera.x + ' ' + camera.y + ')');
+        for (const route of get('roads').children) {
+          route.classList.toggle('jg-tuned', Boolean(route.dataset.ends?.split(' ').includes(camera.id)));
+        }
+      }
+      const sweep = cameraSweep(camera, state.time, reduced() || state.tapeBleed
+        || (state.chargeProgress !== null && ['tour', 'west'].includes(camera.id)));
+      hide('bearing', !sweep.trim);
+      get('bearing').style.setProperty('--bearing', (sweep.position * 100).toFixed(1) + '%');
       get('camera').ariaLabel = 'Live camera feed · ' + camera.name;
       put('signal', state.tapeBleed ? 'FOREIGN SIGNAL' : state.interference ? 'ACQUIRING' : camera.audioOnly ? 'AUDIO ONLY'
         : state.block ? 'OBSTRUCTED' : 'TRACKING');
@@ -811,8 +832,10 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     hide('pause-panel', !paused);
     hide('sandbox', !sandbox);
     stage.dataset.paused = String(paused || sandbox);
-    for (const id of ['monitor-toggle', 'look', 'pause', 'event-menu', 'generator', 'hang-up']) get(id).inert = paused || sandbox;
-    const transcript = !free && settings.intro ? calls[selectedNight - 1] : null;
+    for (const id of ['monitor-toggle', 'look', 'pause', 'event-menu', 'hang-up']) get(id).inert = paused || sandbox;
+    if (paused) put('pause-stats', (free ? 'Free play' : nightLabel(current.night)) + ' / ' +
+      get('clock').textContent + ' / ' + get('power').textContent + (free ? '' : ' reserve'));
+    const transcript = !free && settings.intro ? calls[selectedNight - 1]?.text : null;
     hide('transcript', !transcript);
     if (transcript) put('call-text', transcript);
     last = 0;
@@ -843,7 +866,6 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   }
 
   function abandon(keepAudio) {
-    run++;
     cancelAnimationFrame(animation);
     releaseLights();
     model = current = null;
@@ -852,7 +874,6 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     activePointer = swipe = handleSwipe = undefined;
     displayedPhase = '';
     displayedMonitor = undefined;
-    displayedOpening = undefined;
     renderedTime = undefined;
     overlay = null;
     call = null;
@@ -860,21 +881,13 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     audio.stop(keepAudio);
   }
 
-  async function start(observation = false) {
-    if (!observation && selectedNight > cleared + 1) return;
-    const focus = document.activeElement;
-    if (focus instanceof HTMLButtonElement) focus.disabled = true;
-    const attempt = ++run;
+  function start(observation = false) {
+    if (!dialog.open || (!observation && selectedNight > cleared + 1)) return;
     audio.unlock();
+    const recording = calls[selectedNight - 1];
+    if (settings.audio && settings.intro && !observation && recording) void audio.preload([recording.asset]);
     void audio.preload(audioKeys);
-    let recordingSeconds = 0;
-    try {
-      const [, recording] = await Promise.all([preloadNight(), settings.audio && settings.intro && !observation
-        && selectedNight <= calls.length ? audio.preload([callAsset(selectedNight)]) : []]);
-      recordingSeconds = recording[0]?.duration || 0;
-    }
-    finally { if (focus instanceof HTMLButtonElement) focus.disabled = false; }
-    if (run !== attempt || !dialog.open) return;
+    void preloadNight();
     abandon();
     result = null;
     serial++;
@@ -884,8 +897,7 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
       setStored('jurassic-night-continue', savedNight);
     }
     const seed = settings.seed === '' ? Date.now() : Number(settings.seed);
-    const orientationWait = recordingSeconds ? recordingSeconds + orientationTiming.ring + 4 : 12;
-    model = nightShift({ ...settings, seed, free, night: selectedNight, debug, orientationWait });
+    model = nightShift({ ...settings, seed, free, night: selectedNight, debug });
     hide('diagnostics', !debug);
     get('diagnostics').open = false;
     show('shift');
@@ -899,7 +911,10 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   function show(next, keepAudio) {
     const betweenMenus = next !== screen && !['shift', 'debrief'].includes(next) && !['shift', 'debrief'].includes(screen);
     if (next !== 'shift' && screen === 'shift') abandon(keepAudio);
-    if (screen === 'debrief' && next !== 'debrief') audio.stopChannel('death-roar');
+    if (screen === 'debrief' && next !== 'debrief') {
+      audio.stopChannel('death-roar');
+      audio.stopChannel('dawn');
+    }
     if (screen === 'archive' && next !== 'archive') { overlay = null; audio.stop(); }
     screen = next;
     dialog.dataset.screen = next;
@@ -1000,6 +1015,9 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
     if (button.dataset.jgOpen === 'briefing') selectedNight = savedNight || 1;
     show(button.dataset.jgOpen);
   }));
+  for (const button of dialog.querySelectorAll('.jg-home-modes button, .jg-result-actions button')) {
+    button.addEventListener('pointerenter', () => { void audio.cue('relay', .12, 0, { length: .085, channel: 'select' }); });
+  }
   get('back').onclick = () => show('home');
   get('exit').onclick = () => dialog.close();
   get('new').onclick = () => { selectedNight = 1; void start(false); };
@@ -1020,7 +1038,6 @@ export function makeParkGame(dialog, getConnection, { exit, restore }) {
   bindTap(get('event-menu'), () => setSandbox(true));
   bindTap(get('events-close'), () => setSandbox(false));
   bindTap(get('hang-up'), finishCall);
-  bindTap(get('generator'), () => interact('generator'));
   get('observe').onclick = () => start(true);
   get('search').oninput = renderRecords;
   get('vocal').onclick = () => {

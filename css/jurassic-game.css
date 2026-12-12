@@ -154,9 +154,6 @@
 @keyframes jg-grid { 0%,28% { filter: brightness(.6); } 16%,53% { filter: brightness(.18); } 58% { filter: brightness(.78); } 100% { filter: brightness(.02); } }
 .jg-stage[data-phase="grid"] .jg-opening, .jg-stage[data-phase="grid"] .jg-wall-panel { visibility: hidden; }
 .jg-stage[data-phase="grid"] .jg-fan { visibility: hidden; animation-play-state: paused; }
-.jg-stage[data-opening="dark"] .jg-hud { background: none; }
-.jg-stage[data-opening="dark"] .jg-hud > div:not(.jg-hud-actions) { visibility: hidden; }
-.jg-stage[data-opening="dark"] .jg-hud button:not(:focus-visible) { opacity: .24; }
 .jg-stage[data-investigation="true"] .jg-office-art { filter: brightness(.17) saturate(.48); }
 .jg-stage[data-investigation="true"] .jg-wall-panel { filter: brightness(.57); }
 .jg-stage[data-phase="blackout"] .jg-fan { animation-play-state: paused; }
@@ -224,13 +221,6 @@
 .jg-monitor-toggle[aria-expanded="true"] b { transform: rotate(180deg); }
 .jg-stage-message { position: absolute; z-index: 4; top: 23%; left: 50%; transform: translateX(-50%); width: min(90%, 495px); padding: 13px; white-space: pre-line; color: #b5d9bb; background: #050d09ec; border: 1px solid #54705c; font-size: clamp(.64rem,2.05vw,.85rem); line-height: 1.45; pointer-events: none; }
 .jg-stage[data-phase="grid"] .jg-stage-message { color: #f4b880; border-color: #946342; }
-#jurassic-game #jg-generator {
-  pointer-events: auto;
-  margin-top: 14px;
-  border-color: #a47c50;
-  color: #f4cd9d;
-  background: #2b2016;
-}
 .jg-call-status {
   position: absolute;
   z-index: 4;
@@ -278,7 +268,7 @@
   .jg-home, .jg-config { grid-template-columns: 1fr; }
   .jg-home { gap: 16px; }
   .jg-home h2 { font-size: clamp(4rem, 14.5vw, 6rem); }
-  .jg-home h2 br { display: none; }
+  .jg-home h2 br { display: block; }
   .jg-home-feed { min-height: 170px; }
   .jg-archive { grid-template-columns: 1fr; gap: 12px; }
   .jg-records-group div { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -644,6 +634,7 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 
 .jg-debrief {
+  width: 100%;
   max-width: none;
   min-height: calc(100dvh - 54px);
   background: #080a09;
@@ -892,7 +883,7 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-diagnostics {
   position: absolute;
   z-index: 14;
-  bottom: 62px;
+  bottom: 12px;
   left: max(10px, var(--safe-left));
   max-width: min(460px, 90%);
   color: #bbcab8;
@@ -900,6 +891,7 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   border: 1px solid #405446;
   font-size: .7rem;
 }
+.jg-diagnostics:not([open]) { max-width: 23vw; overflow: hidden; white-space: nowrap; }
 .jg-diagnostics summary { cursor: pointer; padding: .48rem .65rem; }
 .jg-diagnostics pre { margin: 0; padding: .5rem .65rem; max-height: min(370px, 52dvh); overflow: auto; }
 @media (max-width:540px) and (orientation:portrait) {
@@ -917,4 +909,230 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 }
 @media (max-height:480px) and (orientation:landscape) {
   .jg-containment-cameras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* South Outpost tape deck */
+#jurassic-game {
+  --amber: #ffc27b;
+  --phosphor: #b5e9c9;
+  --dim: #adbbb0;
+  --line: #36483c;
+  background: radial-gradient(ellipse at 80% 20%, #19241e, #050907 82%);
+}
+.jg-header { background: #080d0b; border-bottom: 1px solid #73867550; }
+.jg-header .jg-identity { font-size: .82rem; text-transform: uppercase; letter-spacing: .11em; }
+#jurassic-game .jg-header button { background: transparent; border-color: #64736266; font-size: .77rem; }
+.jg-home::before {
+  background: linear-gradient(90deg,#020403fa, #020403cf 26%,transparent 70%),
+    linear-gradient(0deg,#03050491,transparent 50%), url("../assets/jurassic/night/home-watch.webp") 72% 45% / cover;
+}
+.jg-home .jg-kicker { color: #efdec2; font-weight: bold; }
+.jg-home .jg-kicker span { color: #de733f; }
+.jg-home h2, .jg-debrief h2 {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  letter-spacing: .015em;
+  color: #eae9d7;
+  text-shadow: 2px 0 #b14330a0,-2px 1px #71d6c799,0 5px 32px #000;
+}
+.jg-home h2 { font-size: clamp(5rem,min(12vw,17vh),11rem); }
+.jg-home h2 span { color: #f0a45e; }
+.jg-home-modes { counter-reset: choice; }
+#jurassic-game .jg-home-modes button:not(.jg-primary) {
+  counter-increment: choice;
+  padding: 5px 12px;
+  min-height: clamp(38px,5.5vh,51px);
+  font-size: clamp(.92rem,1.38vw,1.14rem);
+  color: #dfdfcc;
+  border-top: 1px solid #b3bc9f47;
+  border-radius: 0;
+}
+#jurassic-game .jg-home-modes button:not(.jg-primary)::before {
+  content: counter(choice,decimal-leading-zero);
+  font-size: .68em;
+  color: #cbba9f;
+  opacity: .72;
+  margin-right: 5px;
+}
+.jg-home-modes small { margin: 0 0 0 auto; text-transform: uppercase; letter-spacing: .08em; }
+#jurassic-game .jg-home-modes button:not(.jg-primary):is(:hover,:focus-visible),
+#jurassic-game .jg-home-modes:not(:hover,:focus-within) button:first-child {
+  background: linear-gradient(90deg,#e9ab6e38,transparent);
+  box-shadow: inset 3px 0 var(--amber);
+  color: var(--amber);
+}
+.jg-rec::before, .jg-camera-head i {
+  content: "";
+  display: inline-block;
+  background: #ff6849;
+  box-shadow: 0 0 8px #ff643a91;
+  width: .65em;
+  height: .65em;
+  border-radius: 50%;
+}
+.jg-rec::before { margin-right: .55em; }
+#jurassic-game[data-reduced="false"] .jg-rec::before { animation: jg-record 2.5s steps(2) infinite; }
+@keyframes jg-record { 50% { opacity: .43; } }
+.jg-page:not(.jg-debrief) .jg-kicker { color: var(--amber); border-left: 3px solid; padding-left: 9px; }
+.jg-assignment { background: linear-gradient(#070b09d9,#080d0af5), url("../assets/jurassic/night/office.webp") center / cover; }
+.jg-roster { gap: 3px; }
+#jurassic-game .jg-roster button { border-top-width: 3px; }
+.jg-pause-panel { background: #010503ad; backdrop-filter: blur(5px) grayscale(.56); }
+.jg-pause-panel > div {
+  background: repeating-linear-gradient(#101a16ee 0 2px,#0e1512ee 2px 4px);
+  border: 1px solid #688671;
+  border-top: 3px solid var(--amber);
+  padding: clamp(15px,3.4vh,32px);
+  box-shadow: 0 12px 70px #000;
+  max-height: 100%;
+  overflow: auto;
+}
+#jg-pause-stats { color: var(--amber); letter-spacing: .08em; }
+.jg-pause-panel h2 { font-size: clamp(2rem,5vw,3.3rem); margin-block: 0 17px; line-height: 1; }
+.jg-pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#jurassic-game .jg-pause-actions button { font-size: .86rem; margin: 0; padding-inline: 4px; }
+#jg-pause-panel details { margin-top: 12px; border-top: 1px solid #405246; padding-top: 12px; font-size: .82rem; line-height: 1.5; }
+#jg-pause-panel summary { cursor: pointer; color: var(--phosphor); }
+.jg-opening .jg-door-animal[data-species]:not([data-species="rex"]) {
+  inset: auto auto 0 -16%;
+  width: 125%;
+  height: 83%;
+  object-fit: cover;
+  object-position: center top;
+  transform: none;
+  mask-image: linear-gradient(transparent, #000 8% 59%, #0009 79%, transparent);
+}
+.jg-opening.jg-east .jg-door-animal[data-species] { transform: scaleX(-1); left: -6%; }
+.jg-opening[data-light="true"] .jg-door-animal[data-species]:not([data-species="rex"]) {
+  filter: brightness(.68) sepia(.17) drop-shadow(0 8px 15px #000d);
+}
+.jg-opening[data-shock="true"] .jg-door-animal { animation: jg-catch .28s ease-out both; }
+@keyframes jg-catch { from { opacity: .5; } to { opacity: 1; } }
+.jg-watch-window img[data-species]:not([data-species="rex"]) {
+  object-position: center 10%;
+  transform-origin: 50% 28%;
+  transform: scale(1.4);
+  filter: brightness(.68) sepia(.25);
+}
+.jg-east-window img[data-species]:not([data-species="rex"]) { transform: scale(-1.4,1.4); }
+.jg-wall-panel[data-jammed="true"] { filter: grayscale(1) brightness(.45); }
+.jg-stage[data-low="true"] .jg-hud-power :is(b,span) { color: #ff8d6f; }
+.jg-hud { font-variant-numeric: tabular-nums; gap: 22px; }
+.jg-hud b { line-height: 1; }
+.jg-hud span { letter-spacing: .14em; }
+#jg-usage i { transform: skewX(-14deg); }
+#jurassic-game #jg-hang-up { color: var(--amber); border-color: #bd9263; }
+.jg-call-status { top: 12px; right: calc(155px + var(--safe-right)); border: 0; letter-spacing: .11em; }
+.jg-island { background: radial-gradient(ellipse,#173224,#040b08); border-color: #76998382; }
+.jg-island header { color: #d1edcd; letter-spacing: .21em; background: #07100b; padding: 10px; }
+.jg-island header small { color: #91ae97; letter-spacing: .13em; }
+.jg-map {
+  max-width: none;
+  background: repeating-linear-gradient(0deg,#6b926826 0 1px,transparent 1px 23px),
+    repeating-linear-gradient(90deg,#6b926826 0 1px,transparent 1px 23px);
+  overflow: hidden;
+}
+.jg-map svg { filter: drop-shadow(0 0 5px #7ee89825); }
+.jg-coast { fill: #163624aa; stroke: #95c89b; stroke-width: .42; }
+.jg-contours { stroke: #8cc790; stroke-width: .27; }
+#jg-roads { stroke: #b2d6ac; stroke-opacity: .82; stroke-width: .42; }
+#jg-roads .jg-tuned { stroke: #ffc67c; stroke-opacity: 1; stroke-width: .64; stroke-dasharray: none; }
+.jg-crosshair { stroke: #efbd7b82; stroke-width: .26; stroke-dasharray: 1 1; }
+#jurassic-game .jg-map button {
+  border: 1px solid #8bb798;
+  border-radius: 0;
+  color: #d4eed3;
+  background: #101f18;
+  box-shadow: 2px 2px 0 #0009,inset 0 0 8px #91de9e21;
+}
+#jurassic-game .jg-map button[aria-pressed="true"] {
+  outline: 1px solid var(--amber);
+  outline-offset: 3px;
+  box-shadow: 0 0 15px #ffe0a252;
+  color: #211005;
+  background: var(--amber);
+}
+#jurassic-game .jg-map button:hover { border-color: white; }
+.jg-map-office { letter-spacing: .13em; }
+.jg-bearing {
+  width: 23%;
+  height: 8px;
+  background: repeating-linear-gradient(90deg,#deedd4ae 0 1px,transparent 1px 7%);
+  position: absolute;
+  top: 16px;
+  left: 38.5%;
+  z-index: 2;
+}
+.jg-bearing::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: var(--bearing);
+  width: 2px;
+  height: 14px;
+  background: var(--amber);
+  box-shadow: 0 0 6px #ffa250;
+}
+.jg-camera-head, .jg-camera-foot { padding: 14px; letter-spacing: .08em; }
+.jg-camera-foot span { font-size: clamp(.75rem,1.45vw,1.23rem); }
+.jg-camera-foot { background: linear-gradient(transparent,#020502d9); }
+.jg-stage[data-phase="blackout"] .jg-office-art { animation: jg-brownout 1.1s ease-out both; }
+@keyframes jg-brownout { 0% { filter: brightness(.49); } 23% { filter: brightness(.08); } 36% { filter: brightness(.25); } 100% { filter: brightness(.13) saturate(.3); } }
+.jg-stage[data-outage="silence"] .jg-office { opacity: 0; transition: opacity .28s; }
+.jg-stage[data-phase="attack"][data-attack-signal="1"] .jg-cinematic::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  box-shadow: inset 0 0 16vmin #180200eb;
+  background: repeating-linear-gradient(175deg,#a549301c 0 2px,transparent 2px 10px);
+  animation: jg-tape-rip .42s steps(5) both;
+}
+@keyframes jg-tape-rip {
+  0% { background-color: #ffc69749; }
+  32% { translate: 0 7%; }
+  65% { translate: 0 -6%; }
+  100% { opacity: .4; }
+}
+.jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-no-carrier { animation: jg-carrier-cut .96s steps(4) forwards; }
+@keyframes jg-carrier-cut { 0% { opacity: 0; } 32%,75% { opacity: 1; } 100% { opacity: 0; background: black; } }
+.jg-stage[data-reduced="true"] .jg-cinematic::before { display: none; }
+.jg-stage[data-phase="rescue"][data-dawn="true"] .jg-cinematic,
+#jurassic-game[data-result="won"] .jg-debrief {
+  background: linear-gradient(0deg,#040905ed,#1c201ba6 57%,#bd7d4890),url("../assets/jurassic/night/valley.webp") center / cover;
+}
+.jg-stage[data-phase="rescue"][data-dawn="true"] .jg-cinematic { animation: jg-first-light 4s ease-out both; }
+@keyframes jg-first-light { 0% { filter: brightness(0); } 45% { filter: brightness(.65); } 100% { filter: brightness(1); } }
+#jg-dawn-clock { text-align: center; color: #fff4d9; font-size: clamp(4rem,12vw,9rem); }
+#jg-dawn-clock small { display: block; font-size: clamp(.7rem,1.6vw,1.12rem); letter-spacing: .25em; }
+.jg-debrief h2 { font-size: clamp(2.9rem,7.6vw,7rem); }
+.jg-debrief .jg-kicker { color: #ffcb88; }
+#jurassic-game .jg-debrief .jg-report { color: #efd6ab; margin: 5px 0 16px; letter-spacing: .1em; text-transform: uppercase; }
+#jurassic-game[data-result="lost"] .jg-debrief .jg-kicker { color: #ff8d68; border-left: 4px solid; padding-left: 10px; }
+#jurassic-game .jg-result-actions button:first-child:not([hidden]),
+#jurassic-game #jg-next-night[hidden] + #jg-retry { background: var(--amber); border-color: var(--amber); color: #1b120b; }
+#jurassic-game .jg-result-actions { margin-top: 26px; }
+@media (orientation:portrait) {
+  .jg-stage[data-monitor="true"] { height: 96dvh; }
+  .jg-monitor { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(210px,46%); }
+  .jg-island { display: grid; grid-template-columns: minmax(0,1fr) 30%; grid-template-rows: auto 1fr; }
+  .jg-island header { grid-column: 2; grid-row: 1; padding: 5px; font-size: .62rem; }
+  .jg-island header small { display: none; }
+  .jg-containment-cameras { grid-column: 2; grid-row: 2; grid-template-columns: 1fr; }
+  #jurassic-game .jg-containment-cameras button { flex-direction: column; font-size: .7rem; }
+  .jg-map { grid-column: 1; grid-row: 1 / 3; }
+  .jg-cctv canvas { object-fit: contain; }
+  .jg-gameplay:has([data-monitor="true"]) .jg-rotate { display: none; }
+}
+@media (max-width:760px), (max-height:500px) {
+  .jg-home { padding-block: 27px; }
+  .jg-home h2 { font-size: clamp(3.5rem,min(19vw,15vh),6rem); }
+  .jg-camera-head, .jg-camera-foot { padding: 7px; letter-spacing: 0; }
+  .jg-bearing { display: none; }
+  .jg-hud { gap: 10px; }
+  .jg-hud span { font-size: .58rem; }
+  .jg-call-status { top: 42px; right: 12px; font-size: .55rem; }
+  .jg-header .jg-identity { font-size: .65rem; letter-spacing: 0; }
+  .jg-header .jg-identity small { font-size: .52rem; }
+  .jg-island header { padding: 4px; }
+  #jurassic-game .jg-map button { height: 26px; width: 31px; }
 }

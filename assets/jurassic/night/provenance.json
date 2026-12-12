@@ -1,6 +1,17 @@
 {
   "assets": [
     {
+      "files": ["../audio/jp_day1.mp3", "../audio/jp_day2.mp3", "../audio/jp_day3.mp3", "../audio/jp_day4.mp3"],
+      "source": "Recordings supplied by the project owner",
+      "transcripts": "../../../js/jurassic-orientation.js",
+      "modifications": ["Original MP3 files with in-game gain adjustment and separate synthesized handset sounds"]
+    },
+    {
+      "files": ["../audio/night-brownout.mp3", "../audio/night-drift.mp3", "../audio/night-pulse.mp3", "../audio/night-daybreak.mp3"],
+      "source": "Original local synthesis for Night Shift",
+      "modifications": ["Layered filtered noise, detuned oscillators, metal resonances and amplitude envelopes", "Mono MP3 encoding"]
+    },
+    {
       "files": ["office.webp"],
       "source": "OpenAI built-in ImageGen",
       "prompt": "Photorealistic wide panorama from a seated viewpoint inside an original 1993 tropical security bunker at rainy midnight. Open steel doorways at either side, a central desk with a beige CRT, fan, paperwork, radio and a small evergreen. Dim practical lighting and wet jungle beyond both doors. No characters, branding or interface.",
@@ -74,7 +85,6 @@
       "files": ["../audio/night-call-orientation.mp3", "../audio/night-call-last-relief.mp3"],
       "source": "Supplied Night One script and Night Shift dialogue voiced offline with Piper and the Lessac English voice",
       "sourceUrl": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_US/lessac/low",
-      "script": "../../../js/jurassic-orientation.js",
       "modifications": ["Telephone band-pass and saturation", "Paper rustle and handset foley", "MP3 encoding"]
     },
     {

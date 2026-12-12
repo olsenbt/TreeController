@@ -3,14 +3,13 @@ import { cameras } from './jurassic-shifts.js';
 
 export const nightArt = key => parkMedia('night', key, 'webp');
 export const creatureArt = key => nightArt(key);
-export const thresholdArt = key => nightArt('hall-' + key);
+export const thresholdArt = key => nightArt((key === 'rex' ? 'hall-' : 'threshold-') + key);
 export const strikeArt = key => nightArt('strike-' + key);
 export const dossierArt = key => nightArt('archive-' + key);
 
 const species = ['raptor', 'dilophosaurus', 'rex', 'carnotaurus'];
 // Each point is on the floor in front of one transfer gate in the fixed camera plate.
 const transferPositions = [
-  { species: 'rex', x: .60, y: .64, width: .41, exposure: 1.08, flip: false },
   { species: 'carnotaurus', x: .49, y: .78, width: .29, exposure: 1.04, flip: false },
   { species: 'raptor', x: .19, y: .80, width: .32, exposure: 1.25, flip: true },
   { species: 'dilophosaurus', x: .81, y: .82, width: .32, exposure: 1.26, flip: true },
@@ -82,17 +81,25 @@ function drawIsolationRex(frame, resident, occupied, bounds) {
     const approach = Math.min(1, (resident.pose - .62) / .3);
     const w = width * (.56 + .14 * approach);
     const h = w * rex.naturalHeight / rex.naturalWidth;
-    const x = left + width * (-.30 - .035 * approach);
+    const x = left + width * (-.29 - .008 * approach);
     const y = top + height * (.255 - .03 * approach);
-    frame.globalAlpha = .45 + .55 * approach;
+    frame.globalAlpha = .66 + .34 * approach;
     frame.filter = 'brightness(' + (.57 + approach * .26) + ') saturate(.56) blur(.4px)';
     frame.drawImage(rex, x, y, w, h);
   } else {
-    frame.globalAlpha = .88;
-    frame.filter = 'brightness(1.54) saturate(.62)';
+    frame.globalAlpha = 1;
+    frame.filter = 'brightness(1.89) saturate(.7)';
     frame.drawImage(occupied, ...bounds);
   }
   frame.restore();
+}
+
+export function cameraSweep(camera, time, fixed = false) {
+  if (fixed || camera.audioOnly) return { trim: 0, position: .5 };
+  const index = Number(camera.number);
+  const angle = (time + index * 1.7) * 2 * Math.PI / (13 + index % 4);
+  const position = .5 + .5 * Math.max(-1, Math.min(1, 1.09 * Math.sin(angle)));
+  return { trim: camera.id === 'pen' ? .065 : camera.id === 'rex' ? .11 : .18, position };
 }
 
 export function nightCamera(canvas) {
@@ -137,7 +144,7 @@ export function nightCamera(canvas) {
     if (!disrupted && background.naturalWidth) {
       const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight);
       const w = background.naturalWidth * scale, h = background.naturalHeight * scale;
-      const bounds = [(width - w) / 2, (height - h) * .55, w, h];
+      const bounds = [(width - w) / 2, (height - h) * (camera.id === 'rex' ? .08 : .55), w, h];
       const transfer = camera.id === 'pen';
       const backgroundGrade = transfer ? 'brightness(.87) saturate(.68)'
         : state.phase === 'normal' ? 'brightness(.87) saturate(.69)' : 'brightness(.67) saturate(.55)';
@@ -151,7 +158,7 @@ export function nightCamera(canvas) {
       const site = cameraPlanes[camera.id];
       if (transfer) drawTransferAnimals(frame, state.animals, bounds);
       for (const animal of transfer ? [] : Object.values(state.animals)) {
-        if (animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
+        if (['inside', 'at_entrance', 'investigating'].includes(animal.state) || animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
         const crossing = camera.id === 'tour';
         const running = animal.species === 'rex' && chargeView;
         const runAtlas = running ? image(nightArt('rex-run-atlas')).picture : null;
@@ -263,8 +270,15 @@ export function nightCamera(canvas) {
     const jiggle = reduced || !shaking ? 0 : Math.sin(now * 22) * 4;
     context.fillStyle = '#040906';
     context.fillRect(0, 0, width, height);
-    context.drawImage(plate, jiggle, roll);
-    if (roll) context.drawImage(plate, -jiggle, roll - height);
+    // Pan the whole exposure together. Fixed overlays and tape damage sit above the lens.
+    const sweep = cameraSweep(camera, state.time, reduced || chargeView || state.tapeBleed);
+    const crop = width * sweep.trim;
+    const left = crop * sweep.position;
+    const top = height * sweep.trim * .5;
+    const span = width - crop, depth = height - 2 * top;
+    const expose = y => context.drawImage(plate, left, top, span, depth, jiggle, y, width, height);
+    expose(roll);
+    if (roll) expose(roll - height);
     const grain = patterns[Math.floor(now * (reduced ? 7 : 27)) % patterns.length];
     context.save();
     context.imageSmoothingEnabled = false;
@@ -282,7 +296,7 @@ export function nightCamera(canvas) {
         const shift = Math.sin(now * 21 + i * frequency) * (unstable ? 44 : 11);
         const sample = Math.min(height - h, (y + height - roll) % height);
         context.globalAlpha = breakUp ? .77 : .7;
-        context.drawImage(plate, 0, sample, width, h, shift, y, width, h);
+        context.drawImage(plate, left, top + sample * depth / height, span, h * depth / height, shift, y, width, h);
         context.fillStyle = i % 2 ? '#8aced33f' : '#a9d6c474';
         context.fillRect(Math.max(0, shift), y, width, 1);
         context.fillStyle = '#9c373659';
