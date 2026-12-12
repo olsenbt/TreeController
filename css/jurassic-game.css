@@ -135,10 +135,6 @@
 .jg-flood { inset: 0; opacity: 0; background: radial-gradient(ellipse at 60% 5%,#d9dcc4c9, #c0dcd56e 23%,#bfddd51f 66%, transparent), url("../assets/jurassic/night/office.webp") var(--door-x, 11.7%) 77% / 654% 145%; box-shadow: inset 0 0 28px #0006; }
 .jg-east .jg-flood { --door-x: 93.3%; }
 .jg-opening[data-light="true"] .jg-flood { opacity: .84; }
-.jg-door-animal { max-width: none; width: 223%; left: 4%; top: 17%; filter: brightness(.78) saturate(.57) drop-shadow(-3px 8px 8px #000d); }
-.jg-door-animal[data-species="dilophosaurus"] { left: -114%; top: 28%; }
-.jg-east .jg-door-animal { left: -127%; transform: scaleX(-1); }
-.jg-east .jg-door-animal[data-species="dilophosaurus"] { left: 0; }
 .jg-shutter { inset: 0; transform: translateY(-103%); transition: transform var(--shutter-motion, .24s) linear; background: linear-gradient(90deg,#000c,#3a3a3340 12%,transparent 80%,#000b), repeating-linear-gradient(#181b19 0%, #333830 3%, #4b4c40 5%, #1a1e1c 6%, #101210 8%); border-bottom: 6px solid #151713; }
 .jg-opening[data-shutter="true"] .jg-shutter { transform: translateY(0); }
 .jg-fan { position: absolute; width: 6.8%; height: 18.4%; left: 33.5%; top: 48.5%; border-radius: 50%; opacity: .33; background: conic-gradient(transparent 0deg,#382b1b80 30deg,transparent 60deg,transparent 120deg,#382b1b80 150deg,transparent 185deg,transparent 235deg,#382b1b80 268deg,transparent 305deg); animation: jg-fan .26s linear infinite; }
@@ -210,8 +206,6 @@
 #jg-usage i.on:nth-child(n+5) { background: #c56957; }
 .jg-hud-actions { display: flex; gap: 5px; pointer-events: auto; }
 #jurassic-game .jg-hud-actions button { min-height: 34px; padding: 4px 10px; background: #09130edc; }
-.jg-caption { position: absolute; z-index: 4; bottom: 54px; left: 50%; transform: translateX(-50%); font-size: clamp(.65rem,2vw,.83rem); width: max-content; max-width: 78%; text-align: center; margin: 0; padding: 6px 9px; color: #eee6ce; background: #060a07d9; pointer-events: none; }
-.jg-caption:empty { display: none; }
 .jg-look { position: absolute; z-index: 4; bottom: 9px; left: 10px; right: 10px; display: flex; justify-content: space-between; pointer-events: none; }
 #jurassic-game .jg-look button { pointer-events: auto; min-width: 42px; min-height: 40px; padding: 0 10px; font-size: 1.52rem; line-height: 1; background: #0e1712bc; color: #bbccbe; }
 #jurassic-game .jg-monitor-toggle { position: absolute; z-index: 5; bottom: 9px; left: 50%; transform: translateX(-50%); width: min(44%, 245px); min-height: 41px; padding: 4px 9px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: clamp(.68rem, 2.2vw,.86rem); color: #d0e0d2; background: #101e17ed; border-color: #799283; touch-action: none; }
@@ -243,7 +237,6 @@
 .jg-stage[data-phase="rescue"] .jg-cinematic::before { content: ""; position: absolute; inset: -80%; background: conic-gradient(from 0deg,#fffbe100,#fffbe194 12deg,#fffbe100 29deg); mix-blend-mode: screen; animation: jg-searchlight 4s linear infinite; }
 @keyframes jg-searchlight { to { transform: rotate(360deg); } }
 @keyframes jg-dawn { 0% { filter: brightness(.45); } 85%,100% { filter: brightness(1.96) sepia(.38); } }
-.jg-stage[data-phase="rescue"] .jg-caption { z-index: 7; }
 .jg-cinematic img { position: absolute; }
 .jg-pause-panel { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: #020604cb; overflow: auto; padding: 14px; }
 .jg-pause-panel > div { background: #121d17; padding: 17px; border: 1px solid #586c5f; width: min(100%, 405px); }
@@ -282,7 +275,6 @@
   .jg-monitor { padding: 47px 8px 45px; grid-template-columns: minmax(0,1fr) max(27%,195px); }
   .jg-island header { padding: 3px; }
   .jg-island header small { display: none; }
-  .jg-caption { bottom: 46px; }
   #jurassic-game .jg-monitor-toggle { min-height: 34px; bottom: 6px; }
   .jg-look { bottom: 5px; }
   #jurassic-game .jg-wall-panel button { min-height: 41px; }
@@ -334,16 +326,6 @@
   radial-gradient(ellipse at 51% 8%,#e2dfbb80,#bdcfc830 47%,#0103029c 84%); box-shadow: inset 0 0 28px #0006; }
 .jg-opening::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg,#010303d2,transparent 16%,transparent 82%,#010303dd); }
-.jg-opening .jg-door-animal { z-index: 1; width: 117%; left: -27%; top: 16%; opacity: .025; filter: brightness(.22) saturate(.44) drop-shadow(3px 7px 8px #000e); transition: opacity .065s, filter .065s; }
-.jg-opening .jg-door-animal[data-species="dilophosaurus"] { left: -24%; top: 18%; width: 114%; }
-.jg-opening .jg-door-animal[data-species="carnotaurus"] { left: -19%; top: 9%; }
-.jg-opening.jg-east .jg-door-animal { left: 17%; transform: scaleX(-1); }
-.jg-opening[data-light="true"] .jg-door-animal { opacity: .97; filter: brightness(.69) saturate(.59) drop-shadow(2px 7px 9px #000e); }
-.jg-door-animal { mask-image: linear-gradient(#000 0 79%, transparent 100%); }
-.jg-opening[data-arriving="true"] .jg-door-animal { animation: jg-threshold .3s ease-out both; }
-@keyframes jg-threshold { from { translate: var(--door-entry, -16%) 0; } to { translate: 0 0; } }
-.jg-opening.jg-east { --door-entry: 16%; }
-.jg-opening[data-light="true"] .jg-flood { opacity: .85; }
 .jg-opening .jg-shutter { z-index: 2; }
 
 .jg-stage[data-phase="blackout"] .jg-hud { background: none; }
@@ -416,7 +398,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-opening[data-light="true"] .jg-hall-plate { filter: brightness(.86) saturate(.73); }
 .jg-opening.jg-east[data-light="true"] .jg-hall-plate { filter: brightness(.72) saturate(.68); }
 .jg-opening[data-light="true"] .jg-flood { opacity: .49; }
-.jg-opening .jg-door-animal,
 .jg-opening .jg-outage-animal {
   position: absolute;
   left: -11%;
@@ -426,13 +407,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   max-width: none;
   pointer-events: none;
   mask-image: linear-gradient(#000 57%,#000c 71%,transparent 100%);
-}
-.jg-opening .jg-door-animal[data-species] { top: 12%; left: -14%; width: 116%; opacity: .09; filter: brightness(.26) saturate(.56); }
-.jg-opening.jg-east .jg-door-animal[data-species] { left: 11%; }
-.jg-opening .jg-door-animal[data-species="rex"] { top: 4%; left: -6%; width: 118%; }
-.jg-opening[data-light="true"] .jg-door-animal[data-species] {
-  filter: brightness(.76) saturate(.66) drop-shadow(9px 7px 11px #000d);
-  opacity: .98;
 }
 .jg-watch-window {
   --window-hall: url("../assets/jurassic/night/outpost-west.webp");
@@ -461,16 +435,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   background: linear-gradient(130deg,#75857828,transparent 35% 69%,#0b120ebf),repeating-linear-gradient(0deg,transparent 0 15%,#13161048 15% 16%);
   filter: none;
 }
-.jg-watch-window img {
-  position: absolute;
-  width: 178%;
-  max-width: none;
-  left: -55%;
-  top: -12%;
-  filter: brightness(.5) saturate(.55);
-}
-.jg-east-window img { transform: scaleX(-1); left: -24%; }
-
 .jg-map-office {
   position: absolute;
   top: 93%;
@@ -518,18 +482,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   max-width: none;
   object-fit: cover;
   object-position: 50% 37%;
-  transform-origin: var(--impact-origin, 50%) 50%;
-  animation: jg-camera-lunge 1.12s cubic-bezier(.16,.69,.33,.97) both;
-}
-.jg-stage[data-attack-side="west"] { --impact-origin: 35%; }
-.jg-stage[data-attack-side="east"] { --impact-origin: 64%; }
-@keyframes jg-camera-lunge {
-  0% { transform: scale(1.01) rotate(-1.5deg); filter: brightness(.24) contrast(1.15); }
-  13% { transform: scale(1.10) rotate(.7deg); filter: brightness(.53) contrast(1.04); }
-  25% { transform: scale(1.33) translateX(-1.3%) rotate(-2.6deg); filter: brightness(1.4) contrast(1.18); }
-  36% { transform: scale(1.43) translateX(1.7%) rotate(1.8deg); filter: brightness(.94) contrast(1.16); }
-  59% { transform: scale(1.54) rotate(-.7deg); filter: brightness(.61) contrast(1.15); }
-  100% { transform: scale(1.60); filter: brightness(.16) contrast(1.22); }
 }
 .jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic img { visibility: hidden; }
 .jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic::after {
@@ -675,7 +627,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 .jg-credits small, .jg-credits a { font-size: .72rem; }
 .jg-credits a { color: #dec196; text-underline-offset: 3px; }
 
-.jg-opening .jg-door-animal[data-species],
 .jg-opening .jg-outage-animal[data-species] {
   inset: 0;
   width: 100%;
@@ -685,9 +636,6 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   mask-image: radial-gradient(ellipse 72% 54% at 47% 47%,#000 40%,#000d 61%,transparent 100%);
   animation: none;
 }
-.jg-opening .jg-door-animal[data-species] { opacity: 0; filter: brightness(.85) saturate(.70); }
-.jg-opening[data-light="true"] .jg-door-animal[data-species] { opacity: 1; filter: brightness(.92) saturate(.69); }
-.jg-opening.jg-east[data-light="true"] .jg-door-animal[data-species] { filter: brightness(.81) saturate(.65); }
 .jg-opening .jg-outage-animal[data-species] {
   opacity: .60;
   filter: brightness(.20) saturate(.39);
@@ -702,32 +650,13 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   0%, 5%, 77%, 80% { opacity: 0; }
   18%, 73%, 82%, 100% { opacity: 1; }
 }
-.jg-watch-window img {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.65);
-  transform-origin: 44% 46%;
-  filter: brightness(.73) saturate(.63);
-}
-.jg-east-window img { transform: scale(1.65); transform-origin: 55% 44%; }
-
 .jg-stage[data-phase="attack"] .jg-cinematic { background: #000; }
-.jg-stage[data-phase="attack"] .jg-cinematic img[data-species] {
-  object-position: 50% 42%;
-  animation: jg-close-impact .9s linear both;
+.jg-stage[data-phase="attack"] #jg-impact { object-position: 50% 42%; }
+.jg-stage[data-reduced="false"][data-phase="attack"]:not([data-attacker="signal"]) #jg-impact {
+  filter: brightness(.19) blur(14px);
+  transform: scale(1.35);
 }
-@keyframes jg-close-impact {
-  0% { transform: scale(1.01); filter: brightness(.08) contrast(1.16); opacity: .7; }
-  15% { transform: scale(1.05) translateX(-1.1%) rotate(-.6deg); filter: brightness(.18) contrast(1.19); }
-  23% { transform: scale(1.22) translate(-1.8%,-1.6%) rotate(2deg); filter: brightness(.91) contrast(1.31); opacity: 1; }
-  31% { transform: scale(1.26) translate(2%,1.4%) rotate(-1.7deg); filter: brightness(.67) contrast(1.25); }
-  47% { transform: scale(1.30) translate(-.7%,-.2%) rotate(.5deg); filter: brightness(.68); }
-  66% { transform: scale(1.38) translate(1.6%,1%) rotate(-.7deg); filter: brightness(.52); }
-  88%,100% { transform: scale(1.48); filter: brightness(.17); opacity: .75; }
-}
-.jg-stage[data-phase="attack"][data-attack-signal="2"] .jg-cinematic img { visibility: hidden; }
+.jg-stage[data-from-dark="true"][data-reduced="false"] #jg-impact { display: none; }
 .jg-stage[data-reduced="true"][data-phase="attack"] .jg-cinematic img[data-species] { transform: none; filter: brightness(.44); opacity: 1; }
 
 .jg-hud { padding-inline: calc(12px + var(--safe-left)) calc(12px + var(--safe-right)); }
@@ -856,26 +785,46 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 }
 .jg-stage[data-attack-signal="2"] .jg-no-carrier { display: grid; }
 .jg-stage[data-reduced="true"] .jg-cinematic::after { animation: none; opacity: .17; }
+/* One foreground subject. The attack cuts in on the first frame of the scream. */
 #jg-impact-head {
-  inset: auto auto 0 50%;
-  width: min(92%, 84vh);
-  height: auto;
+  inset: 50% auto auto 50%;
+  max-width: none;
   max-height: none;
-  transform-origin: 50% 58%;
-  filter: brightness(.67) saturate(.59) contrast(1.16);
-  opacity: 0;
-  mask-image: linear-gradient(#000 0 68%, #000a 85%, transparent 98%);
+  width: clamp(calc(var(--stage-height) * 1.08), 80vw, calc(var(--stage-height) * 1.30));
+  height: auto;
+  transform-origin: 50% 48%;
+  filter: brightness(.84) saturate(.66) contrast(1.21);
 }
-.jg-stage[data-phase="attack"] #jg-impact-head { animation: jg-strike-foreground .69s .13s both; }
-.jg-stage[data-attacker="raptor"] { --lunge-from: -69%; --lunge-tilt: -12deg; --lunge-travel: -53%; }
-.jg-stage[data-attacker="dilophosaurus"] { --lunge-from: -33%; --lunge-tilt: 11deg; --lunge-travel: -43%; }
-.jg-stage[data-attacker="carnotaurus"] { --lunge-from: -42%; --lunge-tilt: 2deg; --lunge-travel: -47%; }
-.jg-stage[data-attacker="rex"] { --lunge-from: -61%; --lunge-tilt: -7deg; --lunge-travel: -56%; }
-@keyframes jg-strike-foreground {
-  0% { transform: translate(var(--lunge-from), 17%) rotate(var(--lunge-tilt)) scale(.87); opacity: 0; }
-  24% { opacity: .92; }
-  52% { transform: translate(var(--lunge-travel), 9%) rotate(0deg) scale(1.6); opacity: 1; }
-  100% { transform: translate(-50%, 21%) scale(2.2); opacity: 0; }
+.jg-stage[data-phase="attack"] #jg-impact-head { animation: jg-bite .79s linear both; }
+.jg-stage[data-attacker="raptor"] { --entry-x: -56%; --tilt: -12deg; --reach: 1.53; }
+.jg-stage[data-attacker="dilophosaurus"] { --entry-x: -37%; --tilt: 14deg; --reach: 1.28; }
+.jg-stage[data-attacker="carnotaurus"] { --entry-x: -50%; --tilt: 1deg; --reach: 1.38; }
+.jg-stage[data-attacker="rex"] { --entry-x: -50%; --tilt: -4deg; --reach: 1.25; }
+.jg-stage[data-attacker="rex"][data-from-dark="false"][data-phase="attack"] #jg-impact-head {
+  animation: jg-rex-lunge .79s linear both;
+}
+.jg-stage[data-attacker="rex"][data-from-dark="false"][data-attack-signal="1"] .jg-cinematic {
+  background: linear-gradient(#0808036b,#060504da),url("../assets/jurassic/night/outpost-west.webp") left center / auto 130% no-repeat #060504;
+}
+.jg-stage[data-attacker="rex"][data-from-dark="false"][data-reduced="false"] #jg-impact,
+.jg-stage[data-attacker="signal"] #jg-impact-head { display: none; }
+@keyframes jg-bite {
+  0% { transform: translate(var(--entry-x), -46%) rotate(var(--tilt)) scale(.91); }
+  13% { transform: translate(-49%, -41%) rotate(3deg) scale(var(--reach)); }
+  23% { transform: translate(-52%, -40%) rotate(-4deg) scale(1.1); }
+  34% { transform: translate(-47%, -44%) rotate(4deg) scale(var(--reach)); }
+  43% { transform: translate(-51%, -47%) rotate(-2deg) scale(1.21); }
+  61% { transform: translate(-50%, -55%) rotate(var(--tilt)) scale(1.48); }
+  78% { transform: translate(-51%, -52%) rotate(3deg) scale(1.35); }
+  100% { transform: translate(-49%, -59%) scale(1.8); }
+}
+@keyframes jg-rex-lunge {
+  0% { transform: translate(-98%, -49%) rotate(-13deg) scale(.53); }
+  16% { transform: translate(-68%, -41%) rotate(-8deg) scale(.9); }
+  31% { transform: translate(-48%, -56%) rotate(4deg) scale(1.34); }
+  46% { transform: translate(-51%, -48%) rotate(-4deg) scale(1.17); }
+  59% { transform: translate(-47%, -53%) rotate(1deg) scale(1.31); }
+  100% { transform: translate(-50%, -62%) scale(1.79); }
 }
 .jg-stage[data-reduced="true"] #jg-impact-head { display: none; }
 .jg-diagnostics {
@@ -990,29 +939,49 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
 #jurassic-game .jg-pause-actions button { font-size: .86rem; margin: 0; padding-inline: 4px; }
 #jg-pause-panel details { margin-top: 12px; border-top: 1px solid #405246; padding-top: 12px; font-size: .82rem; line-height: 1.5; }
 #jg-pause-panel summary { cursor: pointer; color: var(--phosphor); }
-.jg-opening .jg-door-animal[data-species]:not([data-species="rex"]) {
-  inset: auto auto 0 -16%;
-  width: 125%;
-  height: 83%;
-  object-fit: cover;
-  object-position: center top;
-  transform: none;
-  mask-image: linear-gradient(transparent, #000 8% 59%, #0009 79%, transparent);
+/* Floor line and spill from the caged bulbs in the outpost plates. */
+.jg-opening .jg-door-animal {
+  z-index: 1;
+  max-width: none;
+  width: auto;
+  height: 63%;
+  bottom: 8%;
+  left: 2%;
+  transition: none;
+  filter: brightness(.72) sepia(.24) saturate(.78) drop-shadow(1px 6px 5px #020301e0);
+  transform: scaleX(-1);
 }
-.jg-opening.jg-east .jg-door-animal[data-species] { transform: scaleX(-1); left: -6%; }
-.jg-opening[data-light="true"] .jg-door-animal[data-species]:not([data-species="rex"]) {
-  filter: brightness(.68) sepia(.17) drop-shadow(0 8px 15px #000d);
+.jg-opening.jg-west .jg-door-animal { left: auto; right: 19%; }
+.jg-opening.jg-east .jg-door-animal {
+  height: 58%;
+  bottom: 15%;
+  left: 21%;
+  filter: brightness(.58) saturate(.65) drop-shadow(2px 6px 5px #000);
 }
-.jg-opening[data-shock="true"] .jg-door-animal { animation: jg-catch .28s ease-out both; }
-@keyframes jg-catch { from { opacity: .5; } to { opacity: 1; } }
-.jg-watch-window img[data-species]:not([data-species="rex"]) {
-  object-position: center 10%;
-  transform-origin: 50% 28%;
-  transform: scale(1.4);
-  filter: brightness(.68) sepia(.25);
+.jg-opening:has(.jg-door-animal:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 78% 10% 7%;
+  background: radial-gradient(ellipse, #020202e8, transparent 70%);
 }
-.jg-east-window img[data-species]:not([data-species="rex"]) { transform: scale(-1.4,1.4); }
-.jg-wall-panel[data-jammed="true"] { filter: grayscale(1) brightness(.45); }
+.jg-opening[data-dip="true"] :is(.jg-door-animal, .jg-hall-plate) { opacity: .68; }
+.jg-opening[data-dip="true"] .jg-flood { opacity: .15; }
+.jg-opening .jg-flood, .jg-opening .jg-hall-plate, .jg-watch-window::before { transition: none; }
+.jg-watch-window img {
+  position: absolute;
+  max-width: none;
+  height: 86%;
+  width: auto;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  filter: brightness(.11) blur(2px);
+}
+.jg-east-window img {
+  transform: translateX(-50%) scaleX(-1);
+  filter: brightness(.72) sepia(.14);
+}
 .jg-stage[data-low="true"] .jg-hud-power :is(b,span) { color: #ff8d6f; }
 .jg-hud { font-variant-numeric: tabular-nums; gap: 22px; }
 .jg-hud b { line-height: 1; }

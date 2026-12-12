@@ -7,6 +7,26 @@
       "modifications": ["Original MP3 files with in-game gain adjustment and separate synthesized handset sounds"]
     },
     {
+      "files": ["../audio/door_stinger.mp3", "../audio/power_outage.mp3"],
+      "source": "User-supplied doorway and power failure recordings",
+      "modifications": ["Original files with playback offsets of 1.045 and 0.16 seconds"]
+    },
+    {
+      "files": ["../audio/night-ballast.mp3", "../audio/night-contact.mp3", "../audio/night-fault.mp3"],
+      "source": "Original synthesized fluorescent hum, relay and jammed contacts",
+      "modifications": ["MP3 encoding"]
+    },
+    {
+      "files": ["../audio/night-seal.mp3", "../audio/night-release.mp3", "../audio/night-sprint.mp3"],
+      "source": "Existing night-shutter-up, night-shutter-down, night-field-hit and night-rex-run recordings credited below",
+      "modifications": ["Retimed gate movement and synthesized motor", "Synchronized metal impacts and low footfalls"]
+    },
+    {
+      "files": ["../audio/night-shriek-raptor.mp3", "../audio/night-shriek-dilophosaurus.mp3", "../audio/night-shriek-carnotaurus.mp3", "../audio/night-shriek-rex.mp3"],
+      "source": "Existing night-death dinosaur calls and night-guard-scream credited below",
+      "modifications": ["Pitch shifts and synthesized unstable overtones", "Saturation and short reflections", "790 ms cut"]
+    },
+    {
       "files": ["../audio/night-brownout.mp3", "../audio/night-drift.mp3", "../audio/night-pulse.mp3", "../audio/night-daybreak.mp3"],
       "source": "Original local synthesis for Night Shift",
       "modifications": ["Layered filtered noise, detuned oscillators, metal resonances and amplitude envelopes", "Mono MP3 encoding"]

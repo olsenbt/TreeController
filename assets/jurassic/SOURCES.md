@@ -20,6 +20,8 @@
 - The retired blackout cue uses a locally synthesized music-box arrangement of John Williams’s Jurassic Park film theme, with tuned metal-tine tones and light ratchet noise. [Music-box reference by R3 Music Box](https://www.youtube.com/watch?v=A6dKbEey-uc) · [Published analysis and opening melody](https://publications-prairial.fr/emergences/index.php?id=297&lang=fr)
 - The occupied raptor and T. rex feeds are edits of the empty enclosure photos. The gate and the door track obscure the animals. [Night Shift asset manifest](night/provenance.json)
 - The charging T. rex uses two camera angles baked from the existing AnimalAnimator model and its Run clip. [Model and animation source](https://animalanimator.com/free-3d-animated-t-rex-reference/)
-- An earlier close-range attack used a filtered recording of a performed scream. [Panic-stricken screaming #2 by Klangkobold, CC0](https://freesound.org/people/Klangkobold/sounds/547964/)
+- The close-range screams combine the existing dinosaur calls with synthesized overtones and a filtered recording of a performed scream. [Panic-stricken screaming #2 by Klangkobold, CC0](https://freesound.org/people/Klangkobold/sounds/547964/)
 - The title broadcast uses the locally available “Journey to the Island” soundtrack excerpt. It was band-limited and edited with short dropouts and recorded CRT interference. [Soundtrack and recording sources](audio-sources.json)
 - The InGen mark uses the black-and-white Commons image credited to Sonic Ramone. [InGen logo source](https://commons.wikimedia.org/wiki/File:Ingen.jpg)
+
+- The user supplied door_stinger.mp3 and power_outage.mp3. The player skips the leading silence in each file. [Encounter audio details](night/provenance.json)

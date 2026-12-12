@@ -6,9 +6,11 @@ const audioAssets = new Set(['theme','journey','welcome','welcome-voice','rex','
   'triceratops','gallimimus','parasaurolophus','stegosaurus','ankylosaurus','spinosaurus','carnotaurus','compy','pteranodon','mosasaurus','distant','footstep','breath',
   'rain','jungle','wind','thunder','generator','gate','metal','relay','failed','static','vehicle','shutdown','helicopter','alarm','bells',
   'dispatch-storm','dispatch-fence','dispatch-power','dispatch-approach','dispatch-recovery','dispatch-tour','dispatch-security',
+  'night-ballast','night-contact','night-fault','night-seal','night-release','door_stinger','night-sprint',
+  'night-shriek-raptor','night-shriek-dilophosaurus','night-shriek-carnotaurus','night-shriek-rex',
   'night-orientation','night-airlift','night-rescue','night-menu','night-island-tape','night-music-box',
   'jp_day1','jp_day2','jp_day3','jp_day4','night-room-tone','night-hall-shock','night-rex-run',
-  'night-brownout','night-drift','night-pulse','night-daybreak',
+  'power_outage','night-drift','night-pulse','night-daybreak',
   'night-death-raptor','night-death-dilophosaurus','night-death-carnotaurus','night-death-rex',
   'night-shutter-down','night-shutter-up','night-crt-on','night-crt-off','night-crt-switch','night-signal-loss',
   'night-office-fan','night-field-charge','night-field-impact','night-field-hit','night-guard-scream']);
@@ -147,6 +149,10 @@ export function jurassicAudio() {
       entry.cancelled = true;
       if (entry.track) {
         if (immediate) entry.track.source.stop();
+        else if (key === 'night-ballast') {
+          entry.track.level.gain.setTargetAtTime(0, context.currentTime, .006);
+          entry.track.source.stop(context.currentTime + .035);
+        }
         else { entry.track.level.gain.setTargetAtTime(0,context.currentTime,.25); entry.track.source.stop(context.currentTime+1.1); }
       }
       loops.delete(key);
@@ -165,7 +171,7 @@ export function jurassicAudio() {
         if (!buffer || entry.cancelled || loops.get(key)!==entry) return;
         entry.track=chain(buffer,0,0);
         entry.track.source.loop=true; entry.track.source.start();
-        entry.track.level.gain.setTargetAtTime(entry.volume,context.currentTime,.38);
+        entry.track.level.gain.setTargetAtTime(entry.volume,context.currentTime,key === 'night-ballast' ? .009 : .38);
       });
     }
   }
