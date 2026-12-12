@@ -132,11 +132,11 @@ export function nightCamera(canvas) {
     if (now - last < (reduced ? .1 : .046)) return;
     last = now;
     const fault = state.phase === 'grid';
-    const disrupted = camera.audioOnly || fault;
+    const disrupted = camera.audioOnly || fault || state.dropout;
     const breakUp = state.interference || disrupted;
     const trackingSlip = !camera.audioOnly && state.time >= 13.4 && state.time % 13.4 < .34;
     const unstable = !reduced && (state.interference || fault || trackingSlip);
-    const frequency = state.encounter?.stage === 'approach' ? 5 : 3;
+    const frequency = state.dropout || state.trackingJump ? 5 : 3;
     const chargeView = state.chargeProgress !== null && (camera.id === 'tour' || camera.id === 'west');
     const background = image(nightArt(camera.art)).picture;
     frame.fillStyle = '#06100c';
@@ -158,8 +158,9 @@ export function nightCamera(canvas) {
       const site = cameraPlanes[camera.id];
       if (transfer) drawTransferAnimals(frame, state.animals, bounds);
       for (const animal of transfer ? [] : Object.values(state.animals)) {
-        if (['inside', 'at_entrance', 'investigating'].includes(animal.state) || animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
+        if (animal.node !== camera.id || (animal === resident && occupied?.naturalWidth)) continue;
         const crossing = camera.id === 'tour';
+        const stalker = animal.species === 'carnotaurus';
         const running = animal.species === 'rex' && chargeView;
         const runAtlas = running ? image(nightArt('rex-run-atlas')).picture : null;
         const character = runAtlas?.naturalWidth ? runAtlas : image(creatureArt(animal.species)).picture;
@@ -167,9 +168,10 @@ export function nightCamera(canvas) {
         const approach = crossing ? state.chargeProgress / .52 : (state.chargeProgress - .52) / .48;
         const near = Math.max(0, Math.min(1, approach)) ** 1.26;
         const runX = crossing ? .69 - near * .38 : .54 + near * .05;
-        const x = width * (running ? runX : site.x + (animal.pose - .5) * site.slip);
+        const x = width * (running ? runX : stalker ? (animal.pose > .61 ? .42 : .59)
+          : site.x + (animal.pose - .5) * site.slip);
         const floor = height * (running ? .59 + near * .46 : site.floor + (animal.pose - .5) * .13);
-        const w = running ? width * (.27 + near * (crossing ? .52 : 1.10)) :
+        const w = stalker ? width * .31 * site.scale : running ? width * (.27 + near * (crossing ? .52 : 1.10)) :
           width * animalScales[animal.species] * site.scale * (.68 + animal.pose * .54);
         const h = w * character.naturalHeight / character.naturalWidth * (character === runAtlas ? 1.5 : 1);
         frame.filter = 'blur(3px)';
@@ -202,7 +204,25 @@ export function nightCamera(canvas) {
         tint.fillStyle = shade;
         tint.fillRect(0, 0, width, height);
         tint.restore();
-        frame.drawImage(body, 0, 0);
+        frame.save();
+        if (state.trackingJump && !reduced && animal.species !== 'rex') {
+          frame.translate(Math.sin(now * 93) * 5, Math.cos(now * 47) * 2);
+        }
+        if (stalker) {
+          frame.filter = 'brightness(.88) saturate(.46)';
+          frame.drawImage(body, 0, 0);
+          frame.filter = 'none';
+          frame.fillStyle = '#fff2b5';
+          frame.shadowColor = '#ffcb6e';
+          frame.shadowBlur = 4;
+          for (const [eye, elevation] of [[.371, .871], [.248, .859]]) {
+            const dx = eye * w * (animal.pose > .61 ? -1 : 1);
+            frame.beginPath();
+            frame.arc(x - dx, floor - elevation * h, 1.75, 0, Math.PI * 2);
+            frame.fill();
+          }
+        } else frame.drawImage(body, 0, 0);
+        frame.restore();
       }
       if (camera.id === 'west' || camera.id === 'east' || camera.id === 'dilo') {
         // Retain the foliage and wall at the lens edge in front of moving animals.
@@ -266,7 +286,7 @@ export function nightCamera(canvas) {
     }
 
     const roll = unstable ? (now * 109 + Math.sin(now * 8) * 23) % height : 0;
-    const shaking = state.encounter?.stage === 'approach' || state.chargeProgress !== null && camera.id === 'west';
+    const shaking = state.chargeProgress !== null && camera.id === 'west';
     const jiggle = reduced || !shaking ? 0 : Math.sin(now * 22) * 4;
     context.fillStyle = '#040906';
     context.fillRect(0, 0, width, height);

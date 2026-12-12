@@ -589,6 +589,10 @@ class Park:
         intensity = number(data.get('intensity'), 0, 1)
         power = number(data.get('power'), 0, 100)
         brightness = number(data.get('brightness', 1), 0, 1)
+        danger = number(data.get('danger', 0), 0, 1)
+        presence = data.get('presence', False)
+        if type(presence) is not bool:
+            raise ValueError('Invalid blackout presence.')
         charge_duration = number(data.get('chargeDuration', 5.05), 1, 10)
         accent = data.get('accent', '')
         if accent not in ('', 'reveal', 'impact'):
@@ -601,6 +605,8 @@ class Park:
             raise ValueError('Invalid shutter state.')
         self.state.pop('mission', None)
         self.state['night'] = dict(
+            danger=danger, presence=presence,
+            presence_at=previous.get('presence_at', now) if previous.get('presence') == presence else now,
             phase=phase, power=power, brightness=brightness, accent=accent, charge_duration=charge_duration,
             reduced=data['reduced'], monitor=data['monitor'], west=data['west'], east=data['east'],
             since=previous['since'] if previous.get('phase') == phase else now - phase_age,

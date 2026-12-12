@@ -32,6 +32,24 @@ class NightLightingTest(unittest.TestCase):
         self.assertTrue(any(self.render(key='blackout', overlay='footstep', intensity=.6, serial=1, effectAge=.11)))
         self.assertEqual(self.render(key='blackout', overlay='footstep', accent='impact', intensity=1), [0., 0., 0.])
 
+    def test_presence_tracks_eye_glints_then_returns_to_dark(self):
+        self.pixel = (-.8, .52, 0., -1.25, 0., .5, 'lighting')
+        dim = self.render(key='blackout', presence=True)
+        bright = effect_for(self.park.state, self.pixel, 5.2, 5.2)
+        self.assertGreater(sum(bright), sum(dim))
+        self.assertEqual(self.render(key='blackout', presence=False), [0., 0., 0.])
+        with self.assertRaises(ValueError):
+            self.render(presence=1)
+
+    def test_danger_mix_is_bounded_and_reduced(self):
+        baseline = sum(self.render())
+        strong = sum(self.render(danger=1))
+        reduced = sum(self.render(danger=1, reduced=True))
+        self.assertGreater(strong, reduced)
+        self.assertGreater(reduced, baseline)
+        with self.assertRaises(ValueError):
+            self.render(danger=2)
+
     def test_impact_is_directional_and_reduced(self):
         baseline = self.render()
         self.assertEqual(self.render(overlay='footstep', accent='impact', side='east', intensity=.8), baseline)

@@ -154,8 +154,6 @@
 @keyframes jg-grid { 0%,28% { filter: brightness(.6); } 16%,53% { filter: brightness(.18); } 58% { filter: brightness(.78); } 100% { filter: brightness(.02); } }
 .jg-stage[data-phase="grid"] .jg-opening, .jg-stage[data-phase="grid"] .jg-wall-panel { visibility: hidden; }
 .jg-stage[data-phase="grid"] .jg-fan { visibility: hidden; animation-play-state: paused; }
-.jg-stage[data-investigation="true"] .jg-office-art { filter: brightness(.17) saturate(.48); }
-.jg-stage[data-investigation="true"] .jg-wall-panel { filter: brightness(.57); }
 .jg-stage[data-phase="blackout"] .jg-fan { animation-play-state: paused; }
 
 .jg-monitor {
@@ -1136,3 +1134,23 @@ html:has(#jurassic-game[open]) { overflow: hidden; }
   .jg-island header { padding: 4px; }
   #jurassic-game .jg-map button { height: 26px; width: 31px; }
 }
+
+/* The power feed can leave a second exposure on the glass. */
+.jg-stage[data-echo="true"] .jg-office-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/jurassic/night/head-carnotaurus.webp") center bottom / auto 82% no-repeat;
+  filter: grayscale(1) invert(1) contrast(1.6);
+  opacity: .48;
+  mask-image: repeating-linear-gradient(#000 0 2px, #0006 3px 5px);
+  animation: jg-echo 5s linear both;
+}
+@keyframes jg-echo { from { opacity: .18; } to { opacity: .74; } }
+.jg-stage[data-attacker="signal"][data-phase="attack"] .jg-cinematic {
+  filter: invert(1) grayscale(1);
+}
+.jg-stage[data-outage="eyes"] .jg-outage-glint {
+  animation: jg-glint 3.2s ease-in-out infinite;
+}
+@keyframes jg-glint { 0%, 72%, 100% { opacity: .08; } 22%, 44% { opacity: .95; } }

@@ -286,6 +286,12 @@ def night_light(state, pixel, t, now):
     age = max(0, now - state['since'])
     reduced = .45 if state['reduced'] else 1
     if phase == 'blackout':
+        if state.get('presence'):
+            # Echo the slow eye reflection on the west side of the strand.
+            cycle = ((now - state['presence_at']) % 3.2) / 3.2
+            glint = clip(min(cycle / .22, (.72 - cycle) / .28))
+            intensity = .24 if state['reduced'] else .08 + .56 * glint
+            return tint(WARM, intensity * eyes(pixel, -1.45, .52))
         pulse = strength = 0
         if state['overlay'] == 'footstep' and not state.get('accent'):
             pulse = ridge(now - state['effect_at'] - .11, .24)
@@ -319,6 +325,7 @@ def night_light(state, pixel, t, now):
         reserve = .28 + .72*state['power']/100
         base = tint(RED,(.20+.14*wave(t*1.1+grain))*reserve*clip(age/2+.1))
         add(base,BLUE,.035*rain(pixel,t))
+        add(base, RED, state.get('danger', 0) * reduced * reserve * (.035 + .045 * wave(t * 2 + y)))
     if state['monitor']:
         relay_age = max(0, now - state.get('monitor_at', now))
         add(base,CYAN,(.21+.35*ridge(relay_age-.08,.39))*ridge(y-.56,.54))
