@@ -35,6 +35,8 @@ DEFAULT = dict(crystal="blue", secondary="cyan", blade="single", family=0, parts
                settings=SETTINGS, secondarySettings=SETTINGS, signature="")
 WHITE = (245, 250, 255)
 GOLD = (255, 159, 41)
+OUTPUT_SCALE = .28
+MAX_OUTPUT = int(255 * OUTPUT_SCALE)
 
 
 def player(config=None):
@@ -42,7 +44,7 @@ def player(config=None):
 
 
 def clamp(value):
-    return min(1, max(0, value))
+    return 0 if value < 0 else 1 if value > 1 else value
 
 
 def wave(phase):
@@ -50,7 +52,8 @@ def wave(phase):
 
 
 def ridge(distance, width):
-    return max(0, 1 - abs(distance) / width) ** 2
+    edge = 1 - abs(distance) / width
+    return edge * edge if edge > 0 else 0
 
 
 def color_mix(a, b, t):
@@ -96,6 +99,10 @@ def saber(config, active, age, upright, orientation, ceremony, fitted, display, 
     blade = config["blade"]
     emitter, sleeve, switch, grip, pommel, assembly, _, _ = config["parts"]
     settings = config["settings"]
+    resonance = .045 + .075 * wave(2.4 * t + y * 3) + .014 * min(8, fitted)
+    if not active and (age is None or age > .8):
+        return color, resonance, 0
+
     time = t * (1 + .11 * grip) * (1 if display is None else .35 + display["speed"] * 1.65)
     drift = .14 * sin(12 * radius + 8 * y - time * .97) + .19 * sin(5 * x - 6 * z + time * .74)
     phase += orientation + drift * (1.4 - settings["stability"])
@@ -147,22 +154,17 @@ def saber(config, active, age, upright, orientation, ceremony, fitted, display, 
             sweep = (time % (19 - 12 * display["frequency"])) * 1.14
             flow = max(flow * .76, .78 * ridge(y - sweep, .18))
         flow = .18 * display["stability"] + flow * (1 - .25 * display["stability"])
-    resonance = .025 + .068 * wave(2.4 * t) ** 2 + .035 * flow
-    resonance += .014 * min(8, fitted)
-    if not active and (age is None or age > .8):
-        return color, resonance, 0
-
     if active and ceremony and age < 3.5:
         if age < 1:
-            return color, resonance * .8 * (1 - age), 0
-        charge = min(.9, .38 * (age - 1)) * ridge(p[5], .32 + .15 * wave(5 * age))
-        return color, charge * (.48 + .52 * wave(age * 10)), clamp((age - 2.4) * charge)
+            return color, resonance + .23 * ridge(y - .62 * age, .43), 0
+        charge = clamp(.5 * (age - 1)) * ridge(p[5], .58 + .14 * wave(5 * age))
+        return color, resonance + charge * (.55 + .45 * wave(age * 8)), clamp((age - 2.4) * charge)
     phase_age = max(0, age - 3.5) if active and ceremony else (age or 0)
     rise = clamp(phase_age / (.53 + .068 * switch))
     progress = rise if active else 1 - clamp(age / .8)
     height = abs(y - .5) * 2 if blade == "double" else y
     height *= (1.30 if blade == "shoto" else 1.1) - .33 * settings["length"]
-    front = ridge(height - progress, .17) * (1 - rise ** 5 if active else .74)
+    front = ridge(height - progress, .26) * (1 - rise ** 5 if active else .74)
     helix = phase + (9 + 1.1 * sleeve) * y - (2.5 + .5 * grip) * t
     width = (.11 + .018 * emitter + .11 * settings["width"]) * (.74 if blade == "shoto" else 1)
     if blade == "dual":
@@ -190,7 +192,8 @@ def saber(config, active, age, upright, orientation, ceremony, fitted, display, 
     sparks = wave(12 * p[5] + phase * 7 - time * 3.6) ** 16 * wave(phase * 5 + y * 31 + time * 1.7) ** 9
     sparkle = display["particles"] * (.20 if display["reduced"] else .52) if display else .25
     core = clamp(core + .15 * filaments + sparks * sparkle)
-    power = lit * (.22 + .54 * flow + .13 * wave(helix) ** 3 + .14 * lift + .12 * filaments)
+    sweep = wave(phase + y * 5 - time * 2.9) ** 3
+    power = lit * (.16 + .44 * flow + .31 * sweep + .14 * lift + .12 * filaments)
     power *= .62 + .55 * settings["intensity"]
     if display:
         power *= display["brightness"] * (.65 + .45 * display["intensity"])
@@ -200,68 +203,86 @@ def saber(config, active, age, upright, orientation, ceremony, fitted, display, 
     return color, max(resonance, power, .78 * front, .52 * warmup), clamp(core * lit + .86 * front + .36 * warmup)
 
 
-def gesture(event, p, age):
-    x, y, z, radius, _, distance, grain = p
-    kind, slot, direction, strength = (event[key] for key in ("kind", "slot", "direction", "strength"))
-    origin = (-.32 if slot == 0 else .32) if event["duel"] else 0
-    width = .16 + .16 * strength + .09 * event.get("width", .5)
-    progress = .08 + age * (1.55 + .72 * strength) * (1.23 if event.get("blade") == "shoto" else 1)
-    if kind == "horizontal":
-        travel = (x - origin) * ((1 if slot == 0 else -1) if event["duel"] else direction)
-        gap = travel + (.05 if event["duel"] else .58) + .15 * (y - .51) - .13 * z - progress
-    elif kind == "vertical":
-        if event["duel"]:
-            gap = (x - origin) * (1 if slot == 0 else -1) + .05 + direction * .76 * (y - .51) - progress
-        else:
-            gap = (y if direction > 0 else 1 - y) + .26 * x + .06 - progress
-    elif kind == "diagonal":
+def gesture_distances(event, mapped):
+    kind, direction = event["kind"], event["direction"]
+    duel = event["duel"]
+    side = 1 if event["slot"] == 0 else -1
+    origin = -.30 * side if duel else 0
+    if kind == "block":
+        return tuple(abs(p[0] - origin) for p in mapped)
+    if kind == "clash":
+        return tuple(hypot(x - event["impact"], y - .51, z) for x, y, z, *_ in mapped)
+    if kind == "thrust":
         dx, dy, dz = event["vector"]
-        if event["duel"]:
-            gap = (x - origin) * (1 if slot == 0 else -1) + .05 + dy * (y - .51) + dz * z - progress
+        if duel:
+            dx, dy, dz = origin, .51, 0
         else:
-            gap = x * dx + (y - .5) * dy + z * dz + .67 - progress
-    elif kind == "thrust":
-        if event["duel"]:
-            gap = hypot(x - origin, y - .51, z) + .05 - progress
-        else:
-            dx, dy, dz = event.get("vector", (0, 0, 1))
-            gap = hypot(x - .22 * dx, y - .48 - .13 * dy, z - .22 * dz) - progress
-    elif kind == "block":
-        return .68 * ridge(x - origin, .19) * clamp(1 - age / .72), WHITE, .58
+            dx, dy, dz = .22 * dx, .48 + .13 * dy, .22 * dz
+        distances = [hypot(x - dx, y - dy, z - dz) for x, y, z, *_ in mapped]
     else:
-        gap = hypot(x - event["impact"], y - .51, z) - age * 1.37
-        hit = max(ridge(gap, .17), ridge(gap + .23, .11) * wave(grain + age * 14) ** 3)
-        return hit * clamp(1 - age / .95), GOLD, .85 * hit
-    hot = ridge(gap, width)
-    trail = ridge(gap + .11, width + .12 + .09 * strength + .023 * event.get("pommel", 0))
-    wake = .29 * strength * clamp(1 - age / .22)
-    if event["duel"]:
-        wake *= clamp(.48 + (x if slot else -x) * 3)
-    power = max(wake, hot, trail * (.48 + .44 * strength)) * clamp(1 - age / 1.28)
-    return power, CRYSTALS[event["crystal"]], max(wake * .42, hot * (.72 + .27 * strength))
+        dx, dy, dz = {"horizontal": (direction, .15, -.13), "vertical": (.26, direction, 0),
+                      "diagonal": event["vector"]}[kind]
+        if duel:
+            dx = side
+            dy = dy * .76 if kind == "vertical" else dy
+        distances = [x * dx + y * dy + z * dz for x, y, z, *_ in mapped]
+    low, high = min(distances), max(distances)
+    span = high - low or 1
+    return tuple((distance - low) / span for distance in distances)
+
+
+def gesture_frame(event, distances, age):
+    kind, strength = event["kind"], event["strength"]
+    if kind == "block":
+        fade = clamp(1 - age / .72)
+        return WHITE, ((fade * (.16 + .84 * ridge(distance, .28)), .7) for distance in distances)
+    if kind == "clash":
+        fade = clamp(1 - age / .8)
+        return GOLD, ((fade * max(.25 * clamp(1 - age / .25), ridge(distance - age * 1.2, .28)), .76)
+                      for distance in distances)
+
+    width = .17 + .09 * strength + .09 * event.get("width", .5)
+    speed = (1.46 + .43 * strength) * (1.18 if event.get("blade") == "shoto" else 1)
+    front = .05 + age * speed
+    tail = .40 + .025 * event.get("pommel", 0)
+    flash = (.36 + .12 * strength) * clamp(1 - age / .25)
+    fade = clamp((1.04 - age) * 2.3)
+    duel = event["duel"]
+
+    def sweep():
+        for distance in distances:
+            gap = distance - front
+            core = ridge(gap, width)
+            wake = .74 * ridge(gap + .22, tail)
+            pulse = flash * (1 - .76 * distance) if duel else flash
+            yield max(pulse, core, wake) * fade, max(pulse * .64, core * .9)
+
+    return CRYSTALS[event["crystal"]], sweep()
 
 
 def force(kind, p, age):
-    x, y, z, radius, angle, distance, grain = p
+    _, y, _, _, angle, distance, grain = p
     fade = clamp((FORCE[kind] - age) * 2)
     if kind == "push":
-        power, color, core = ridge(distance - 1.13 * age, .19), (80, 180, 255), .6
+        power, color, core = ridge(distance - 1.13 * age, .29), (80, 180, 255), .6
     elif kind == "pull":
         spiral = wave(3 * angle + 11 * distance + 10 * age) ** 3
-        power, color, core = ridge(distance - (.82 - .62 * age), .24) * (.35 + .65 * spiral), (162, 109, 255), .45
+        power, color, core = ridge(distance - (.55 - .48 * age), .36) * (.55 + .45 * spiral), (162, 109, 255), .45
     elif kind == "lightning":
         fork = sin(3 * angle - 12 * y + 2 * sin(8 * y + 4 * age) + 8 * age)
-        power = ridge(fork, .63) * ridge(y - (.95 - .55 * age), .57) * (.58 + .42 * wave(grain + age * 17))
+        power = ridge(fork, .85) * ridge(y - (.72 - .45 * age), .82) * (.72 + .28 * wave(grain + age * 17))
         color, core = (121, 105, 255), .86
     elif kind == "heal":
         power, color, core = ridge(y - .66 * age, .39), color_mix((49, 255, 140), GOLD, wave(angle + 7 * y)), .4
     elif kind == "choke":
-        power, color, core = ridge(distance - (.65 - .25 * age), .16) * (.62 + .38 * wave(4 * angle + age * 7)), (255, 24, 20), .18
+        power, color, core = ridge(distance - (.51 - .22 * age), .30) * (.65 + .35 * wave(4 * angle + age * 7)), (255, 24, 20), .18
     elif kind == "repulse":
         power = max(ridge(distance - age * 1.45, .24), .65 * ridge(distance - (age - .24) * 1.18, .18))
         color, core = (156, 221, 255), .9
     else:
         power, color, core = (.25 + .60 * wave(y * 9 - 3 * age)) * clamp(age * 2), (62, 154, 255), .46
+    if kind != "meditation":
+        power = max(power, .24 * clamp(1 - age / .24))
     return power * fade, color, core
 
 
@@ -316,9 +337,9 @@ def assembly_light(event, p, age):
 def temple(p, elapsed):
     x, y, z, radius, angle, _, grain = p
     dust = wave(15 * y + 4 * angle - 2.9 * elapsed) ** 11 * wave(5 * x - 7 * z + 4.6 * y + elapsed * .7) ** 8
-    cyan = ridge(y - ((elapsed + 3) % 12) * .30, .18) * wave(2 * angle - elapsed) ** 6
+    cyan = .13 * ridge(y - ((elapsed + 3) % 12) * .30, .18) * wave(2 * angle - elapsed) ** 6
     amber = .17 * (1 - y) ** 4 + .11 * dust
-    return [GOLD[channel] * amber + (43, 191, 217)[channel] * cyan * .13 for channel in range(3)]
+    return GOLD[0] * amber + 43 * cyan, GOLD[1] * amber + 191 * cyan, GOLD[2] * amber + 217 * cyan
 
 
 def stasis_clock(now, started):
@@ -334,15 +355,83 @@ def stasis_clock(now, started):
     return started + .175 + (age - .175) * ease
 
 
+def blend_layer(pixels, layer, veil=1):
+    for offset, (power, color, core) in enumerate(layer):
+        alpha = clamp(power * veil * 1.42)
+        if alpha <= .014:
+            continue
+        offset *= 3
+        remaining = 1 - alpha
+        glow = alpha * core * OUTPUT_SCALE
+        hue = alpha * (1 - core) * OUTPUT_SCALE
+        red, green, blue = color
+        pixels[offset] = int(pixels[offset] * remaining + red * hue + WHITE[0] * glow)
+        pixels[offset + 1] = int(pixels[offset + 1] * remaining + green * hue + WHITE[1] * glow)
+        pixels[offset + 2] = int(pixels[offset + 2] * remaining + blue * hue + WHITE[2] * glow)
+
+
 def renderer(points, path):
     mapped = tuple(coordinates(points))
+    frame_size = len(mapped) * 3
     state = {"players": [player(), player()], "events": [], "duel": False, "display_slot": 0}
     previous_file = path.with_name("gathering-previous.rgb")
     previous_frame = previous_file.read_bytes() if previous_file.is_file() else b""
     modified = None
+    base = bytearray(frame_size)
+    base_key = None
+    phase = 0
+    # Stagger steady blade updates on the Pi Zero. Scene changes update all LEDs
+    # immediately, and strikes still render across the full map on every frame.
+    phases = 2 if len(mapped) >= 750 else 1
+    projections = {}
+
+    def paint_base(now, frozen):
+        nonlocal base_key, phase
+        scene = state.get("scene")
+        intro_age = max(0, now - state.get("entered", now))
+        if scene == "entrance":
+            for index, point in enumerate(mapped):
+                red, green, blue = temple(point, intro_age)
+                offset = index * 3
+                base[offset] = int(red * OUTPUT_SCALE)
+                base[offset + 1] = int(green * OUTPUT_SCALE)
+                base[offset + 2] = int(blue * OUTPUT_SCALE)
+            base_key = None
+            return
+
+        duel = state["duel"]
+        health = state.get("duel_health", (1., 1.))
+        boundary = (health[0] - health[1]) * .29
+        display = state.get("display")
+        displayed = state["players"] if duel else (state["players"][state["display_slot"]],)
+        key = (duel, health, display, [(entry["config"], entry["active"], entry["changed"],
+                                       entry["ceremony"], entry["fitted"]) for entry in displayed])
+        changed = key != base_key
+        base_key = key
+        sabers = [(entry["config"], entry["active"], None if entry["changed"] is None else max(0, now - entry["changed"]),
+                   clamp(entry["upright"] - now), entry["orientation"], entry["ceremony"], entry["fitted"], display) for entry in displayed]
+        time = frozen % 10000
+        start, step = (0, 1) if changed else (phase, phases)
+        phase = (phase + 1) % phases
+        for index in range(start, len(mapped), step):
+            point = mapped[index]
+            red = green = blue = 0
+            for slot, values in enumerate(sabers):
+                color, strength, core = saber(*values, point, time)
+                if duel:
+                    strength *= clamp(.5 + (point[0] - boundary) * (3 if slot else -3)) * (.57 + .43 * health[slot])
+                glow = strength * core * OUTPUT_SCALE
+                hue = strength * (1 - core) * OUTPUT_SCALE
+                red += color[0] * hue + WHITE[0] * glow
+                green += color[1] * hue + WHITE[1] * glow
+                blue += color[2] * hue + WHITE[2] * glow
+            offset = index * 3
+            base[offset] = int(min(MAX_OUTPUT, red))
+            base[offset + 1] = int(min(MAX_OUTPUT, green))
+            base[offset + 2] = int(min(MAX_OUTPUT, blue))
 
     def frame(_elapsed):
-        nonlocal state, modified
+        nonlocal state, modified, projections
         try:
             timestamp = path.stat().st_mtime_ns
             if modified != timestamp:
@@ -355,57 +444,43 @@ def renderer(points, path):
         stasis = max((event["time"] for event in state["events"]
                       if event["kind"] == "stasis" and 0 <= now - event["time"] < FORCE["stasis"]), default=None)
         frozen = stasis_clock(now, stasis) if stasis is not None else now
-        events = []
+        paint_base(now, frozen)
+        pixels = bytearray(base)
+        active_projections = {}
+        if stasis is not None:
+            age = now - stasis
+            rim = .28 * clamp(age * 5) * clamp((FORCE["stasis"] - age) * 3)
+            blend_layer(pixels, ((rim * ridge(p[3] - .42 * (1 - p[1]), .23), GOLD, .30) for p in mapped))
+
         for event in state["events"]:
             kind = event["kind"]
-            if kind == "stasis":
+            age = now - event["time"]
+            limit = FORCE.get(kind, SEQUENCES.get(kind, TRANSIENTS.get(kind, 1.04)))
+            if kind == "stasis" or not 0 <= age < limit:
                 continue
-            age = frozen - event["time"]
-            limit = FORCE.get(kind, SEQUENCES.get(kind, TRANSIENTS.get(kind, 1.28)))
-            if 0 <= age < limit:
-                effect = force if kind in FORCE else sequence if kind in SEQUENCES else assembly_light if kind in TRANSIENTS else None
-                events.append((event, effect, age, limit))
-        duel = state["duel"]
-        health = state.get("duel_health", (1., 1.))
-        boundary = (health[0] - health[1]) * .29
-        displayed = state["players"] if duel else (state["players"][state["display_slot"]],)
-        sabers = [(entry["config"], entry["active"], None if entry["changed"] is None else max(0, frozen - entry["changed"]),
-                   clamp(entry["upright"] - frozen), entry["orientation"], entry["ceremony"], entry["fitted"], state.get("display")) for entry in displayed]
-        t = frozen % 10000
-        pixels = bytearray()
-        intro_age = max(0, now - state.get("entered", now))
-        intro = state.get("scene") == "entrance"
-        for index, p in enumerate(mapped):
-            base = temple(p, intro_age) if intro else [0., 0., 0.]
-            if not intro:
-                for slot, values in enumerate(sabers):
-                    color, strength, core = saber(*values, p, t)
-                    split = clamp(.5 + (p[0] - boundary) * (3 if slot else -3)) * (.57 + .43 * health[slot]) if duel else 1
-                    for i in range(3):
-                        base[i] += (color[i] + (WHITE[i] - color[i]) * core) * strength * split
-            if stasis is not None:
-                rim = ridge(p[3] - .42 * (1 - p[1]), .16) * .16 * clamp((now - stasis) * 3) * clamp((FORCE["stasis"] - now + stasis) * 3)
-                for i in range(3):
-                    base[i] += GOLD[i] * rim
-            for event, effect, age, limit in events:
-                if effect is assembly_light:
-                    power, color, core = effect(event, p, age)
-                elif effect:
-                    power, color, core = effect(event["kind"], p, age)
-                    if effect is sequence:
-                        veil = min(1, age * 3, (limit - age) * 1.65)
-                        base = [value * (1 - .86 * veil) for value in base]
-                        power *= veil
-                else:
-                    power, color, core = gesture(event, p, age)
-                for i in range(3):
-                    base[i] = min(255, base[i] + (color[i] + (WHITE[i] - color[i]) * core) * power)
-            if intro_age < 1.5 and len(previous_frame) == 3 * len(mapped):
-                old = clamp(1 - intro_age / 1.5)
-                new = clamp((intro_age - .7) / .8)
-                pixels.extend(int(min(71, previous_frame[index * 3 + channel] * old + value * .28 * new)) for channel, value in enumerate(base))
+            if kind in FORCE:
+                blend_layer(pixels, (force(kind, point, age) for point in mapped))
+            elif kind in SEQUENCES:
+                veil = min(1, age * 3, (limit - age) * 1.65)
+                pixels = pixels.translate(bytes(int(value * (1 - .86 * veil)) for value in range(256)))
+                blend_layer(pixels, (sequence(kind, point, age) for point in mapped), veil)
+            elif kind in TRANSIENTS:
+                blend_layer(pixels, (assembly_light(event, point, age) for point in mapped))
             else:
-                pixels.extend(int(min(255, value) * .28) for value in base)
+                key = (event["time"], event["slot"], kind)
+                distances = projections.get(key)
+                if distances is None:
+                    distances = gesture_distances(event, mapped)
+                active_projections[key] = distances
+                color, layer = gesture_frame(event, distances, age)
+                blend_layer(pixels, ((power, color, core) for power, core in layer))
+        projections = active_projections
+
+        if state.get("scene") == "entrance" and len(previous_frame) == frame_size:
+            old = clamp(1 - (now - state["entered"]) / .60)
+            if old:
+                return bytes(int(min(MAX_OUTPUT, before * old + after * (1 - old)))
+                             for before, after in zip(previous_frame, pixels))
         return bytes(pixels)
 
     return frame

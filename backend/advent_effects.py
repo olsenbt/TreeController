@@ -24,6 +24,14 @@ PERIODS = {
     "advent_frost_bloom": 18,
     "advent_ornament_box": 12,
     "advent_star_topper": 12,
+    "advent_barbie_dream_house": 16,
+    "advent_stained_glass": 22,
+    "advent_jingle_bells": 12,
+    "advent_winter_solstice": 24,
+    "advent_toy_workshop": 14,
+    "advent_santas_sleigh": 18,
+    "advent_christmas_sparkle": 30,
+    "advent_christmas_morning": 42,
 }
 FIRE_COLORS = ((85, 0, 0), (221, 20, 2), (255, 104, 6), (255, 219, 52))
 SKY_COLORS = ((2, 4, 14), (38, 238, 144), (113, 67, 252), (164, 206, 255), (255, 249, 225))
@@ -44,6 +52,15 @@ def bound(value):
 
 def band(distance, width):
     return bound(1 - abs(distance) / width)
+
+
+def ease(value):
+    progress = bound(value)
+    return progress * progress * (3 - 2 * progress)
+
+
+def bulb_phase(index):
+    return tau * (index * 389 % 997 / 997)
 
 
 def palette(colors):
@@ -286,6 +303,169 @@ def star_topper(points):
     return frame
 
 
+def barbie_dream_house(points):
+    berry, hot_pink, bubblegum, pearl = palette("720044 fa1696 ff70c6 fff0fa")
+    bulbs = [(25 * height + .45 * sin(3 * angle), 2 * angle - 12 * height, bulb_phase(index))
+             for index, (height, angle) in enumerate(strand_coordinates(points))]
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_barbie_dream_house"]
+        for level, spiral, seed in bulbs:
+            floor_light = wave(level - 4 * turn) ** 2
+            runway = wave(spiral + 5 * turn) ** 5
+            glitter = .83 * wave(8 * turn + seed) ** 15 + .46 * runway * wave(13 * turn - 3 * seed) ** 10
+            pink = blend(berry, hot_pink, .58 + .39 * floor_light)
+            yield blend(blend(pink, bubblegum, .76 * runway), pearl, bound(glitter))
+    return frame
+
+
+def stained_glass(points):
+    lead, *glass, gold = palette("190c29 cc2859 19af91 435bff a044dc ffd783")
+    panes = []
+    for height, angle in strand_coordinates(points):
+        around = (angle / tau) % 1 * 6
+        diagonal, cross = 5 * height + around, 5 * height - around
+        pane = (floor(diagonal) + 3 * floor(cross)) % len(glass)
+        edge = min(band(diagonal % 1 - .5, .5), band(cross % 1 - .5, .5))
+        panes.append((angle + 1.2 * height, glass[pane], ease(edge * 5)))
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_stained_glass"]
+        for phase, glass_color, edge in panes:
+            sun = wave(phase - turn) ** 3
+            pane = blend(lead, glass_color, .54 + .46 * sun)
+            yield blend(blend(lead, gold, .24 + .33 * sun), pane, edge)
+    return frame
+
+
+def jingle_bells(points):
+    night, bronze, gold, cream = palette("170e30 c26a24 ffd058 fff3c1")
+    bells = []
+    for height, angle in strand_coordinates(points):
+        level = min(2, floor(height * 3))
+        distance = height - (.17 + level / 3)
+        bells.append((level, distance, angle - 1.7 * level, band(distance, .16), band(distance + .085, .05)))
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_jingle_bells"]
+        swings = []
+        for level in range(3):
+            strike = 2 * turn - 2.2 * level
+            swings.append((.72 * sin(strike), .16 * wave(strike - 1.4), wave(strike)))
+        for level, distance, angle, body, tongue in bells:
+            swing, ripple, strike = swings[level]
+            shell = body * abs(cos(angle - swing)) ** 3
+            ring = band(abs(distance) - ripple, .065) * strike ** 3
+            clapper = tongue * shell * strike ** 5
+            brass = blend(night, bronze, .18 + .68 * shell)
+            yield blend(blend(brass, gold, bound(.54 * shell + .64 * ring)), cream, .9 * clapper)
+    return frame
+
+
+def winter_solstice(points):
+    night, ice, violet, amber, light = palette("070e34 285f9d b754ab ffb75d fff0bf")
+    coordinates = strand_coordinates(points)
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_winter_solstice"]
+        for height, angle in coordinates:
+            horizon = height - .27 - .07 * cos(angle + turn)
+            sun = wave(angle - turn) ** 8
+            sunset = band(horizon, .19) * (.35 + .65 * sun)
+            halo = band(horizon, .12) * sun
+            sky = blend(night, ice, .18 + .38 * wave(2 * angle + 6 * height + turn))
+            yield blend(blend(blend(sky, violet, sunset), amber, halo), light, .85 * halo ** 3)
+    return frame
+
+
+def toy_workshop(points):
+    pine, *wrapping, paper = palette("14281a ff4e3c 36d789 46a6ff ffbf48 fff0ba")
+    gold = wrapping[-1]
+    shelves = []
+    for height, angle in strand_coordinates(points):
+        upper = height >= .5
+        track = band(height - (.66 if upper else .27), .19)
+        lamps = wave(6 * angle) ** 6 * band(height - .89, .14)
+        shelves.append((upper, angle / tau * 8 + .5 * upper, track, lamps))
+
+    def frame(elapsed):
+        cycle = elapsed / PERIODS["advent_toy_workshop"]
+        lamp_light = .64 + .36 * wave(tau * 5 * cycle)
+        for upper, offset, track, lamps in shelves:
+            position = (offset + (-8 if upper else 8) * cycle) % 8
+            center = position % 1 - .5
+            parcel = band(center, .37) * track
+            ribbon = band(center, .105) * track
+            gift = wrapping[(floor(position) + 2 * upper) % len(wrapping)]
+            light = blend(pine, gold, .28 * track + .61 * lamps * lamp_light)
+            yield blend(blend(light, gift, ease(1.6 * parcel)), paper, ribbon)
+    return frame
+
+
+def santas_sleigh(points):
+    night, gold, cream, red, green = palette("101c45 dfa044 ffe6a0 e42b40 4edc96")
+    route = [(angle, height - .65 - .18 * sin(angle - .65), bulb_phase(index))
+             for index, (height, angle) in enumerate(strand_coordinates(points))]
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_santas_sleigh"]
+        for angle, rise, seed in route:
+            trail = (turn - angle) % tau
+            runners = max(band(trail - .50, .25), band(trail - 1.10, .25), band(trail - 1.70, .25))
+            harness = runners * band(abs(rise) - .064, .10)
+            sleigh = band(trail - 2.42, .57) * band(rise + .045, .18)
+            lantern = band(trail - 2.82, .23) * band(rise - .04, .12)
+            sky = blend(night, cream, .27 * wave(3 * turn + seed) ** 9)
+            yield blend(blend(blend(sky, blend(gold, cream, harness), harness), red, sleigh), green, lantern)
+    return frame
+
+
+def christmas_sparkle(points):
+    ember, amber, champagne, ivory = palette("321508 b75819 ffd27c fff2d6")
+    bulbs = [(2 * angle + 14 * height, bulb_phase(index), angle, height)
+             for index, (height, angle) in enumerate(strand_coordinates(points))]
+
+    def frame(elapsed):
+        turn = tau * elapsed / PERIODS["advent_christmas_sparkle"]
+        for spiral, seed, angle, height in bulbs:
+            glow = wave(seed + 7 * turn)
+            garland = wave(spiral - 2 * turn) ** 4
+            shimmer = .72 * glow ** 3 + .22 * wave(11 * turn - 2 * seed + angle) ** 5
+            glint = .86 * wave(13 * turn + seed + 2 * height) ** 22
+            warm = blend(ember, amber, .60 + .35 * glow)
+            yield blend(blend(warm, champagne, bound(shimmer + .31 * garland)), ivory, glint)
+    return frame
+
+
+def christmas_morning(points):
+    night, sunrise, gold, ruby, emerald, ivory = palette("170c20 ff8944 ffe2a0 df233a 21ab6c fff5d8")
+    branches = []
+    for index, (height, angle) in enumerate(strand_coordinates(points)):
+        ornaments = wave(5 * angle + 18 * height)
+        gifts = blend(ruby, emerald, ease(2.6 * ornaments - .8))
+        branches.append((height, angle, bulb_phase(index), gifts, ease((height - .82) / .17), .32 * band(height, .43)))
+
+    def frame(elapsed):
+        period = PERIODS["advent_christmas_morning"]
+        time = elapsed % period
+        turn = tau * time / period
+        dawn = ease((time - 1) / 12) * 1.23 - .15
+        reveal = ease((time - 11) / 10)
+        dusk = ease((period - time) / 7)
+        crown_glow = ease((time - 10) / 5) * (.75 + .25 * wave(5 * turn))
+        for height, angle, seed, gifts, crown, hearth in branches:
+            light = ease((dawn - height + .16) / .34)
+            ribbon = band(height - (1.34 - 1.45 * reveal + .12 * sin(2 * angle - 4 * turn)), .18)
+            twinkle = wave(12 * turn + seed) ** 9
+            pre_dawn = blend(night, sunrise, .16 + hearth * wave(8 * turn + seed) ** 3)
+            morning = blend(pre_dawn, blend(sunrise, gold, light), light)
+            tree = blend(morning, gifts, reveal * (.46 + .37 * wave(seed + 4 * turn)))
+            starlight = bound(crown * crown_glow + .31 * reveal * twinkle)
+            finale = blend(blend(tree, gold, .70 * reveal * ribbon), ivory, starlight)
+            yield blend(pre_dawn, finale, dusk)
+    return frame
+
+
 SPATIAL = {
     "advent_fireplace": fireplace,
     "advent_northern_lights": northern_lights,
@@ -298,6 +478,14 @@ SPATIAL = {
     "advent_frost_bloom": frost_bloom,
     "advent_ornament_box": ornament_box,
     "advent_star_topper": star_topper,
+    "advent_barbie_dream_house": barbie_dream_house,
+    "advent_stained_glass": stained_glass,
+    "advent_jingle_bells": jingle_bells,
+    "advent_winter_solstice": winter_solstice,
+    "advent_toy_workshop": toy_workshop,
+    "advent_santas_sleigh": santas_sleigh,
+    "advent_christmas_sparkle": christmas_sparkle,
+    "advent_christmas_morning": christmas_morning,
 }
 SIMPLE = {"advent_vintage_cycle": vintage_cycle, "advent_rudolph": rudolph}
 EFFECTS = SPATIAL.keys() | SIMPLE.keys()
