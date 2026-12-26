@@ -33,8 +33,8 @@ PERIODS = {
     "advent_christmas_sparkle": 30,
     "advent_christmas_morning": 42,
 }
-FIRE_COLORS = ((85, 0, 0), (221, 20, 2), (255, 104, 6), (255, 219, 52))
-SKY_COLORS = ((2, 4, 14), (38, 238, 144), (113, 67, 252), (164, 206, 255), (255, 249, 225))
+FIRE_COLORS = ((85, 0, 0), (238, 16, 0), (255, 83, 0), (255, 192, 0))
+SKY_COLORS = ((2, 4, 14), (0, 255, 92), (102, 0, 255), (54, 133, 255), (255, 249, 225))
 STAR_PATHS = ((2.1, -2.7, .91, 1), (8.4, 1.25, .83, -1), (14.7, .30, .96, 1))
 CHRISTMAS_COLORS = ((255, 0, 0), (255, 90, 0), (255, 207, 0), (0, 255, 0),
                     (0, 63, 255), (160, 0, 255), (255, 215, 165))
@@ -159,7 +159,7 @@ def rudolph(points):
 
 
 def icicle_drip(points):
-    night, ice, white = palette("041025 48bfff e5faff")
+    night, ice, white = palette("041025 008aff e5faff")
     icicles = []
     for height, angle in strand_coordinates(points):
         column = angle * 6 / tau
@@ -179,7 +179,7 @@ def icicle_drip(points):
 
 
 def sugarplum_waltz(points):
-    plum, pink, mint = palette("220939 f066ca a0ffe4")
+    plum, pink, mint = palette("2a0046 ff009e 00ffac")
     coordinates = strand_coordinates(points)
 
     def frame(elapsed):
@@ -195,7 +195,7 @@ def sugarplum_waltz(points):
 
 
 def peppermint_pinwheel(points):
-    shadow, red, cream = palette("4d0a1c ff254c fff1dc")
+    shadow, red, cream = palette("4d0a1c ff001c fff1dc")
     spokes = [3 * angle + 5.5 * height ** 2 for height, angle in strand_coordinates(points)]
 
     def frame(elapsed):
@@ -207,7 +207,7 @@ def peppermint_pinwheel(points):
 
 
 def candlelight_choir(points):
-    dark, amber, flame = palette("190b06 ee7722 ffdf9b")
+    dark, amber, flame = palette("190b06 ff5400 ffdf9b")
     candles = []
     for height, angle in strand_coordinates(points):
         row = floor(height * 4)
@@ -228,7 +228,7 @@ def candlelight_choir(points):
 
 
 def christmas_express(points):
-    pine, red, gold, green = palette("092b24 e43e4b ffc871 59d884")
+    pine, red, gold, green = palette("003821 ff000e ff9d00 00ff30")
     tracks = []
     for height, angle in strand_coordinates(points):
         track = height - (.31 + .075 * sin(angle))
@@ -251,7 +251,7 @@ def christmas_express(points):
 
 
 def frost_bloom(points):
-    night, blue, frost = palette("081938 2a8fd5 c7ffff")
+    night, blue, frost = palette("081938 006cff 34faff")
     patterns = [(height, wave(6 * angle + 15 * height) ** 5, wave(6 * angle - 25 * height) ** 8)
                 for height, angle in strand_coordinates(points)]
 
@@ -266,7 +266,7 @@ def frost_bloom(points):
 
 
 def ornament_box(points):
-    pine, *ornaments = palette("0a2919 ff3963 45e0cf a686ff ffbb47")
+    pine, *ornaments = palette("0a2919 ff002c 00ffb4 8000ff ff9700")
     bulbs = []
     for index, (height, angle) in enumerate(strand_coordinates(points)):
         row = floor(height * 6)
@@ -287,7 +287,7 @@ def ornament_box(points):
 
 
 def star_topper(points):
-    night, gold, white = palette("1e1042 ffd05a fff5da")
+    night, gold, white = palette("1e1042 ffb000 fff5da")
     coordinates = strand_coordinates(points)
 
     def frame(elapsed):
@@ -304,7 +304,7 @@ def star_topper(points):
 
 
 def barbie_dream_house(points):
-    berry, hot_pink, bubblegum, pearl = palette("720044 fa1696 ff70c6 fff0fa")
+    berry, hot_pink, bubblegum, pearl = palette("720044 ff006e ff24ce fff0fa")
     bulbs = [(25 * height + .45 * sin(3 * angle), 2 * angle - 12 * height, bulb_phase(index))
              for index, (height, angle) in enumerate(strand_coordinates(points))]
 
@@ -320,7 +320,7 @@ def barbie_dream_house(points):
 
 
 def stained_glass(points):
-    lead, *glass, gold = palette("190c29 cc2859 19af91 435bff a044dc ffd783")
+    lead, *glass, gold = palette("190c29 ff0033 00e681 002bff 9200ff ffad00")
     panes = []
     for height, angle in strand_coordinates(points):
         around = (angle / tau) % 1 * 6
@@ -339,7 +339,7 @@ def stained_glass(points):
 
 
 def jingle_bells(points):
-    night, bronze, gold, cream = palette("170e30 c26a24 ffd058 fff3c1")
+    night, bronze, gold, cream = palette("170e30 cc4800 ffb000 fff3c1")
     bells = []
     for height, angle in strand_coordinates(points):
         level = min(2, floor(height * 3))
@@ -363,7 +363,7 @@ def jingle_bells(points):
 
 
 def winter_solstice(points):
-    night, ice, violet, amber, light = palette("070e34 285f9d b754ab ffb75d fff0bf")
+    night, ice, violet, amber, light = palette("070e34 0043bc a600f5 ff8200 fff0bf")
     coordinates = strand_coordinates(points)
 
     def frame(elapsed):
@@ -379,7 +379,7 @@ def winter_solstice(points):
 
 
 def toy_workshop(points):
-    pine, *wrapping, paper = palette("14281a ff4e3c 36d789 46a6ff ffbf48 fff0ba")
+    pine, *wrapping, paper = palette("002b10 ff0a00 00ff50 007aff ffa100 fff0ba")
     gold = wrapping[-1]
     shelves = []
     for height, angle in strand_coordinates(points):
@@ -403,7 +403,7 @@ def toy_workshop(points):
 
 
 def santas_sleigh(points):
-    night, gold, cream, red, green = palette("101c45 dfa044 ffe6a0 e42b40 4edc96")
+    night, gold, cream, red, green = palette("101c45 ff9300 ffe6a0 ff0017 00f74a")
     route = [(angle, height - .65 - .18 * sin(angle - .65), bulb_phase(index))
              for index, (height, angle) in enumerate(strand_coordinates(points))]
 
@@ -421,7 +421,7 @@ def santas_sleigh(points):
 
 
 def christmas_sparkle(points):
-    ember, amber, champagne, ivory = palette("321508 b75819 ffd27c fff2d6")
+    ember, amber, champagne, ivory = palette("321508 ce4400 ffb322 fff2d6")
     bulbs = [(2 * angle + 14 * height, bulb_phase(index), angle, height)
              for index, (height, angle) in enumerate(strand_coordinates(points))]
 
@@ -438,7 +438,7 @@ def christmas_sparkle(points):
 
 
 def christmas_morning(points):
-    night, sunrise, gold, ruby, emerald, ivory = palette("170c20 ff8944 ffe2a0 df233a 21ab6c fff5d8")
+    night, sunrise, gold, ruby, emerald, ivory = palette("170c20 ff6300 ffb629 ff0014 00db48 fff5d8")
     branches = []
     for index, (height, angle) in enumerate(strand_coordinates(points)):
         ornaments = wave(5 * angle + 18 * height)

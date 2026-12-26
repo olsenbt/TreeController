@@ -1,5 +1,6 @@
 """Run one effect at a time on the tree's Raspberry Pi."""
 
+from hashlib import sha256
 from hmac import compare_digest
 from functools import lru_cache
 import json
@@ -19,6 +20,7 @@ import tree_sessions
 from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
+from frame_clips import FRAME_BYTES, FRAME_TIME, write_clip
 from frame_output import BLACK, read_frame, write_frame
 from gathering_effect import SCRIPT as GATHERING_EFFECT
 from gathering_session import StationUnavailable, Workshop, read_config
@@ -28,7 +30,7 @@ from legacy_effects import LEGACY_SCRIPTS, cached_loop, find_program
 from marvel_effects import EFFECTS as MARVEL_EFFECTS
 from seattle_link import install_seattle_link
 from seasonal_effects import EFFECTS as SEASONAL_EFFECTS
-from spatial_effects import EFFECTS
+from spatial_effects import BRIGHTNESS, EFFECTS
 
 app = Flask(__name__)
 HARDWARE = os.environ.get("TREE_HARDWARE", "gpio")
@@ -118,6 +120,8 @@ playback = OFF
 runtime = TemporaryDirectory(prefix="tree-effects-")
 runtime_path = Path(runtime.name)
 frame_path = runtime_path / "output.rgb"
+studio_path = runtime_path / "studio.rgb"
+studio_clip = None
 gathering = Workshop(runtime_path / "gathering.json")
 park = None
 positions = None
@@ -196,7 +200,7 @@ def stop_process():
 
 
 def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None, legacy=False,
-                 marvel_scope=None):
+                 marvel_scope=None, studio=None):
     global process, playback
     if not path.is_file():
         abort(404, "Effect file is missing on the Pi.")
@@ -206,6 +210,8 @@ def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=Tru
         effect = script
     label = request.args.get("label", "")[:60]
     next_state = {"script": script, "effect": effect, "state": "ready"}
+    if studio:
+        next_state.update(effect=studio["effect"], label=studio["label"])
     if marvel_scope:
         next_state["marvelScope"] = marvel_scope
     if live_input:
@@ -373,6 +379,38 @@ def send_live_frame(mode, data, colors=()):
                         mapped=False, colors=colors, live_input=mode)
 
 
+def play_studio():
+    return start_effect("studio", ROOT / "frame_clips.py", (str(studio_path), studio_clip["key"]),
+                        mapped=False, studio=studio_clip)
+
+
+@app.route("/studio", methods=["POST"])
+def upload_studio():
+    """Accept one bounded loop in physical pixel order. Only the Pi sets output brightness."""
+    global studio_clip
+    require_auth()
+    if request.mimetype != "application/octet-stream":
+        abort(415)
+    sizes = {round(seconds / FRAME_TIME) * FRAME_BYTES for seconds in (4, 8, 12)}
+    if request.content_length not in sizes:
+        abort(413, "Expected a 4, 8 or 12 second RGB loop for this tree.")
+    label = request.args.get("label", "").strip()
+    if not label or len(label) > 40 or not label.isprintable():
+        abort(400, "Invalid effect name.")
+    data = request.get_data(cache=False)
+    if len(data) != request.content_length:
+        abort(400, "Incomplete RGB loop.")
+    packed = memoryview(data.translate(BRIGHTNESS))
+    key = sha256(packed).digest()
+    with lock:
+        write_clip(studio_path, key, (packed[i:i + FRAME_BYTES] for i in range(0, len(packed), FRAME_BYTES)))
+        studio_clip = dict(key=key.hex(), effect="studio-" + key.hex()[:24], label=label)
+        result = play_studio()
+        if result[1] != 200:
+            return result
+        return jsonify(playback)
+
+
 @app.route("/paint", methods=["POST"])
 def paint():
     require_auth()
@@ -435,6 +473,11 @@ def run_script():
 def run_effect(script):
     if script == "stop":
         return turn_off()
+    if script == "studio":
+        with lock:
+            if not studio_clip or request.args.get("effect") != studio_clip["effect"]:
+                abort(404, "Studio loop replaced. Send the effect again.")
+            return play_studio()
     if script == "paint":
         with lock:
             data = read_frame(runtime_path / "paint.rgb")

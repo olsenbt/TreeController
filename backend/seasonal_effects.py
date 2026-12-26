@@ -12,10 +12,10 @@ from spatial_effects import blend, centered_volume, pack_frame, scale
 
 CLIPS = Path(__file__).resolve().parent / "seasonal_frames"
 PERIODS = {"neon_sign": 144, "santas_jacket": 90}
-NEON = ((255, 8, 84), (255, 77, 4), (249, 255, 11), (23, 255, 38),
-        (7, 248, 255), (28, 72, 255), (173, 24, 255))
+NEON = ((255, 0, 63), (255, 66, 0), (255, 223, 0), (0, 255, 18),
+        (0, 234, 255), (0, 42, 255), (155, 0, 255))
 TUBE_EVENTS = ((52, 3), (116, 1))
-GOLD = (241, 151, 23)
+GOLD = (255, 160, 0)
 FRONT = pi / 2
 
 
@@ -100,7 +100,7 @@ def santas_jacket(points):
                 yield (9, 4, 4)
             else:
                 velvet = wave(grain + .53 * sin(nap + turn * 3) + .22 * sin(turn * 5 + nap))
-                yield blend((65, 2, 15), (180, 7, 30), velvet ** 1.34)
+                yield blend((72, 0, 5), (211, 0, 12), velvet ** 1.34)
     return frame
 
 

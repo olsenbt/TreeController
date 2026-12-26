@@ -34,13 +34,17 @@ export function initTreePreview(canvas, callbacks = {}) {
       data.some(point => !Array.isArray(point) || point.length !== 3 || point.some(value => !Number.isFinite(value)))) return;
     const centerX = data.reduce((total, [x]) => total + x, 0) / data.length;
     const centerZ = data.reduce((total, [, , z]) => total + z, 0) / data.length;
+    // Circuit Pulse follows the measured bounds used by the Pi's height_angles.
+    const xs = data.map(([x]) => x), zs = data.map(([, , z]) => z);
+    const axisX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const axisZ = (Math.min(...zs) + Math.max(...zs)) / 2;
     const ys = data.map(([, y]) => y);
     const min = Math.min(...ys), span = Math.max(...ys) - min;
     if (!span) return false;
     model = data.map(([x, y, z], id) => {
       const dx = (x - centerX) / span, dz = (z - centerZ) / span;
       const height = (y - min) / span;
-      return { id, x: dx, y: height - .5, z: dz, height, phase: Math.atan2(dz, dx) };
+      return { id, x: dx, y: height - .5, z: dz, height, phase: Math.atan2(dz, dx), azimuth: Math.atan2(z - axisZ, x - axisX) };
     });
     project();
     refresh();
@@ -123,15 +127,21 @@ export function initTreePreview(canvas, callbacks = {}) {
       const data = actual || displayed;
       const red = data[k], green = data[k + 1], blue = data[k + 2];
       const power = Math.max(red, green, blue);
-      const radius = (callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
+      const radius = (callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
       ctx.beginPath();
       if (power < 2) {
         ctx.fillStyle = point.side > 0 ? '#52756345' : '#60816b23';
         ctx.arc(point.px, point.py, radius * .55, 0, TAU);
       } else {
-        const gain = Math.min(4, 220 / power);
+        const gain = callbacks.dark ? Math.min(8, 255 / power) : Math.min(4, 220 / power);
         const rgb = [red, green, blue].map(channel => Math.round(channel * gain));
         const alpha = Math.min(.99, .24 + Math.sqrt(power / 145) * (point.side > 0 ? .84 : .59));
+        if (callbacks.dark && power > 10) {
+          ctx.fillStyle = 'rgba(' + rgb.join(',') + ',' + alpha * .16 + ')';
+          ctx.arc(point.px, point.py, radius * 2.25, 0, TAU);
+          ctx.fill();
+          ctx.beginPath();
+        }
         ctx.fillStyle = 'rgba(' + rgb.join(',') + ',' + alpha + ')';
         ctx.arc(point.px, point.py, radius * (power > 68 ? 1.24 : 1), 0, TAU);
       }
@@ -204,7 +214,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     stroke = false;
   }
 
-  if (callbacks.onPaint) {
+  if (callbacks.onPaint || callbacks.rotate) {
     canvas.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
       const local = position(event);
@@ -272,6 +282,7 @@ export function initTreePreview(canvas, callbacks = {}) {
       refresh();
     },
     setFrame: frame => { actual = frame; refresh(); },
+    getModel: () => model,
     getFrame: () => (actual || displayed).slice(),
     setTool: next => { finishStroke(); tool = next; },
     resetView: () => { yaw = -.24; pitch = .07; zoom = 1; project(); refresh(); }

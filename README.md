@@ -8,6 +8,8 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Seattle** and **Olympia** can both be selected under **Settings → Tree** before signing in. In the hosted app, leave **Seattle controller address** blank to use the Seattle HTTPS link. The app can retry on Seattle Wi-Fi in browsers that permit local network access. **Open Seattle directly** opens the Pi’s HTTP app. Developer access uses each controller's own developer password.
 - **Keep me signed in** saves a separate 30-day sign-in for each tree in the current browser. Private browsing can clear saved sign-ins when its session ends. Use **Sign out of this tree** to clear the selected tree's saved sign-in.
 - **Effects** shows the current effect and live tree colors when connected to the updated Pi. Tap the tree to open **Tree Studio**. Drag to rotate, pinch to zoom, or switch to Paint to draw on the near side. Rotate the tree to paint the far side. Paint freezes the running effect's frame into a drawing with a brush, eraser, undo, and clear.
+- **Effects → Effect Studio** opens a rotating preview. Start with Circuit Pulse for red traces and white pulses, or choose from 11 other patterns. Tap a color pair or pick each color yourself. Set the speed and add an optional layer of Sparkle, Twinkle, Snowfall, Rising Rings, or Spiral. Adjust its color and strength separately. Changes stay in preview until you press **Play on Olympia**. Disconnected users can **Preview in Effects**.
+- Give a mix a name and tap **Save**. Under **Saved effects**, tap its name to edit, **Update** to overwrite, or change the name and **Save as new** to keep both. Saved recipes live in this browser on this site. Clearing site data removes them. The tree keeps playing the last uploaded loop when you close the page.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
@@ -58,6 +60,14 @@ To inspect a generated RGB frame without GPIO, run this from the Pi code directo
 ```sh
 python3 spatial_effects.py aurora_curtain --positions captures_26/led_positions.json --preview-frame 3
 ```
+
+The seasonal renderer also needs a bake after a change to `spatial_effects.py`. Rebuild all five dependent sets (spatial, Advent, alien, Marvel and seasonal) against the same map and deploy them with their matching sources. Legacy loops have separate keys.
+
+```sh
+python3 seasonal_effects.py --positions captures_26/led_positions.json --bake-dir seasonal_frames
+```
+
+Effect Studio renders a 4, 8 or 12 second loop in the browser using the connected layout. The authenticated `POST /studio` accepts raw RGB at the controller frame rate in strand order. The Pi applies the same 28% brightness scale as the spatial effects and plays one temporary clip with the existing frame player. After a service restart, play a saved mix again to rebuild that clip. For Seattle over HTTPS, update `app.py` on Seattle and `seattle_link.py` on both controllers, then restart the controllers and Seattle connector.
 
 ### Scan the 100-LED tree
 

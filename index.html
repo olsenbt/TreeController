@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="./assets/icon.png">
   <link rel="icon" href="./assets/icon.png">
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/effect-studio.css">
   <link rel="stylesheet" href="./css/omnitrix.css">
   <link rel="stylesheet" href="./css/marvel.css">
   <link rel="stylesheet" href="./css/advent-picker.css">
@@ -67,6 +68,10 @@
         </a>
       </div>
 
+      <a class="fx-open" href="#effect-studio">
+        <svg class="icon"><use href="#i-effects"/></svg>
+        <strong>Effect Studio</strong><span>Mix &amp; save patterns</span><b aria-hidden="true">↗</b>
+      </a>
       <div class="section-heading effects-heading">
         <h2 id="effects-heading">Effects</h2>
         <div class="segmented" aria-label="Filter effects">
@@ -82,6 +87,53 @@
         <div class="section-heading"><h2 id="experiments-heading">Experiments</h2></div>
         <div class="effect-grid" id="experiment-list"></div>
       </section>
+    </section>
+
+    <section id="effect-studio" class="inner-page" aria-labelledby="fx-title" hidden>
+      <header class="page-heading studio-heading">
+        <h1 id="fx-title">Effect Studio</h1>
+        <a class="secondary-button" href="#effects">Done</a>
+      </header>
+      <div class="fx-layout">
+        <div class="fx-stage">
+          <div class="studio-viewport">
+            <canvas id="fx-tree" tabindex="0" aria-label="Effect preview. Drag or use the arrow keys to rotate."></canvas>
+            <span class="eyebrow">Preview</span>
+            <span id="fx-count"></span>
+          </div>
+          <button class="primary-button" id="fx-play" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Play on tree</span></button>
+        </div>
+        <form id="fx-editor" class="panel">
+          <div class="fx-row">
+            <label>Pattern<select id="fx-pattern"></select></label>
+            <label>Speed<select id="fx-speed"><option value="12">Slow</option><option value="8" selected>Normal</option><option value="4">Fast</option></select></label>
+          </div>
+          <p id="fx-hint"></p>
+          <div class="fx-colors">
+            <label>Base<input type="color" id="fx-base" value="#ff0000"></label>
+            <button class="icon-button" id="fx-swap" type="button" aria-label="Swap base and accent colors">⇄</button>
+            <label>Accent<input type="color" id="fx-accent" value="#ffffff"></label>
+          </div>
+          <div id="fx-presets" aria-label="Color pairs"></div>
+          <div class="fx-row">
+            <label>Second layer<select id="fx-layer"></select></label>
+            <label id="fx-tint-label">Layer color<input type="color" id="fx-tint" value="#ffb000"></label>
+          </div>
+          <label id="fx-strength-label">Layer strength <output id="fx-level" for="fx-strength"></output>
+            <input id="fx-strength" type="range" min="0" max="100" value="75">
+          </label>
+          <div class="fx-save">
+            <label>Effect name<input id="fx-name" required maxlength="40" autocomplete="off" placeholder="Candy Circuit"></label>
+            <button class="secondary-button" type="submit" id="fx-save">Save</button>
+          </div>
+          <div id="fx-editing" hidden>
+            <button class="secondary-button" id="fx-copy" type="button">Save as new</button>
+            <button class="secondary-button" id="fx-new" type="button">New effect</button>
+          </div>
+        </form>
+      </div>
+      <div class="section-heading effects-heading"><h2>Saved effects</h2><span class="count-label">In this browser</span></div>
+      <div id="fx-library"></div>
     </section>
 
     <section id="studio" class="inner-page" aria-labelledby="studio-heading" hidden>

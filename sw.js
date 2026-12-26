@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v50';
+const CACHE = 'tree-controller-v51';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -10,6 +10,7 @@ const GATHERING_MEDIA = [
   ...['ignite', 'idle', 'retract', 'swing', 'swing-alt', 'block', 'clash', 'force', 'lightning', 'droid'].map(id => `./assets/gathering/audio/${id}.mp3`),
 ];
 const APP_SHELL = [
+  './js/effect-studio.js', './js/studio-patterns.js', './css/effect-studio.css',
   './', './index.html', './manifest.json', './css/styles.css', './css/omnitrix.css', './css/marvel.css', './js/index.js',
   './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js', './js/storage.js',
   './js/advent.js', './js/spatial-previews.js', './js/omnitrix.js', './js/omnitrix-aliens.js', './js/pokemon-draw.js', './js/pokemon-cry.js', './adventContents.json',

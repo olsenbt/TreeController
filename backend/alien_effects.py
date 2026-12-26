@@ -27,8 +27,8 @@ def distance(angle):
 
 
 def heatblast(points):
-    lava = ramp((24, 1, 1), (255, 103, 10))
-    flame = ramp((255, 103, 10), (255, 244, 146))
+    lava = ramp((24, 1, 1), (255, 72, 0))
+    flame = ramp((255, 72, 0), (255, 205, 0))
     for_phase = [(height, angle * 3 + height * 10, angle * 7 - height * 17)
                  for height, angle in height_angles(points)]
 
@@ -44,8 +44,8 @@ def heatblast(points):
 
 
 def wildmutt(points):
-    fur = ramp((9, 2, 0), (255, 117, 21))
-    slash = ramp((171, 54, 8), (255, 226, 150))
+    fur = ramp((9, 2, 0), (255, 88, 0))
+    slash = ramp((171, 54, 8), (255, 181, 0))
     surface = height_angles(points)
 
     def frame(turn):
@@ -62,8 +62,8 @@ def wildmutt(points):
 
 
 def diamondhead(points):
-    crystal = ramp((5, 30, 35), (96, 228, 197))
-    gleam = ramp((58, 159, 141), (233, 255, 246))
+    crystal = ramp((0, 36, 33), (0, 255, 156))
+    gleam = ramp((0, 198, 138), (233, 255, 246))
     facets = []
     for height, angle in height_angles(points):
         shard = math.floor(angle / TAU * 8 + height * 4)
@@ -80,8 +80,8 @@ def diamondhead(points):
 
 
 def xlr8(points):
-    trail = ramp((2, 8, 33), (22, 178, 255))
-    core = ramp((29, 163, 252), (216, 255, 255))
+    trail = ramp((2, 8, 33), (0, 156, 255))
+    core = ramp((0, 138, 255), (216, 255, 255))
     track = [(height, angle - height * 5.5) for height, angle in height_angles(points)]
 
     def frame(turn):
@@ -95,8 +95,8 @@ def xlr8(points):
 
 
 def grey_matter(points):
-    mind = ramp((13, 20, 25), (178, 218, 192))
-    thought = ramp((35, 105, 55), (196, 255, 122))
+    mind = ramp((2, 25, 34), (22, 232, 130))
+    thought = ramp((40, 121, 0), (170, 255, 0))
     nodes = [(height, int((angle / TAU * 12) % 12), angle) for height, angle in height_angles(points)]
 
     def frame(turn):
@@ -110,8 +110,8 @@ def grey_matter(points):
 
 
 def four_arms(points):
-    muscle = ramp((22, 1, 4), (219, 24, 31))
-    impact = ramp((232, 56, 39), (255, 240, 202))
+    muscle = ramp((22, 1, 4), (238, 0, 15))
+    impact = ramp((255, 25, 0), (255, 240, 202))
     surface = height_angles(points)
 
     def frame(turn):
@@ -128,8 +128,8 @@ def four_arms(points):
 
 
 def stinkfly(points):
-    vapor = ramp((6, 17, 2), (96, 203, 35))
-    wings = ramp((92, 152, 26), (232, 255, 88))
+    vapor = ramp((2, 21, 0), (69, 240, 0))
+    wings = ramp((80, 172, 0), (202, 255, 0))
     surface = height_angles(points)
 
     def frame(turn):
@@ -143,8 +143,8 @@ def stinkfly(points):
 
 
 def ripjaws(points):
-    ocean = ramp((1, 5, 30), (12, 157, 213))
-    bite = ramp((69, 135, 145), (210, 255, 237))
+    ocean = ramp((0, 3, 37), (0, 138, 255))
+    bite = ramp((0, 194, 222), (210, 255, 237))
     surface = height_angles(points)
 
     def frame(turn):
@@ -178,8 +178,8 @@ def upgrade(points):
 
 
 def ghostfreak(points):
-    veil = ramp((7, 3, 20), (144, 108, 204))
-    eye = ramp((104, 42, 163), (246, 191, 255))
+    veil = ramp((8, 0, 28), (128, 0, 238))
+    eye = ramp((120, 0, 188), (231, 58, 255))
     volume = centered_volume(points)
 
     def frame(turn):

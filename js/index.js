@@ -1,5 +1,7 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
 import { initTreePreview, parseColor } from './tree-preview.js';
+import { makeEffectStudio } from './effect-studio.js';
+import { bakeStudio } from './studio-patterns.js';
 import { makePainter } from './paint.js';
 import { adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
@@ -132,7 +134,16 @@ const painter = makePainter({
   }
 });
 const studioTree = initTreePreview($('studio-tree'), painter);
-for (const view of [heroTree, studioTree]) view.setPixelCount(pixelCount);
+const effectTree = initTreePreview($('fx-tree'), { rotate: true, dark: true });
+const allViews = [heroTree, studioTree, effectTree];
+const effectStudio = makeEffectStudio(effectTree, {
+  async play(effect) {
+    const result = await play(effect);
+    if (result === 'preview') location.hash = 'effects';
+  },
+  toast, showAction, button, node, icon,
+});
+for (const view of allViews) view.setPixelCount(pixelCount);
 
 function setTreeSize(count) {
   if (!Number.isInteger(count) || count < 1 || count > 1000 || count === pixelCount) return;
@@ -140,7 +151,7 @@ function setTreeSize(count) {
   layoutReady = false;
   liveFrame = inputPreview = undefined;
   painter.reset();
-  for (const view of [heroTree, studioTree]) view.setPixelCount(count);
+  for (const view of allViews) view.setPixelCount(count);
 }
 
 function readStored(key, fallback) {
@@ -202,12 +213,13 @@ function switchPage() {
   for (const page of pages) page.hidden = page.id !== currentPage;
   $('header-power').hidden = currentPage === 'effects';
   for (const link of nav) {
-    if (link.hash === '#' + (currentPage === 'studio' ? 'effects' : currentPage)) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#' + (['studio', 'effect-studio'].includes(currentPage) ? 'effects' : currentPage)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
   if (currentPage === 'pokemon') loadPokemon();
   if (currentPage === 'colors') initPicker();
+  if (currentPage === 'effect-studio') effectStudio.refresh();
   if (currentPage === 'advent') renderAdvent();
   updateTreeViews();
 }
@@ -250,6 +262,8 @@ function syncPlayback() {
   $('sign-out').disabled = busy || checking;
   $('tree-select').disabled = busy || checking;
   $('hero').dataset.off = stopped;
+  effectStudio.sync({ connected: Boolean(treeCredential), busy: busy || checking,
+    tree: trees[selectedTree].name, count: pixelCount });
   syncSelection();
   updateTreeViews();
 }
@@ -354,8 +368,9 @@ async function requestApi(path, credential, effectKey, payload, timeout = 10000,
     if (credential) options.headers.Authorization = 'Bearer ' + credential;
     if (payload) {
       options.method = 'POST';
-      options.headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(payload);
+      const binary = payload instanceof Uint8Array;
+      options.headers['Content-Type'] = binary ? 'application/octet-stream' : 'application/json';
+      options.body = binary ? payload : JSON.stringify(payload);
     }
     const response = await fetch(url, options);
     if (!response.ok) {
@@ -435,7 +450,8 @@ async function reconcileParkPlayback() {
   try {
     const next = JSON.parse(await api('/status?format=json',credential));
     if (selection === connectionGeneration && credential === treeCredential && current.script === parkEffect.script) {
-      const known = next.script === 'stop' ? off : adventByScript.get(next.script) || effectByScript.get(next.script) || effectByKey.get(next.script);
+      const known = next.script === 'studio' ? statusEffect(JSON.stringify(next)) :
+        next.script === 'stop' ? off : adventByScript.get(next.script) || effectByScript.get(next.script) || effectByKey.get(next.script);
       if (known) { current=known; liveFrame=undefined; syncPlayback(); }
     }
   } catch {}
@@ -469,7 +485,7 @@ async function readLiveFrame() {
       api('/status?format=json', treeCredential).then(result => {
         if (generation !== frameGeneration || busy || checking || inputPreview || queuedInput || outgoingInput) return;
         const next = statusEffect(result);
-        if (next.script === current.script && (next.key || next.script) === (current.key || current.script)) return;
+        if (next.script === current.script && (next.script !== 'studio' || next.name === current.name) && (next.key || next.script) === (current.key || current.script)) return;
         painter.reset();
         if (next.script !== 'stop') lastPlayed = next;
         current = next;
@@ -542,6 +558,8 @@ function statusEffect(text) {
     }
     if (data.script === 'stop') return off;
     if (data.script === 'paint') return paintEffect;
+    if (data.script === 'studio') return { script: 'studio', name: data.label || 'Studio effect',
+      key: data.effect, detail: 'Custom loop from Effect Studio.', colors: [] };
     const keyed = effectByKey.get(data.effect);
     // Older installs may still be playing the previous effect assigned to this calendar day.
     if (keyed?.script && (!adventByScript.has(keyed.script) || keyed.script === data.script)) return keyed;
@@ -572,7 +590,7 @@ function resetPlayback() {
   lastStatusCheck = 0;
   layoutKind = undefined;
   activeLayout = undefined;
-  if (layoutReady) for (const view of [heroTree, studioTree]) view.setPixelCount(pixelCount);
+  if (layoutReady) for (const view of allViews) view.setPixelCount(pixelCount);
   layoutReady = false;
   current = lastPlayed = warm;
   painter.reset();
@@ -630,6 +648,7 @@ function showConnect(message = '') {
 function applyLayout(positions) {
   if (!heroTree.setLayout(positions)) return false;
   studioTree.setLayout(positions);
+  effectTree.setLayout(positions);
   activeLayout = positions;
   layoutReady = true;
   frameDelay = 0;
@@ -800,7 +819,18 @@ async function play(effect) {
     try {
       await drainInput();
       if (!treeCredential) return;
-      await api(effect.path || effectPath(effect), treeCredential, effect.key || effect.script);
+      if (effect.recipe) {
+        if (!layoutReady) {
+          toast('Waiting for the LED map. Try again in a moment.');
+          return;
+        }
+        const loop = bakeStudio(effect, effectTree.getModel());
+        const response = await requestApi('/studio?' + new URLSearchParams({ label: effect.name }),
+          treeCredential, undefined, loop, 25000);
+        effect.key = (await response.json()).effect;
+      } else {
+        await api(effect.path || effectPath(effect), treeCredential, effect.key || effect.script);
+      }
       online = true;
       frameGeneration++;
       liveFrame = undefined;

@@ -16,11 +16,11 @@ AURORA_PERIOD = 20
 COMET_PERIOD = 4 / .19
 PRISM_PERIOD = 48
 SNOW_PERIOD = 12
-AURORA_COLORS = ((91, 255, 166), (153, 80, 255), (90, 167, 255))
-COMET_COLORS = ((255, 166, 65), (80, 164, 255))
+AURORA_COLORS = ((0, 255, 72), (114, 0, 255), (0, 74, 255))
+COMET_COLORS = ((255, 121, 0), (0, 106, 255))
 AXIS_COLORS = ((255, 50, 30), (25, 255, 70), (30, 120, 255))
-BLOOM_PALETTE = ((255, 112, 38), (255, 70, 160), (87, 225, 255),
-                 (180, 114, 255), (255, 173, 49), (100, 255, 171))
+BLOOM_PALETTE = ((255, 72, 0), (255, 0, 116), (0, 206, 255),
+                 (138, 0, 255), (255, 162, 0), (0, 255, 90))
 
 
 def scale(color, strength):
@@ -46,8 +46,8 @@ def aurora_curtain(points):
     for x, y, z in points:
         azimuth = math.atan2(z - center_z, x - center_x)
         base = y / height
-        start = blend(AURORA_COLORS[0], AURORA_COLORS[2], base * .42)
-        end = blend(AURORA_COLORS[1], AURORA_COLORS[2], base * .42)
+        start = blend(AURORA_COLORS[0], AURORA_COLORS[2], base * .25)
+        end = blend(AURORA_COLORS[1], AURORA_COLORS[2], base * .25)
         delta = tuple(b - a for a, b in zip(start, end))
         phases.append((2 * azimuth + 11 * base, 5 * base - azimuth, start, delta))
 
@@ -57,7 +57,8 @@ def aurora_curtain(points):
         sway = turn * 3
         for phase, fold, (red, green, blue), (dr, dg, db) in phases:
             ridge = (.5 + .5 * math.cos(phase - lift + .75 * math.sin(fold + sway))) ** 4
-            silk = .5 + .5 * math.sin(fold + turn)
+            # Keep the complementary curtains distinct except along a narrow seam.
+            silk = min(1, max(0, .5 + 2.4 * math.sin(fold + turn)))
             strength = .035 + ridge * (.54 + .37 * silk)
             yield (int((red + silk * dr) * strength), int((green + silk * dg) * strength),
                    int((blue + silk * db) * strength))
@@ -93,7 +94,7 @@ def comet_trails(points):
                 glow = (alignment - .68) / .32
                 intensity = glow * ((1 - tail / .39) ** 3 if tail >= 0 else 1 + tail / .05)
                 hot_core = max(0, 1 - abs(tail) / .09) * glow
-                light = scale(blend(color, (255, 247, 218), hot_core), intensity)
+                light = scale(blend(color, (255, 247, 218), hot_core ** 4), intensity)
                 break
             yield light
     return frame
@@ -132,9 +133,9 @@ def prism_rift(points):
             magenta = max(0, 1 - abs(distance + split) / .152) ** 1.6
             cyan = max(0, 1 - abs(distance - split) / .152) ** 1.6
             amber = max(0, 1 - abs(distance + 1.9 * split) / .085) ** 2 * crest
-            yield (int(min(255, 4 + 248 * core + 216 * magenta + 176 * amber)),
-                   int(min(255, 3 + 240 * core + 195 * cyan + 95 * amber)),
-                   int(min(255, 11 + 228 * core + 156 * magenta + 229 * cyan)))
+            yield (int(min(255, 4 + 248 * core + 244 * magenta + 210 * amber)),
+                   int(min(255, 3 + 240 * core + 184 * cyan + 82 * amber)),
+                   int(min(255, 11 + 228 * core + 125 * magenta + 244 * cyan)))
 
     return frame
 
@@ -179,7 +180,7 @@ def lantern_bloom(points):
                 strength = min(1, (glow + wake) * petal * fade)
                 if strength > strongest:
                     strongest = strength
-                    light = scale(blend(color, (255, 248, 220), glow ** 3 * .78), strength)
+                    light = scale(blend(color, (255, 248, 220), glow ** 6 * .30), strength)
             yield light
 
     return frame
@@ -207,8 +208,8 @@ def ramp(low, high):
 
 def disco(points):
     """Rotate mirrored color tiles with short, scattered white reflections."""
-    palette = ((254, 34, 146), (108, 59, 255), (28, 188, 255),
-               (48, 238, 128), (255, 188, 42), (255, 70, 34))
+    palette = ((255, 0, 102), (88, 0, 255), (0, 154, 255),
+               (0, 255, 64), (255, 160, 0), (255, 40, 0))
     tiles = [ramp(scale(color, .20), color) for color in palette]
     bulbs = [(angle * 2.3 + height * 5.6, int(height * 5) % 2, (index * 73) % 101)
              for index, (height, angle) in enumerate(height_angles(points))]
@@ -267,7 +268,7 @@ def spiderman_webs(points):
 
 def snow_globe(points):
     """Let cool flurries settle through the branches after a swirl of snow."""
-    ice = ramp((6, 25, 63), (234, 248, 255))
+    ice = ramp((0, 16, 72), (234, 248, 255))
     snow = [(height + .12 * math.sin(angle * 2), angle * 1.6, (index * 47 % 127) / 127)
             for index, (height, angle) in enumerate(height_angles(points))]
 
@@ -286,8 +287,8 @@ def snow_globe(points):
 
 def gilded_ribbons(points):
     """Wrap the tree in climbing gold and copper ribbons over evergreen light."""
-    gold = ramp((5, 42, 19), (255, 217, 112))
-    copper = ramp((5, 42, 19), (255, 111, 52))
+    gold = ramp((0, 48, 7), (255, 176, 0))
+    copper = ramp((0, 48, 7), (255, 65, 0))
     phases = [angle - height * 10.5 for height, angle in height_angles(points)]
 
     def frame(elapsed):
@@ -304,7 +305,7 @@ def gilded_ribbons(points):
 def starburst(points):
     """Send expanding rings of jewel tones from three heights in the tree."""
     volume = centered_volume(points)
-    colors = ((166, 77, 255), (48, 218, 255), (255, 69, 145))
+    colors = ((138, 0, 255), (0, 207, 255), (255, 0, 90))
     bursts = []
     for height, color in zip((.41, -.20, .12), colors):
         distances = [math.sqrt(x * x + (y - height) ** 2 + z * z) for x, y, z in volume]
@@ -326,8 +327,8 @@ def starburst(points):
 def koi_pond(points):
     """Two koi circle the branches above turquoise ripples."""
     bulbs = height_angles(points)
-    pond = ramp((3, 14, 23), (19, 111, 123))
-    koi = (ramp((69, 24, 4), (255, 173, 81)), ramp((170, 52, 21), (255, 247, 211)))
+    pond = ramp((0, 9, 35), (0, 158, 152))
+    koi = (ramp((102, 20, 0), (255, 118, 0)), ramp((221, 34, 0), (255, 247, 211)))
 
     def frame(elapsed):
         turn = math.tau * elapsed / 12
@@ -350,8 +351,8 @@ def koi_pond(points):
 def jellyfish(points):
     """Translucent bells rise while separate tentacles trail below."""
     bulbs = height_angles(points)
-    bell_colors = ramp((11, 60, 103), (177, 255, 252))
-    tentacle_colors = ramp((18, 9, 56), (180, 84, 255))
+    bell_colors = ramp((0, 56, 115), (0, 255, 240))
+    tentacle_colors = ramp((22, 0, 70), (147, 0, 255))
 
     def frame(elapsed):
         cycle = elapsed / 10
@@ -378,7 +379,7 @@ def jellyfish(points):
             elif tentacle > .04:
                 yield tentacle_colors[int(63 * tentacle)]
             else:
-                yield (3, 5, 22)
+                yield (0, 0, 27)
 
     return frame
 
@@ -386,7 +387,7 @@ def jellyfish(points):
 def solar_eclipse(points):
     """An amber corona follows a dark disc crossing a field of blue."""
     volume = centered_volume(points)
-    corona = ramp((15, 17, 45), (255, 190, 61))
+    corona = ramp((0, 10, 66), (255, 149, 0))
 
     def frame(elapsed):
         turn = math.tau * elapsed / 14
@@ -409,7 +410,7 @@ def solar_eclipse(points):
 def pinball(points):
     """Candy-colored lights bounce from branch to branch with short trails."""
     volume = centered_volume(points)
-    balls = (ramp((10, 3, 19), (255, 65, 144)), ramp((3, 8, 25), (44, 225, 255)))
+    balls = (ramp((20, 0, 38), (255, 0, 94)), ramp((0, 5, 36), (0, 223, 255)))
 
     def frame(elapsed):
         turn = math.tau * elapsed / 8
@@ -420,7 +421,7 @@ def pinball(points):
                 locations.append((.32 * math.cos(phase * 2), -.39 + .78 * abs(math.cos(phase * 1.5)),
                                   .31 * math.sin(phase * 2), strength, colors))
         for x, y, z in volume:
-            strongest, light = 0, (5, 3, 14)
+            strongest, light = 0, (2, 0, 21)
             for px, py, pz, strength, colors in locations:
                 reach = max(0, 1 - ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) / .073)
                 strength *= reach * reach
@@ -433,7 +434,7 @@ def pinball(points):
 
 def gingerbread_village(points):
     """Warm windows flicker under snowy rooflines around the tree."""
-    windows = ramp((54, 14, 8), (255, 193, 72))
+    windows = ramp((66, 8, 0), (255, 160, 0))
     villages = []
     for height, angle in height_angles(points):
         row = min(2, int(height * 3))
@@ -447,7 +448,7 @@ def gingerbread_village(points):
         turn = math.tau * elapsed / 9
         for roof, window, house, height in villages:
             if roof:
-                yield (159, 179, 210)
+                yield (89, 150, 255)
             elif window:
                 flicker = .68 + .24 * math.sin(turn * (3 + house % 3) + house * 1.74)
                 yield windows[int(63 * flicker)]
@@ -460,8 +461,8 @@ def gingerbread_village(points):
 def lighthouse(points):
     """A warm searchlight sweeps through blue fog and catches the treetop."""
     bulbs = height_angles(points)
-    fog = ramp((3, 12, 37), (34, 104, 155))
-    beam = ramp((50, 59, 93), (255, 234, 126))
+    fog = ramp((0, 7, 51), (0, 77, 192))
+    beam = ramp((90, 34, 0), (255, 190, 0))
 
     def frame(elapsed):
         turn = math.tau * elapsed / 8
@@ -477,7 +478,7 @@ def lighthouse(points):
 
 def neon_equalizer(points):
     """Eight meter bars dance to a repeating rhythm around the tree."""
-    palette = ((38, 220, 255), (53, 246, 114), (124, 82, 255), (255, 70, 169))
+    palette = ((0, 212, 255), (0, 255, 56), (99, 0, 255), (255, 0, 129))
     meters = [(height, int((angle / math.tau * 8) % 8)) for height, angle in height_angles(points)]
 
     def frame(elapsed):

@@ -1,14 +1,14 @@
 export const alienEffects = [
-  ['heatblast', 'Heatblast', ['180101', 'ff670a', 'fff492'], 'Molten orange flames climb through red embers.'],
-  ['wildmutt', 'Wildmutt', ['090200', 'ff7515', 'ffe296'], 'Amber light prowls the branches before three bright claws sweep across them.'],
-  ['diamondhead', 'Diamondhead', ['051e23', '60e4c5', 'e9fff6'], 'Jade facets catch a moving edge of white light.'],
-  ['xlr8', 'XLR8', ['020821', '16b2ff', 'd8ffff'], 'A cyan speed trail races around the tree.'],
-  ['grey_matter', 'Grey Matter', ['0d1419', 'b2dac0', 'c4ff7a'], 'Tiny lime signals travel through a silver-green neural network.'],
-  ['four_arms', 'Four Arms', ['160104', 'db181f', 'fff0ca'], 'Four red shockwaves surge up the branches.'],
-  ['stinkfly', 'Stinkfly', ['061102', '60cb23', 'e8ff58'], 'Lime vapor rises under bright yellow-green wingbeats.'],
-  ['ripjaws', 'Ripjaws', ['01051e', '0c9dd5', 'd2ffed'], 'Deep-water ripples break into rows of icy white teeth.'],
+  ['heatblast', 'Heatblast', ['180101', 'ff4800', 'ffcd00'], 'Molten orange flames climb through red embers.'],
+  ['wildmutt', 'Wildmutt', ['090200', 'ff5800', 'ffb500'], 'Amber light prowls the branches before three bright claws sweep across them.'],
+  ['diamondhead', 'Diamondhead', ['002421', '00ff9c', 'e9fff6'], 'Jade facets catch a moving edge of white light.'],
+  ['xlr8', 'XLR8', ['020821', '009cff', 'd8ffff'], 'A cyan speed trail races around the tree.'],
+  ['grey_matter', 'Grey Matter', ['021922', '16e882', 'aaff00'], 'Tiny lime signals travel through a emerald neural network.'],
+  ['four_arms', 'Four Arms', ['160104', 'ee000f', 'fff0ca'], 'Four red shockwaves surge up the branches.'],
+  ['stinkfly', 'Stinkfly', ['021500', '45f000', 'caff00'], 'Lime vapor rises under bright yellow-green wingbeats.'],
+  ['ripjaws', 'Ripjaws', ['000325', '008aff', 'd2ffed'], 'Deep-water ripples break into rows of icy white teeth.'],
   ['upgrade', 'Upgrade', ['000803', '22eb5c', 'cbffdc'], 'Green circuit traces light up as bright packets race through them.'],
-  ['ghostfreak', 'Ghostfreak', ['070314', '906ccc', 'f6bfff'], 'Violet wisps drift around a single, roving eye.'],
+  ['ghostfreak', 'Ghostfreak', ['08001c', '8000ee', 'e73aff'], 'Violet wisps drift around a single, roving eye.'],
 ].map(([id, name, colors, detail]) => ({ id, name, colors, detail, script: 'omnitrix_' + id, requiresUpdatedPi: true }));
 
 const wave = phase => .5 + .5 * Math.sin(phase);

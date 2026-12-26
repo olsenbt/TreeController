@@ -17,10 +17,11 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from uuid import uuid4
 
 READ = {"test", "verify", "status", "layout", "frame", "run_script", "set_lights", "set_colors", "set_gradient", "gathering/collection"}
-WRITE = {"paint", "palette", "gathering", "gathering/collection", "jurassic", "jurassic/audio"}
+WRITE = {"studio", "paint", "palette", "gathering", "gathering/collection", "jurassic", "jurassic/audio"}
 MEDIA = re.compile(r"private_advent/[a-zA-Z0-9_-]+\.(?:png|webp|mp3|wav|svg)")
 KEY = re.compile(r"[0-9a-f]{64}")
 MAX_BODY = 32000
+MAX_STUDIO_BYTES = 1000 * 3 * 30 * 12
 MAX_RESPONSE = 6 * 1024 * 1024
 
 
@@ -32,6 +33,12 @@ def link_key(root):
     if not KEY.fullmatch(value):
         raise ValueError("The Seattle link key must contain 64 lowercase hexadecimal characters.")
     return value
+
+
+def body_limits(path):
+    if path == "studio":
+        return MAX_STUDIO_BYTES, "application/octet-stream"
+    return MAX_BODY, "application/json"
 
 
 def allowed(method, path, query):
@@ -130,12 +137,13 @@ def install_seattle_link(app, root):
         credential = request.headers.get("Authorization", "")
         if (path not in {"test", "status"} or request.method != "GET") and not credential.startswith("Bearer "):
             abort(401)
-        if len(credential) > 1200 or (request.content_length or 0) > MAX_BODY:
+        limit, mime = body_limits(path)
+        if len(credential) > 1200 or (request.content_length or 0) > limit:
             abort(413)
-        if request.method == "POST" and request.mimetype != "application/json":
+        if request.method == "POST" and request.mimetype != mime:
             abort(415)
-        body = request.stream.read(MAX_BODY + 1)
-        if len(body) > MAX_BODY:
+        body = request.stream.read(limit + 1)
+        if len(body) > limit:
             abort(413)
         result = link.submit(dict(method=request.method, path=path, query=query, credential=credential,
                                   body=b64encode(body).decode("ascii")))
@@ -157,10 +165,11 @@ def forward(job, local="http://127.0.0.1:8000"):
     headers = {"Authorization": job["credential"]} if job["credential"] else {}
     body = None
     if method == "POST":
+        limit, mime = body_limits(path)
         body = b64decode(job["body"], validate=True)
-        if len(body) > MAX_BODY:
+        if len(body) > limit:
             return dict(status=413, body="")
-        headers["Content-Type"] = "application/json"
+        headers["Content-Type"] = mime
     request = Request(f"{local}/{path}?{query}", data=body, headers=headers, method=method)
     try:
         response = build_opener(ProxyHandler({}), NoRedirect).open(request, timeout=5)
