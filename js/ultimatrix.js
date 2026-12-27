@@ -33,6 +33,7 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
 
   function screen(next) {
     mode = next;
+    el('skip-load').hidden = true;
     dialog.dataset.mode = mode;
     el('database').hidden = mode !== 'grid';
     el('watch').hidden = mode === 'grid' || mode === 'result' || mode === 'film';
@@ -58,15 +59,17 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
     }));
   }
 
-  function releaseMovie() {
+  function releaseMovie(keep = false) {
     request?.abort();
     request = null;
     movie.pause();
     if (movieUrl) {
       movie.removeAttribute('src');
       movie.load();
-      URL.revokeObjectURL(movieUrl);
-      movieUrl = null;
+      if (!keep) {
+        URL.revokeObjectURL(movieUrl);
+        movieUrl = null;
+      }
     }
     if (mode === 'film' && dialog.open && !document.hidden) audio.start();
   }
@@ -168,7 +171,7 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
 
   function reveal() {
     clearTimeout(timer);
-    releaseMovie();
+    releaseMovie(!movie.error);
     screen('result');
     preview.setEffect(selected.effect);
     preview.resetView();
@@ -216,7 +219,7 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
   movie.onpause = () => { el('pause').textContent = 'Play'; };
   movie.onended = () => { if (mode === 'film') reveal(); };
   movie.onerror = () => { if (mode === 'film' && movieUrl) fallback(); };
-  el('skip').onclick = reveal;
+  el('skip-load').onclick = el('skip').onclick = reveal;
   el('pause').onclick = () => {
     if (movie.paused) movie.play().catch(() => { if (mode === 'film') fallback(); });
     else movie.pause();
@@ -227,13 +230,10 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
     const entry = selected;
     const version = replay ? token : ++token;
     const fetchMovie = entry.film && mediaAccess();
-    const loading = fetchMovie && loadMovie(entry, fetchMovie);
-    const base = signals.find(item => item.id === entry.film);
-    const variant = base && base !== entry;
-    el('caption').textContent = variant ? entry.name + ' · Base footage / ' + base.name : entry.name;
+    const loading = fetchMovie && (movieUrl ? Promise.resolve() : loadMovie(entry, fetchMovie));
+    el('caption').textContent = entry.name;
     el('replay').hidden = !loading;
-    el('replay').textContent = variant ? 'Replay base clip' : 'Replay clip';
-    el('footage').hidden = Boolean(loading && !variant);
+    el('footage').hidden = Boolean(loading);
     audio.cancel();
     screen('charge');
     if (!replay) audio.burst(loading ? null : entry.voice);
@@ -251,7 +251,8 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
     el('result-name').textContent = entry.name;
     el('detail').textContent = entry.effect.detail + (entry.film && !loading ? ' · Connect to Olympia for clips' : '');
     el('voice').hidden = !entry.voice && !(entry.line && fetchMovie);
-    el('voice').textContent = variant ? 'Base voice' : 'Voice line';
+    el('voice').textContent = entry.id === 'gax' ? 'Battle cry' :
+      (entry.voice || entry.line) !== entry.id ? 'Base voice' : 'Voice line';
     const evolution = signals.find(item => item.id === 'ultimate_' + entry.id);
     el('evolve').hidden = !evolution;
     el('evolve').onclick = () => { select(evolution, 1); transform(); };
@@ -263,9 +264,11 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
     timer = setTimeout(async () => {
       if (!loading) return reveal();
       el('guide').textContent = 'Receiving transmission…';
-      timer = setTimeout(fallback, 8000);
+      el('skip-load').hidden = false;
+      timer = setTimeout(fallback, 25000);
+      const active = request;
       await loading;
-      if (version !== token || mode !== 'charge' || !dialog.open) return;
+      if (active !== request || version !== token || mode !== 'charge' || !dialog.open) return;
       clearTimeout(timer);
       showMovie();
     }, reduced.matches || replay ? 0 : 1140);

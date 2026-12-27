@@ -163,13 +163,14 @@ const forms = {
 const names = { kickin_hawk: 'Kickin’ Hawk', waterhazard: 'Water Hazard', snare_oh: 'Snare-Oh',
   mole_stache: 'Mole-Stache', nrg: 'NRG', xlr8: 'XLR8', gwen: 'Gwen Tennyson', kevin: 'Kevin 11', ben_10000: 'Ben 10,000' };
 
-const dialogue = new Set(`snare_oh frankenstrike upchuck swampfire echo_echo humungousaur jetray big_chill chromastone brainstorm
-spidermonkey goop alien_x lodestar nanomech waterhazard ampfibian armodrillo terraspin nrg fasttrack
-chamalien shocksquatch eatle clockwork juryrigg bloxx walkatrout pesky_dust mole_stache kickin_hawk
-astrodactyl bullfrag atomix gutrot`.split(/\s+/));
-const recorded = new Set([...forms.OS, ...forms.AF, ...forms.UA, ...forms.OV].filter(id => !id.startsWith('ultimate_')));
+// These clips have a soundtrack but no isolated line for this form.
+const noLine = new Set([
+  'arctiguana', 'blitzwolfer', 'buzzshock', 'ditto', 'eye_guy', 'spitter', 'way_big', 'wildvine',
+  'ball_weevil', 'crashhopper', 'feedback', 'gravattack', 'the_worst', 'toepick', 'whampire',
+  'omni_enhanced_cannonbolt', 'omni_naut_humungousaur', 'omni_naut_heatblast', 'omni_naut_shock_rock',
+]);
 
-// External viewing links for the forms missing from the private compilation.
+// Keep the supplied links available if the controller is offline.
 const references = {
   gax: 'wcezzPjZEEE&t=62s', overflow: 'zo_cvxaDEGA', shock_rock: '8QGBbCoBgFg',
   slapback: 'klw_cSoILhM', surge: 'nYDpUnn8iAM',
@@ -191,13 +192,14 @@ function entry(id, watch) {
     }
     effect = lightMix(name, profile, variant ? 4 : 8);
   }
-  const source = base.replace(/^ultimate_/, '');
-  const film = recorded.has(source) ? source : null;
-  const voice = source === 'rath' || originals.has(source) ? source : null;
+  const film = watch === 'Vault' ? null : id;
+  const speaker = noLine.has(id) ? (variant ? base : null) : film;
+  const voice = speaker === 'rath' || originals.has(speaker) ? speaker : null;
+  const line = voice ? null : speaker;
   const reference = id.startsWith('ultimate_') ? (watch === 'OV' ? 'syF6mu1xAGI' : 'C6Pc24-UKz8') :
     references[variant ? variant[1] : id];
   const link = reference ? 'https://www.youtube.com/watch?v=' + reference : null;
-  return { id, watch, name: effect.name, effect, voice, film, link, line: dialogue.has(source) ? source : null };
+  return { id, watch, name: effect.name, effect, voice, film, link, line };
 }
 export const signals = Object.entries(forms).flatMap(([watch, ids]) => ids.map(id => entry(id, watch)));
 export const secrets = ['gwen', 'kevin', 'ben_10000'].map(id => entry(id, 'Vault'));

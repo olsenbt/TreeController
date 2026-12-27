@@ -175,3 +175,5 @@ body:has(#ultimatrix[open]) { overflow: hidden; }
 @media (orientation: landscape) {
   #ux-film { width: auto; max-width: 100%; height: min(56.25vw, max(34dvh, 100dvh - 220px)); }
 }
+
+#ultimatrix #ux-skip-load { color: var(--tone); padding: 12px 16px; border: 1px solid; border-radius: 8px; margin-top: 12px; }

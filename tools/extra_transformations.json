@@ -1,0 +1,63 @@
+{
+  "gax.mp4": {
+    "gax": {"film": [0.82, 13.19], "line": [11.48, 13.99]}
+  },
+  "overflow.mp4": {
+    "overflow": {"film": [3.04, 18.27], "line": [15.7, 16.99]}
+  },
+  "shockrock.mp4": {
+    "shock_rock": {"film": [10.82, 24.05], "line": [21.75, 24.02]}
+  },
+  "slapback.mp4": {
+    "slapback": {"film": [18.02, 28.23], "line": [48.68, 51.15]}
+  },
+  "surge.mp4": {
+    "surge": {"film": [14.83, 23.15], "line": [20.04, 23.13]}
+  },
+  "all_ultimate_forms.mp4": {
+    "ultimate_humungousaur": {"film": [4.01, 18.13], "line": [14.76, 18.13]},
+    "ultimate_swampfire": {"film": [23.93, 36.75], "line": [34.26, 36.75]},
+    "ultimate_spidermonkey": {"film": [40.75, 52.26], "line": [49.43, 52.26]},
+    "ultimate_big_chill": {"film": [56.28, 63.85], "line": [61.13, 63.85]},
+    "cannonbolt": {"line": [68.77, 72.12]},
+    "ultimate_cannonbolt": {"film": [73.96, 86.98], "line": [84, 86.97]},
+    "ultimate_echo_echo": {"film": [98.5, 107.67], "line": [105.05, 107.67]},
+    "ultimate_wildmutt": {"film": [111.73, 115.96], "line": [113.12, 115.96]},
+    "ultimate_way_big": {"film": [120, 127.61], "line": [123.28, 127.61]},
+    "ultimate_albedo": {"film": [132.13, 136.76], "line": [133.9, 136.76]}
+  },
+  "albedo_ultimate_transformations.mp4": {
+    "ultimate_arctiguana": {"film": [347.35, 353.97], "line": [350.25, 353.3]},
+    "ultimate_gravattack": {"film": [355.52, 364.62], "line": [361.32, 364.11]},
+    "ultimate_rath": {"film": [558.91, 566.28], "line": [562.92, 566.24]}
+  },
+  "all_omni_enhanced.mp4": {
+    "omni_enhanced_diamondhead": {"film": [11.19, 30.65], "line": [27.07, 30.62]},
+    "omni_enhanced_grey_matter": {"film": [53.42, 78.64], "line": [73.51, 78.62]},
+    "omni_enhanced_wildvine": {"film": [90.74, 108.49], "line": [107.15, 108.51]},
+    "omni_enhanced_heatblast": {"film": [111.76, 136.32], "line": [133.72, 136.22]},
+    "omni_enhanced_overflow": {"film": [143.74, 165.21], "line": [159.99, 164.83]},
+    "omni_enhanced_four_arms": {"film": [173.81, 186.25], "line": [183.41, 186.16]},
+    "omni_enhanced_stinkfly": {"film": [204.09, 216.73], "line": [214.57, 216.45]},
+    "omni_enhanced_xlr8": {"film": [221.31, 237.78], "line": [237.73, 239.87]},
+    "omni_enhanced_cannonbolt": {"film": [240.48, 251.44]}
+  },
+  "omnikix.mp4": {
+    "omni_kix_four_arms": {"film": [0.06, 20.26], "line": [34.32, 38.48]},
+    "omni_kix_heatblast": {"film": [69.77, 86.01], "line": [82.83, 85.76]},
+    "omni_kix_xlr8": {"film": [132.06, 147.31], "line": [143.78, 147.25]},
+    "omni_kix_cannonbolt": {"film": [206.35, 212.32], "line": [218.86, 221.9]},
+    "omni_kix_rath": {"film": [255.32, 261.36], "line": [277.59, 280.91]},
+    "omni_kix_humungousaur": {"film": [311.02, 321.14], "line": [330.38, 332.62]},
+    "omni_kix_slapback": {"film": [372.37, 380.4], "line": [391.07, 395.55]},
+    "omni_kix_shock_rock": {"film": [463.41, 482.89], "line": [484.94, 487.28]},
+    "omni_kix_jetray": {"film": [502.71, 523.77], "line": [521.53, 523.75]},
+    "omni_naut_jetray": {"film": [523.87, 535.77], "line": [528.64, 530.97]},
+    "omni_kix_diamondhead": {"film": [579.37, 588.79], "line": [587.57, 588.88]}
+  },
+  "omninaut_transformations.mp4": {
+    "omni_naut_humungousaur": {"film": [33.32, 40.8]},
+    "omni_naut_heatblast": {"film": [46.68, 56.92]},
+    "omni_naut_shock_rock": {"film": [62.87, 73.16]}
+  }
+}

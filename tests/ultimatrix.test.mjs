@@ -23,8 +23,6 @@ test('every watch entry has art and every supplied movie and line is mapped to i
   assert.equal(signals.length, 102);
   assert.equal(new Set(signals.map(item => item.id)).size, signals.length);
   assert.equal(watches.length, 5);
-  assert.deepEqual(new Set(signals.map(item => item.film).filter(Boolean)), new Set(Object.keys(times)));
-  assert.deepEqual(new Set(signals.map(item => item.line).filter(Boolean)), new Set(Object.keys(lines)));
   let last = 0;
   for (const [id, [start, end]] of Object.entries(times)) {
     assert.ok(last < start && start < end && end <= 1149.85, id);
@@ -32,13 +30,31 @@ test('every watch entry has art and every supplied movie and line is mapped to i
     assert.equal(signals.find(item => item.id === id).film, id);
     if (lines[id]) assert.ok(start <= lines[id][0] && lines[id][0] < lines[id][1] && lines[id][1] <= end);
   }
-  for (const { id } of signals) assert.ok(existsSync(new URL('../assets/ultimatrix/atlas/' + id + '.png', import.meta.url)), id);
-  assert.equal(signals.find(item => item.id === 'ultimate_big_chill').film, 'big_chill');
-  assert.equal(signals.find(item => item.id === 'gax').film, null);
+  const extras = manifest('extra_transformations');
+  assert.equal(Object.keys(extras).length, 10);
+  for (const clips of Object.values(extras)) {
+    for (const [id, intervals] of Object.entries(clips)) {
+      for (const [kind, range] of Object.entries(intervals)) {
+        const target = kind === 'film' ? times : lines;
+        assert.ok(!Object.hasOwn(target, id), id);
+        assert.ok(range.length === 2 && range[0] >= 0 && range[0] < range[1], id);
+        target[id] = range;
+      }
+    }
+  }
+  assert.deepEqual(new Set(signals.map(item => item.film)), new Set(Object.keys(times)));
+  assert.deepEqual(new Set(signals.map(item => item.line).filter(Boolean)), new Set(Object.keys(lines)));
+  for (const { id, film, line, voice } of signals) {
+    assert.ok(existsSync(new URL('../assets/ultimatrix/atlas/' + id + '.png', import.meta.url)), id);
+    assert.equal(film, id);
+    if (Object.hasOwn(lines, id)) {
+      assert.equal(line, id);
+      assert.equal(voice, null);
+    }
+  }
+  assert.equal(signals.find(item => item.id === 'omni_naut_shock_rock').line, 'shock_rock');
   assert.match(signals.find(item => item.id === 'gax').link, /wcezzPjZEEE&t=62s$/);
-  const missing = signals.filter(item => item.id !== item.film);
-  assert.ok(missing.every(item => item.link));
-  assert.equal(new Set(missing.map(item => item.link)).size, 10);
+  assert.equal(new Set(signals.map(item => item.link).filter(Boolean)).size, 10);
 });
 
 test('watch, secret and encore mixes produce bounded looping LED patterns', () => {
