@@ -45,42 +45,67 @@ def open_clip(path, key=None):
     return clip, frame_count
 
 
+def frame_number(tick, count, repeat):
+    """Play the introduction once and wrap only the repeating section."""
+    return tick if tick < count else repeat + (tick - count) % (count - repeat)
+
+
+def performance_args(path, script, seconds):
+    """Check the local show index and clip before stopping the current effect."""
+    index = json.loads(path.with_suffix(".rgb.json").read_text())
+    fps = round(1 / FRAME_TIME)
+    if index["pixels"] != PIXEL_COUNT or index["fps"] != fps:
+        raise ValueError("Show was rendered for another tree")
+    first, count, repeat = index["tracks"][script]
+    clip = open_clip(path, bytes.fromhex(index["key"]))
+    if not clip:
+        raise ValueError("Missing or stale show")
+    source, total = clip
+    source.close()
+    if first < 0 or first + count > total or not 0 <= repeat < count or not 0 <= seconds * fps < count:
+        raise ValueError("Invalid show range")
+    return (str(path), index["key"], str(first), str(count), str(repeat), str(seconds * fps))
+
+
 def preview_window(marker, pid):
     """Return the next 1.5 seconds only for the currently running clip player."""
     try:
-        owner, path, start, count = json.loads(marker.read_text())
+        owner, path, start, count, *track = json.loads(marker.read_text())
+        first, repeat = track or (0, 0)
         if owner != pid:
             return None
         position = max(0, (time.monotonic() - start) / FRAME_TIME)
-        index = int(position) % count
+        index = frame_number(int(position), count, repeat)
         length = round(1.5 / FRAME_TIME)
         with open(path, "rb") as source:
-            source.seek(HEADER_BYTES + index * FRAME_BYTES)
-            data = source.read(length * FRAME_BYTES)
+            source.seek(HEADER_BYTES + (first + index) * FRAME_BYTES)
+            data = source.read(min(length, count - index) * FRAME_BYTES)
             if len(data) < length * FRAME_BYTES:
-                source.seek(HEADER_BYTES)
-                data += source.read(length * FRAME_BYTES - len(data))
+                source.seek(HEADER_BYTES + (first + repeat) * FRAME_BYTES)
+                data += source.read(min((count - repeat) * FRAME_BYTES, length * FRAME_BYTES - len(data)))
         if len(data) == length * FRAME_BYTES:
             return struct.pack(">4sIId", b"RGB1", round(1 / FRAME_TIME), pid, position) + data
     except (OSError, ValueError):
         return None
 
 
-def play(*, clip=None, render=None):
+def play(*, clip=None, render=None, track=None):
     import board
     import neopixel
 
     pixels = neopixel.NeoPixel(board.D18, PIXEL_COUNT, auto_write=False, pixel_order=neopixel.RGB)
+    first = repeat = tick = 0
     if clip:
         source, frame_count = clip
-    start = time.monotonic()
+        if track:
+            first, frame_count, repeat, tick = track
+    start = time.monotonic() - tick * FRAME_TIME
     marker = os.getenv("TREE_PREVIEW_MARKER")
     if clip and marker:
         try:
-            Path(marker).write_text(json.dumps([os.getpid(), str(Path(source.name).resolve()), start, frame_count]))
+            Path(marker).write_text(json.dumps([os.getpid(), str(Path(source.name).resolve()), start, frame_count, first, repeat]))
         except OSError:
             pass  # A missing preview must never interrupt the strand.
-    tick = 0
     try:
         while True:
             now = time.monotonic()
@@ -91,7 +116,7 @@ def play(*, clip=None, render=None):
             elapsed = now - start
             tick = max(tick, int(elapsed / FRAME_TIME))
             if clip:
-                source.seek(HEADER_BYTES + (tick % frame_count) * FRAME_BYTES)
+                source.seek(HEADER_BYTES + (first + frame_number(tick, frame_count, repeat)) * FRAME_BYTES)
                 packed = source.read(FRAME_BYTES)
             else:
                 packed = render(elapsed)
@@ -106,4 +131,4 @@ if __name__ == "__main__":
     if loop is None:
         raise SystemExit("The RGB loop is missing or stale.")
     with loop[0]:
-        play(clip=loop)
+        play(clip=loop, track=tuple(map(int, sys.argv[3:])))

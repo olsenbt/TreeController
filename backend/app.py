@@ -21,7 +21,7 @@ import tree_sessions
 from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
-from frame_clips import FRAME_BYTES, FRAME_TIME, preview_window, write_clip
+from frame_clips import FRAME_BYTES, FRAME_TIME, performance_args, preview_window, write_clip
 from frame_output import BLACK, read_frame, write_frame
 from gathering_effect import SCRIPT as GATHERING_EFFECT
 from gathering_session import StationUnavailable, Workshop, read_config
@@ -512,7 +512,22 @@ def run_script():
     return run_effect(script)
 
 
+PERFORMANCES = {"starfall", "undertow", "glass_cathedral", "firebird", "grand_tour"}
+
+
 def run_effect(script):
+    if script in PERFORMANCES:
+        try:
+            seconds = int(request.args.get("start", 0))
+            if not 0 <= seconds < 3600:
+                raise ValueError
+        except ValueError:
+            abort(400, "Invalid start time.")
+        try:
+            args = performance_args(ROOT / "performances.rgb", script, seconds)
+        except (OSError, ValueError, KeyError, TypeError):
+            abort(503, "Show or cue unavailable for this tree.")
+        return start_effect(script, ROOT / "frame_clips.py", args, mapped=False)
     if script == "stop":
         return turn_off()
     if script == "studio":

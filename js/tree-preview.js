@@ -121,6 +121,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     ctx.stroke();
 
     const t = reduceMotion.matches ? 0 : now / 1000;
+    const stage = effect?.selection;
     const data = actual?.sample ? actual.sample(now) : actual || displayed;
     for (const point of projected) {
       const k = point.id * 3;
@@ -128,17 +129,17 @@ export function initTreePreview(canvas, callbacks = {}) {
       const red = data[k], green = data[k + 1], blue = data[k + 2];
       const power = Math.max(red, green, blue);
       const countdown = effect?.script === 'countdown';
-      const radius = (countdown ? 2.05 : callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
+      const radius = (countdown ? 2.05 : stage ? Math.max(1.35, scale/110) : callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
       ctx.beginPath();
       if (power < 2) {
         ctx.fillStyle = point.side > 0 ? '#52756345' : '#60816b23';
         ctx.arc(point.px, point.py, radius * .55, 0, TAU);
       } else {
-        const gain = callbacks.dark || countdown ? Math.min(8, 255 / power) : Math.min(4, 220 / power);
+        const gain = callbacks.dark || countdown || stage ? Math.min(8, 255 / power) : Math.min(4, 220 / power);
         const rgb = [red, green, blue].map(channel => Math.round(channel * gain));
-        const alpha = countdown ? (point.side > 0 ? .98 : .1) * Math.min(1, Math.sqrt(power / 44)) :
+        const alpha = stage ? (point.side > 0 ? .99 : .29) * Math.min(1, Math.sqrt(power / 56)) : countdown ? (point.side > 0 ? .98 : .1) * Math.min(1, Math.sqrt(power / 44)) :
           Math.min(.99, .24 + Math.sqrt(power / 145) * (point.side > 0 ? .84 : .59));
-        if (callbacks.dark && power > 10) {
+        if ((callbacks.dark || stage) && power > 10) {
           ctx.fillStyle = 'rgba(' + rgb.join(',') + ',' + alpha * .16 + ')';
           ctx.arc(point.px, point.py, radius * 2.25, 0, TAU);
           ctx.fill();

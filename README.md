@@ -13,7 +13,8 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **December 26 → Ultimatrix** opens five watches. Swipe the dial or use the arrow keys, then press the center. **Database** searches all watches. Selecting a silhouette returns to its dial. Sign in to Olympia to watch clips with their original audio. All 102 forms have their own clips. **Skip to lights** works while the clip is downloading or playing. **Replay clip** leaves the tree running. A separate voice button appears where dialogue is available. **Base voice** identifies a recording shared with the original form. The insignia and the database both hide secrets.
-- December 27 through January 1 unlock six more lighting effects. The 2026 calendar stays visible throughout January 2027.
+- **Effects → Performances** on Olympia has four full-length shows. **Play all** runs the 9:28 Grand Tour continuously. Each show played individually ends in a gentle moving afterglow. Use **Jump to act** to revisit a scene, or **Replay** to start again. The Pi keeps playing when the app closes.
+- December 27 through January 1 unlock six more lighting effects. On Olympia the December 27 gift launches Starfall and also unlocks Polar Orbit. The 2026 calendar stays visible throughout January 2027.
 - **Effects → Countdown** arms New Year’s Eve on Olympia. The December 31 gift also starts Countdown and unlocks Midnight Chimes. Select it ahead of time and leave it playing. The app can close. Powering off the tree, switching effects or restarting the controller cancels playback.
 - **Settings → Developer mode → Test Countdown on Olympia** runs a rehearsal on the physical tree. The full-minute test allows at least five seconds to prepare before 60 appears at the top of a minute. The quick test lands on a quarter-minute boundary. The longer option includes the entire five-minute buildup. Each ends in the party loop. Use **End test and arm midnight** to return to the real schedule.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
@@ -186,3 +187,23 @@ Run the following after a change to the choreography or Olympia scan, using the 
 ```sh
 node tools/bake_countdown.mjs assets/led-preview.json /tmp/countdown.rgb
 ```
+
+
+## Olympia performances
+
+| Show | Running time | Highlights |
+| --- | --- | --- |
+| Starfall | 2:24 | Orbiting moons, eclipse, supernova and a firework finale |
+| Undertow | 1:52 | Refracted sunlight, drifting jellyfish, a whirlpool and breaking waves |
+| Glass Cathedral | 2:00 | Stained glass, organ pipes, rose window and shafts of light |
+| Firebird | 2:08 | Coals, wings of fire and ice, fountains and a golden crown |
+
+Each show has a 16-second afterglow. The tour includes all four afterglows. Its player and Live Tree use the same frame ranges, with a monotonic clock on the Pi. The preview and offline renderer share the score in `js/performances.js`.
+
+To rebuild after a choreography or LED map change, use the measured coordinates in strand order.
+
+```sh
+node tools/bake_performances.mjs assets/led-preview.json /tmp/performances.rgb
+```
+
+Install both `performances.rgb` and `performances.rgb.json` beside `backend/frame_clips.py` on the controller. The 22 FPS file for Olympia contains 12,496 frames with the existing 28% brightness cap. Keep the generated files off the public site.

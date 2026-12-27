@@ -2,7 +2,7 @@
 // Keep a small playout buffer and ease out network jitter between windows.
 export function liveFrames(bytes, size, previous, sent, received, clockBase) {
   const delay = received - sent;
-  let start, interval, frames, tick, source, next, clockRate;
+  let start, interval, frames, tick, source, next, clockRate, fps;
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length === size) {
     const from = previous?.sample(received);
@@ -17,7 +17,7 @@ export function liveFrames(bytes, size, previous, sent, received, clockBase) {
     next = Math.max(0, 100 - delay);
   } else {
     if (bytes.length < 20 + 2 * size || (bytes.length - 20) % size || header.getUint32(0) !== 0x52474231) return;
-    const fps = header.getUint32(4);
+    fps = header.getUint32(4);
     source = header.getUint32(8);
     const position = header.getFloat64(12);
     if (![22, 30].includes(fps) || !Number.isFinite(position) || position < 0) return;
@@ -52,5 +52,5 @@ export function liveFrames(bytes, size, previous, sent, received, clockBase) {
     }
     return output;
   }
-  return { sample, source, start, tick, received, next, end: start + interval * last };
+  return { sample, source, start, tick, fps, received, next, end: start + interval * last };
 }

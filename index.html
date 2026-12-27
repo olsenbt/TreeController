@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./css/omnitrix.css">
   <link rel="stylesheet" href="./css/ultimatrix.css">
   <link rel="stylesheet" href="./css/countdown.css">
+  <link rel="stylesheet" href="./css/shows.css">
   <link rel="stylesheet" href="./css/marvel.css">
   <link rel="stylesheet" href="./css/advent-picker.css">
   <link rel="stylesheet" href="./css/gathering.css">
@@ -70,6 +71,15 @@
         </a>
       </div>
 
+      <section id="show-player" aria-label="Performance controls" hidden>
+        <div class="show-readout"><strong id="show-act"></strong><span id="show-time"></span></div>
+        <div class="show-track"><span id="show-progress"></span></div>
+        <div class="show-readout">
+          <select id="show-jump" aria-label="Jump to act"></select>
+          <button type="button" id="show-replay">↺ Replay</button>
+        </div>
+      </section>
+
       <section id="nye-panel" aria-label="Countdown timing" hidden>
         <div class="nye-row"><strong id="nye-phase"></strong><span id="nye-time"></span></div>
         <strong id="nye-digits" role="timer"></strong>
@@ -86,6 +96,13 @@
         <svg class="icon"><use href="#i-effects"/></svg>
         <strong>Effect Studio</strong><span>Mix &amp; save patterns</span><b aria-hidden="true">↗</b>
       </a>
+      <section id="shows" aria-labelledby="shows-heading" class="section-block" hidden>
+        <div class="section-heading">
+          <h2 id="shows-heading">Performances</h2>
+          <button type="button" id="shows-all"></button>
+        </div>
+        <div id="shows-grid"></div>
+      </section>
       <div class="section-heading effects-heading">
         <h2 id="effects-heading">Effects</h2>
         <div class="segmented" aria-label="Filter effects">
@@ -146,6 +163,13 @@
           </div>
         </form>
       </div>
+      <section id="shows" aria-labelledby="shows-heading" class="section-block" hidden>
+        <div class="section-heading">
+          <h2 id="shows-heading">Performances</h2>
+          <button type="button" id="shows-all"></button>
+        </div>
+        <div id="shows-grid"></div>
+      </section>
       <div class="section-heading effects-heading"><h2>Saved effects</h2><span class="count-label">In this browser</span></div>
       <div id="fx-library"></div>
     </section>

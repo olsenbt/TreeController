@@ -1,6 +1,7 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
 import { initTreePreview, parseColor } from './tree-preview.js';
 import { countdownEffect, countdownMonitor, scheduledEffect } from './countdown.js';
+import { performanceEffect, showPlayer } from './show-player.js';
 import { liveFrames } from './live-frames.js';
 import { makeEffectStudio } from './effect-studio.js';
 import { bakeStudio } from './studio-patterns.js';
@@ -40,6 +41,7 @@ let layoutRetry;
 let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
+const stage = showPlayer(play);
 const newYear = countdownMonitor(async () => (await requestApi('/countdown', treeCredential)).json());
 const openUltimatrix = makeUltimatrix($('ultimatrix'), play, () => activeLayout, () => {
   if (!online || !treeCredential || selectedTree !== 'olympia') return null;
@@ -258,6 +260,7 @@ function updateTreeViews() {
 }
 
 function syncPlayback() {
+  stage.sync(current, selectedTree === 'olympia', busy || checking);
   newYear.sync(current, Boolean(online && treeCredential), devMode, busy || checking);
   const stopped = current.script === 'stop';
   const needsReconnect = connectionUnavailable || Boolean(treeCredential);
@@ -498,6 +501,7 @@ async function readLiveFrame() {
     const window = liveFrames(bytes, pixelCount * 3, liveFrame, started, performance.now(), newYear.clockBase());
     if (!window) return;
     liveFrame = window;
+    stage.follow(window);
     frameDelay = window.next;
     if (Date.now() >= previewExpires && !queuedInput && !outgoingInput) inputPreview = undefined;
     updateTreeViews();
@@ -588,6 +592,8 @@ function statusEffect(text) {
     }
     if (data.script === 'stop') return off;
     if (data.script === 'paint') return paintEffect;
+    const performance = performanceEffect(data.script);
+    if (performance) return performance;
     if (data.script === 'countdown') return scheduledEffect(data);
     if (data.script === 'studio') return { script: 'studio', name: data.label || 'Studio effect',
       key: data.effect, detail: 'Custom loop from Effect Studio.', colors: [] };
@@ -965,6 +971,9 @@ function markDayOpened(day) {
 }
 
 function calendarGift(effect) {
+  if (selectedTree === 'olympia' && season === 2026 && effect.day === 27 && effect.recipe) {
+    return { ...performanceEffect('starfall'), day: 27, detail: 'A 2 minute 24 second journey from first light to a sky full of fireworks. Polar Orbit is also unlocked in Effects.' };
+  }
   // Keep Midnight Chimes in the unlocked effects list as the second Dec 31 gift.
   if (selectedTree === 'olympia' && season === 2026 && effect.day === 31 && effect.recipe) {
     return { ...countdownEffect, day: 31, detail: 'Arm Pacific midnight and leave Countdown playing. Midnight Chimes is also unlocked in Effects.' };
@@ -982,7 +991,12 @@ function openCalendarDay(effect) {
     activities[effect.activity]();
   } else if (state === 'opened') {
     const gift = calendarGift(effect);
-    if (gift.script === 'countdown') {
+    if (gift.selection) {
+      showAction(gift.name, gift.detail, 'Play Starfall', () => {
+        location.hash = 'effects';
+        play(gift);
+      });
+    } else if (gift.script === 'countdown') {
       showAction(gift.name, gift.detail, 'Start Countdown', () => {
         location.hash = 'effects';
         play(countdownEffect);
