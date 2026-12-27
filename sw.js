@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v56';
+const CACHE = 'tree-controller-v57';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -10,6 +10,7 @@ const GATHERING_MEDIA = [
   ...['ignite', 'idle', 'retract', 'swing', 'swing-alt', 'block', 'clash', 'force', 'lightning', 'droid'].map(id => `./assets/gathering/audio/${id}.mp3`),
 ];
 const APP_SHELL = [
+  './js/smash.js', './js/smash-fighters.js', './css/smash.css', './assets/smash/emblem.svg', './assets/smash/select.webp',
   './js/performances.js', './js/show-player.js', './css/shows.css',
   './js/countdown-show.js', './js/countdown.js', './css/countdown.css',
   './js/live-frames.js', './js/omni-catalog.js', './js/ultimatrix.js', './js/ultimate-audio.js', './css/ultimatrix.css',
@@ -37,7 +38,9 @@ const APP_SHELL = [
 const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
 const marvelMedia = new URL('./assets/marvel/', self.registration.scope).href;
 const atlas = new URL('./assets/ultimatrix/atlas/', self.registration.scope).href;
+const smashMedia = new URL('./assets/smash/', self.registration.scope).href;
 const jurassicMedia = new URL('./assets/jurassic/', self.registration.scope).href;
+const onDemandMedia = [jurassicMedia, atlas, smashMedia];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -60,8 +63,10 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia) && !request.url.startsWith(jurassicMedia) && !request.url.startsWith(atlas))) return;
-  if ((request.url.startsWith(jurassicMedia) || request.url.startsWith(atlas)) && !shellUrls.has(request.url) && !request.headers.has('Range')) {
+  if (request.method !== 'GET') return;
+  const onDemand = onDemandMedia.some(prefix => request.url.startsWith(prefix));
+  if (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia) && !onDemand) return;
+  if (onDemand && !shellUrls.has(request.url) && !request.headers.has('Range')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const existing = await cache.match(request);

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./css/effect-studio.css">
   <link rel="stylesheet" href="./css/omnitrix.css">
   <link rel="stylesheet" href="./css/ultimatrix.css">
+  <link rel="stylesheet" href="./css/smash.css">
   <link rel="stylesheet" href="./css/countdown.css">
   <link rel="stylesheet" href="./css/shows.css">
   <link rel="stylesheet" href="./css/marvel.css">
@@ -700,6 +701,43 @@
       </div>
     </header>
     <div id="marvel-viewport"></div>
+  </dialog>
+
+  <dialog id="smash" aria-label="Super Smash Bros. Ultimate fighter select">
+    <div id="smash-screen" hidden>
+      <div class="smash-stage">
+        <button id="smash-back" aria-label="Back"></button>
+        <button id="smash-sound" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="currentColor" d="M2 11h6l9-7v24l-9-7H2z"/>
+            <path fill="none" stroke="currentColor" stroke-width="3" d="M20 10q6 6 0 12M24 5q11 11 0 22"/>
+          </svg>
+        </button>
+        <div id="smash-grid" role="group" aria-label="Fighters"></div>
+        <img id="smash-portrait" alt="" hidden>
+        <div id="smash-player">
+          <button id="smash-prev" aria-label="Previous alternate" hidden>◀</button>
+          <span id="smash-tag">Player 1</span>
+          <button id="smash-next" aria-label="Next alternate" hidden>▶</button>
+        </div>
+        <section class="smash-monitor">
+          <canvas id="smash-tree" tabindex="0" aria-label="Rotate tree"></canvas>
+          <div class="smash-readout">
+            <strong id="smash-title" aria-live="polite"></strong>
+            <div id="smash-move"></div>
+            <div id="smash-feed"></div>
+          </div>
+        </section>
+      </div>
+      <div class="smash-turn">
+        <svg viewBox="0 0 96 72" aria-hidden="true">
+          <rect x="21" y="24" width="70" height="42" rx="6"/><path d="M82 39v12M6 47A37 37 0 0 1 43 10m-9-8 10 8-10 9"/>
+        </svg>
+        <strong>Turn your phone sideways</strong>
+        <span>Choose a fighter to light the tree</span>
+        <button id="smash-return">Back</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="ultimatrix" aria-labelledby="ux-title">

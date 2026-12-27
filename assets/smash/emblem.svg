@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="49" fill="#111"/>
+  <clipPath id="ball"><circle cx="50" cy="50" r="44"/></clipPath>
+  <path clip-path="url(#ball)" fill="#ffca05" d="M0 0h29v58H0zm43 0h57v58H43zM0 65h29v35H0zm43 0h57v35H43z"/>
+</svg>

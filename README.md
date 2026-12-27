@@ -15,6 +15,7 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **December 26 → Ultimatrix** opens five watches. Swipe the dial or use the arrow keys, then press the center. **Database** searches all watches. Selecting a silhouette returns to its dial. Sign in to Olympia to watch clips with their original audio. All 102 forms have their own clips. **Skip to lights** works while the clip is downloading or playing. **Replay clip** leaves the tree running. A separate voice button appears where dialogue is available. **Base voice** identifies a recording shared with the original form. The insignia and the database both hide secrets.
 - **Effects → Performances** on Olympia has four full-length shows. **Play all** runs the 9:28 Grand Tour continuously. Each show played individually ends in a gentle moving afterglow. Use **Jump to act** to revisit a scene, or **Replay** to start again. The Pi keeps playing when the app closes.
 - December 27 through January 1 unlock six more lighting effects. On Olympia the December 27 gift launches Starfall and also unlocks Polar Orbit. The 2026 calendar stays visible throughout January 2027.
+- **December 30 → Super Smash Bros. Ultimate** opens the [fighter selector](assets/readme/smash.png). Turn your phone sideways, then tap a portrait or **?** for Random. Tap a shared tile again or use the arrows in Player 1 to switch fighters. The right panel shows the live LEDs when connected and a local preview otherwise. Drag the tree to rotate it. The speaker toggles the music, selection cue and announcer. Back stops the audio and leaves your last effect running. Champagne Fizz also unlocks in Effects.
 - **Effects → Countdown** arms New Year’s Eve on Olympia. The December 31 gift also starts Countdown and unlocks Midnight Chimes. Select it ahead of time and leave it playing. The app can close. Powering off the tree, switching effects or restarting the controller cancels playback.
 - **Settings → Developer mode → Test Countdown on Olympia** runs a rehearsal on the physical tree. The full-minute test allows at least five seconds to prepare before 60 appears at the top of a minute. The quick test lands on a quarter-minute boundary. The longer option includes the entire five-minute buildup. Each ends in the party loop. Use **End test and arm midnight** to return to the real schedule.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
@@ -160,6 +161,12 @@ Implementing the Pokémon color feature required me to learn about image process
 
 Overall, this project was a great opportunity to combine creativity with technical skills, resulting in a fun and interactive way to control my Christmas tree lights. The challenges I faced and the skills I learned will undoubtedly be valuable in future projects.
 
+
+## December 30 media and lighting
+
+The 86 fighter tiles cover 101 lighting choices including the alternate fighters in the supplied recording. Each eight-second loop in [smash-fighters.js](js/smash-fighters.js) uses the current LED layout and the existing Effect Studio upload route. The roster follows the supplied grid and [Nintendo’s fighter list](https://www.smashbros.com/en_US/fighter/index.html). The patterns draw on the [special moves by fighter](https://www.jetpunk.com/user-quizzes/1271385/ssbu-special-moves) and [Mii move sets](https://www.ssbwiki.com/List_of_custom_moves_%28SSBU%29).
+
+Run `node tools/cut_smash.mjs` with FFmpeg and cwebp installed to rebuild the media. It reads `../ssbu.mp4` for the grid, 98 settled P1 panels and matching voice clips, and `../smash-menu-theme.mp3` for the menu loop. The three individual Pokémon share the Trainer panel and call. The selection impact is synthesized in [smash.js](js/smash.js). Run `node --test tests/smash.test.mjs` to check the roster, media and loops.
 
 ## Preparing the private Ultimatrix footage
 

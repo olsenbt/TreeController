@@ -1,0 +1,114 @@
+.smash-card { background: linear-gradient(115deg,#bf0c1a 38px,#141416 39px); color: white; border-color: #141416; }
+body:has(#smash[open]) { overflow: hidden; }
+#smash {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
+  border: none; border-radius: 0; margin: 0; padding: 0; background: #060608; color: white;
+  overflow: hidden; overscroll-behavior: contain; font: 900 1rem Arial, sans-serif;
+}
+#smash::backdrop { background: #060608; }
+#smash button { background: none; color: inherit; padding: 0; border: none; border-radius: 0; }
+#smash :focus-visible { outline: .32cqw solid #ffe824; outline-offset: -.32cqw; }
+#smash-screen {
+  height: 100%; display: grid; place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  container-type: size;
+}
+.smash-stage {
+  position: relative; width: min(100cqw, 177.77778cqh); aspect-ratio: 16 / 9; overflow: hidden;
+  background: #09090b url(../assets/smash/select.webp) center / 100% 100% no-repeat;
+  container-type: inline-size; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#smash-back, #smash-sound { position: absolute; top: 0; height: 7.5%; width: 7.1%; }
+#smash-back { left: 0; }
+#smash #smash-sound {
+  left: 7.1%; width: 6.8%; height: 6.9%; color: #ff9a98; background: #920609;
+  clip-path: polygon(19% 0,100% 0,83% 100%,0 100%);
+}
+#smash-sound svg { height: 72%; filter: drop-shadow(.13cqw .18cqw #410000); }
+#smash-sound[aria-pressed=false]::after {
+  content: ''; position: absolute; inset: 48% 24% auto; height: .3cqw; background: white; transform: rotate(-42deg);
+}
+#smash-grid {
+  position: absolute; left: .42%; top: 8.02%; width: 98.08%; height: 53.62%;
+  display: grid; grid-template: repeat(7, 1fr) / repeat(13, 1fr);
+}
+#smash-grid button { position: relative; min-width: 0; min-height: 0; }
+#smash-grid button:nth-child(79) { grid-column: 3; }
+#smash-grid button:last-child::before {
+  content: '?'; position: absolute; inset: 3%; display: grid; place-items: center;
+  background: linear-gradient(120deg,#ffe895,#fbc400); color: #111; font: 3.6cqw/1 'Lilita One', sans-serif;
+}
+#smash-grid button[aria-pressed=true] {
+  box-shadow: inset 0 0 0 .25cqw #fe4543, inset 0 0 0 .36cqw white;
+}
+#smash-grid span {
+  position: absolute; top: 0; left: 29%; width: 42%; aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 46% 32%,#ff6763,#dc090f 60%,#8f0000 80%);
+  border: .16cqw solid #620407; box-shadow: inset 0 .15cqw .22cqw #fff9,0 .19cqw 0 #600, .12cqw .36cqw .23cqw #0009;
+  font: 1.75cqw/1 'Lilita One', sans-serif; color: white; text-shadow: .1cqw .16cqw #650000;
+  animation: smash-drop .28s ease-in both;
+}
+@keyframes smash-drop {
+  from { transform: translateY(-145%) scale(1.4); opacity: .15; }
+  60% { transform: scale(1.1,.82); opacity: 1; }
+  78% { transform: translateY(-15%); }
+  to { transform: none; }
+}
+@media (hover:hover) {
+  #smash-grid button:hover { outline: .23cqw solid #fffb86; outline-offset: -.23cqw; background: #fffffe2a; }
+  #smash-back:hover, #smash-sound:hover, #smash-player button:hover { filter: brightness(1.5); }
+}
+#smash-portrait { position: absolute; inset: auto auto 0 0; width: 47.5%; height: 35.186%; pointer-events: none; }
+#smash-player {
+  position: absolute; left: 24.8%; top: 86.4%; width: 19.4%; height: 6.45%; display: flex;
+  align-items: center; justify-content: space-between; color: #101010; border: .22cqw solid black;
+  background: #fb9998; font-size: 2.18cqw; font-weight: bold;
+}
+#smash-tag { flex: 1; text-align: center; white-space: nowrap; }
+#smash-player:has(button:not([hidden])) { font-size: 1.55cqw; }
+#smash-player button { height: 100%; width: 20%; }
+.smash-monitor {
+  position: absolute; inset: 64.6% 0 0 47.84%; background: #08080a;
+  clip-path: polygon(12.5% 0,100% 0,100% 100%,0 100%,0 32%);
+}
+.smash-monitor::before {
+  content: ''; position: absolute; inset: .59cqw .46cqw 0 .34cqw;
+  clip-path: polygon(12.5% 0,100% 0,100% 100%,0 100%,0 32%);
+  background: linear-gradient(153deg,transparent 53%,#03030919 53%), linear-gradient(25deg,#ffffff13 22%,transparent 22%),
+    linear-gradient(105deg,#192334,#0c111a 44%,#373b45 44.2%,#aeb0b6 44.6%,#80828a 45%,#b4b4b9);
+}
+#smash-tree { position: absolute; height: 100%; width: 45%; left: 1%; touch-action: none; cursor: grab; }
+.smash-readout {
+  position: absolute; right: 4%; width: 50%; bottom: 0; height: 84%; display: flex;
+  flex-direction: column; justify-content: end; align-items: end; gap: .8cqw; text-align: right;
+}
+#smash-title {
+  font: 3cqw/.98 'Lilita One', Impact, sans-serif; letter-spacing: -.05cqw;
+  -webkit-text-stroke: .48cqw #09090a; paint-order: stroke fill; text-shadow: .21cqw .32cqw #09090a;
+}
+#smash-move, #smash-feed {
+  width: 100%; border: .25cqw solid #09090a; display: grid; place-items: center;
+  font: 1.85cqw/1 'Lilita One', sans-serif; text-align: center;
+}
+#smash-move { height: 3.5cqw; color: #101011; background: #ffffff63; font-size: 1.5cqw; }
+#smash-feed {
+  height: 3.8cqw; background: repeating-linear-gradient(115deg,#26272b,#26272b .44cqw,#313239 .46cqw,#313239 .84cqw);
+  clip-path: polygon(5% 0,95% 0,100% 28%,100% 100%,0 100%,0 28%); border-bottom: 0;
+  text-transform: uppercase; text-shadow: .12cqw .15cqw black;
+}
+#smash-feed[data-live=true] { color: #9affba; }
+.smash-turn { display: none; }
+@media (orientation:portrait) {
+  .smash-stage { display: none; }
+  .smash-turn {
+    display: grid; justify-items: center; align-content: center; gap: 1.15rem; width: 100%; height: 100%;
+    background: linear-gradient(165deg,#870305 11%,#de0b0a 11% 14%,#07070b 14% 83%,#ffd307 83% 85%,#b9090b 85%);
+    text-align: center; padding: 1rem;
+  }
+  .smash-turn svg { width: 6rem; stroke: #ffd20a; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-width: 5; }
+  .smash-turn strong { font: 2rem/1 'Lilita One',sans-serif; }
+  .smash-turn span { font-weight: 500; }
+  #smash #smash-return { padding: .6rem 2rem; background: #ffd20a; color: #111; transform: skewX(-12deg); }
+}
+@media (prefers-reduced-motion:reduce) { #smash-grid span { animation: none; } }

@@ -9,6 +9,8 @@ import { makePainter } from './paint.js';
 import { adventSeason, adventDate, adventLabel, adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 import { getStored, setStored } from './storage.js';
+import { makeSmash } from './smash.js';
+import { byLabel } from './smash-fighters.js';
 import { makeUltimatrix } from './ultimatrix.js';
 import { makeOmnitrix } from './omnitrix.js';
 import { makeMarvel } from './marvel.js';
@@ -87,11 +89,12 @@ const privatePicker = makeAdventPicker({
     $('effect-list').querySelector('[aria-controls="advent-character-picker"]')?.focus({ preventScroll: true });
   },
 });
-const activities = { ultimatrix: openUltimatrix, omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, jurassic: openJurassic,
+const smash = makeSmash($('smash'), play, updateTreeViews);
+const activities = { smash: smash.open, ultimatrix: openUltimatrix, omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, jurassic: openJurassic,
   isaac: () => privatePicker.open(isaacGift), 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
 const adventByScript = new Map([...adventEffects, gatheringEffect, parkEffect].map(effect => [effect.script, effect]));
-const activityEmblems = { ultimatrix:'./assets/ultimatrix/emblem.svg', gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
+const activityEmblems = { smash:'./assets/smash/emblem.svg', ultimatrix:'./assets/ultimatrix/emblem.svg', gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
 const effectByKey = new Map([
   ...[...effects, ...experiments].map(effect => [effect.script, effect]),
   ...adventEffects.map(effect => [effect.key, effect]),
@@ -151,7 +154,7 @@ const painter = makePainter({
 });
 const studioTree = initTreePreview($('studio-tree'), painter);
 const effectTree = initTreePreview($('fx-tree'), { rotate: true, dark: true });
-const allViews = [heroTree, studioTree, effectTree];
+const allViews = [heroTree, studioTree, effectTree, smash.tree];
 const effectStudio = makeEffectStudio(effectTree, {
   async play(effect) {
     const result = await play(effect);
@@ -246,6 +249,7 @@ function updateTreeViews() {
     view.setEffect(current);
     view.setFrame(frame);
   }
+  if ($('smash').open) smash.update(current, liveFrame, online && Boolean(liveFrame), trees[selectedTree].name);
   let detail = '';
   if (!layoutReady && (checking || frameEnabled)) detail = ' · loading LED positions';
   else if (!layoutReady && selectedTree === 'local') detail = ' · sign in for LED positions';
@@ -287,7 +291,7 @@ function syncPlayback() {
 }
 
 function syncSelection() {
-  const encore = current.script === 'studio' && calendar.find(day => day.recipe && day.name === current.name);
+  const encore = current.script === 'studio' && calendar.map(day => day.bonus || day).find(day => day.recipe && day.name === current.name);
   const currentKey = encore?.key || current.key || current.script;
   for (const card of document.querySelectorAll('[data-effect-key]')) {
     const key = card.dataset.effectKey;
@@ -344,6 +348,7 @@ function renderEffects() {
   const archive = effectFilter === 'archive';
   const unlocked = calendar.filter(effect => dayState(effect.day) === 'opened');
   if (privateGiftReplacesDay() && dayState(privateGift.day) === 'opened') unlocked.push(standardCalendar[privateGift.day - 1]);
+  for (const day of calendar) if (day.bonus && dayState(day.day) === 'opened') unlocked.push(day.bonus);
   const unlockedScripts = new Set(unlocked.map(effect => effect.script));
   const list = archive ? advent : [
     ...(selectedTree === 'olympia' ? [countdownEffect] : []),
@@ -478,15 +483,19 @@ async function reconcileParkPlayback() {
   } catch {}
 }
 
+function needsFrames() {
+  return $('smash').open || ['effects', 'studio'].includes(currentPage);
+}
+
 function scheduleFrame() {
   if (frameTimer || frameRequest || checking || !frameEnabled || !layoutReady || !online || document.hidden ||
-      !['effects', 'studio'].includes(currentPage)) return;
+      !needsFrames()) return;
   frameTimer = setTimeout(readLiveFrame, frameDelay);
 }
 
 async function readLiveFrame() {
   frameTimer = undefined;
-  if (checking || !frameEnabled || !layoutReady || !online || document.hidden || !['effects', 'studio'].includes(currentPage)) return;
+  if (checking || !frameEnabled || !layoutReady || !online || document.hidden || !needsFrames()) return;
   const generation = frameGeneration;
   const credential = treeCredential;
   const started = performance.now();
@@ -595,6 +604,7 @@ function statusEffect(text) {
     const performance = performanceEffect(data.script);
     if (performance) return performance;
     if (data.script === 'countdown') return scheduledEffect(data);
+    if (data.script === 'studio' && byLabel.has(data.label)) return { ...byLabel.get(data.label).effect, key: data.effect };
     if (data.script === 'studio') return { script: 'studio', name: data.label || 'Studio effect',
       key: data.effect, detail: 'Custom loop from Effect Studio.', colors: [] };
     const keyed = effectByKey.get(data.effect);
@@ -686,6 +696,7 @@ function applyLayout(positions) {
   if (!heroTree.setLayout(positions)) return false;
   studioTree.setLayout(positions);
   effectTree.setLayout(positions);
+  smash.tree.setLayout(positions);
   activeLayout = positions;
   layoutReady = true;
   frameDelay = 0;
@@ -898,7 +909,7 @@ async function play(effect) {
   }
   current = effect;
   syncPlayback();
-  if (currentPage !== 'effects') toast(treeCredential ? 'Playing ' + effect.name + '.' : 'Previewing ' + effect.name + '. Connect to play on the tree.');
+  if (currentPage !== 'effects' && !$('smash').open) toast(treeCredential ? 'Playing ' + effect.name + '.' : 'Previewing ' + effect.name + '. Connect to play on the tree.');
   return throughTree ? 'live' : 'preview';
 }
 
@@ -1083,7 +1094,7 @@ function refreshCalendar() {
 function privateGiftReplacesDay() {
   if (!privateGift || privateGift.day === isaacGift?.day) return false;
   const scheduled = standardCalendar[privateGift.day - 1];
-  return scheduled && !['gathering', 'jurassic', 'ultimatrix'].includes(scheduled.activity);
+  return scheduled && !['gathering', 'jurassic', 'ultimatrix', 'smash'].includes(scheduled.activity);
 }
 
 function setPrivateGift(next) {

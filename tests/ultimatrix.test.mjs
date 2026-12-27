@@ -58,7 +58,7 @@ test('every watch entry has art and every supplied movie and line is mapped to i
 });
 
 test('watch, secret and encore mixes produce bounded looping LED patterns', () => {
-  const mixes = [...signals, ...secrets].map(item => item.effect).concat(calendar.slice(26));
+  const mixes = [...signals, ...secrets].map(item => item.effect).concat(calendar.slice(26).map(day => day.bonus || day));
   for (const effect of mixes) {
     if (!effect.recipe) { assert.match(effect.script, /^omnitrix_/); continue; }
     const { seconds } = effect.recipe;

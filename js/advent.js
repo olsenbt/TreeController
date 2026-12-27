@@ -185,6 +185,8 @@ export function calendarEffects(archive, originals, season) {
     for (const effect of december2026) scheduled[effect.day - 1] = effect;
     scheduled[9] = { day: 10, key: 'calendar-10', name: 'The Gathering', activity: 'gathering' };
     scheduled.push({ day: 26, key: 'calendar-26', name: 'Ultimatrix', activity: 'ultimatrix' }, ...encore);
+    scheduled[29] = { day: 30, key: 'calendar-30', name: 'Super Smash Bros. Ultimate', activity: 'smash',
+      bonus: { ...scheduled[29], key: 'calendar-30-fizz' } };
     scheduled[18] = { day: 19, key: 'calendar-19', name: 'Jurassic Park', activity: 'jurassic' };
   }
   return scheduled;
