@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v51';
+const CACHE = 'tree-controller-v52';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -10,6 +10,8 @@ const GATHERING_MEDIA = [
   ...['ignite', 'idle', 'retract', 'swing', 'swing-alt', 'block', 'clash', 'force', 'lightning', 'droid'].map(id => `./assets/gathering/audio/${id}.mp3`),
 ];
 const APP_SHELL = [
+  './js/live-frames.js', './js/omni-catalog.js', './js/ultimatrix.js', './js/ultimate-audio.js', './css/ultimatrix.css',
+  './assets/ultimatrix/emblem.svg', './assets/ultimatrix/tick.mp3', './assets/ultimatrix/burst.mp3', './assets/ultimatrix/pulse.mp3', './assets/ultimatrix/rath.mp3',
   './js/effect-studio.js', './js/studio-patterns.js', './css/effect-studio.css',
   './', './index.html', './manifest.json', './css/styles.css', './css/omnitrix.css', './css/marvel.css', './js/index.js',
   './js/iro.js', './js/effects.js', './js/tree-preview.js', './js/paint.js', './js/storage.js',
@@ -32,6 +34,7 @@ const APP_SHELL = [
 ];
 const shellUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
 const marvelMedia = new URL('./assets/marvel/', self.registration.scope).href;
+const atlas = new URL('./assets/ultimatrix/atlas/', self.registration.scope).href;
 const jurassicMedia = new URL('./assets/jurassic/', self.registration.scope).href;
 
 self.addEventListener('install', event => {
@@ -55,8 +58,8 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia) && !request.url.startsWith(jurassicMedia))) return;
-  if (request.url.startsWith(jurassicMedia) && !shellUrls.has(request.url) && !request.headers.has('Range')) {
+  if (request.method !== 'GET' || (!shellUrls.has(request.url) && !request.url.startsWith(marvelMedia) && !request.url.startsWith(jurassicMedia) && !request.url.startsWith(atlas))) return;
+  if ((request.url.startsWith(jurassicMedia) || request.url.startsWith(atlas)) && !shellUrls.has(request.url) && !request.headers.has('Range')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const existing = await cache.match(request);

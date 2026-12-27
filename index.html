@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/effect-studio.css">
   <link rel="stylesheet" href="./css/omnitrix.css">
+  <link rel="stylesheet" href="./css/ultimatrix.css">
   <link rel="stylesheet" href="./css/marvel.css">
   <link rel="stylesheet" href="./css/advent-picker.css">
   <link rel="stylesheet" href="./css/gathering.css">
@@ -650,6 +651,72 @@
       </div>
     </header>
     <div id="marvel-viewport"></div>
+  </dialog>
+
+  <dialog id="ultimatrix" aria-labelledby="ux-title">
+    <div class="ux-shell">
+      <header class="ux-head">
+        <button id="ux-logo" aria-label="Galvan insignia"><i></i></button>
+        <div><small>GALVAN TECH / 10</small><h2 id="ux-title">ULTIMATRIX</h2></div>
+        <button id="ux-sound" aria-label="Sound" aria-pressed="true"><svg class="icon"><use href="#i-sound"/></svg></button>
+        <button class="close-dialog" aria-label="Exit Ultimatrix"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div id="ux-deck">
+        <nav id="ux-watches" aria-label="Select watch"></nav>
+        <div id="ux-watch">
+          <div class="ux-stage">
+            <div class="ux-radar"></div>
+            <div class="ux-case" aria-hidden="true"><div class="ux-band"></div><div class="ux-armor"></div></div>
+            <button id="ux-dial" aria-label="Transform">
+              <span class="ux-rim"></span><span class="ux-teeth"></span>
+              <span class="ux-glass"><span class="ux-hourglass"></span></span>
+              <img id="ux-shadow" alt="" draggable="false"><span id="ux-glyph"></span>
+              <span class="ux-scan"></span>
+            </button>
+            <button id="ux-prev" aria-label="Previous alien">‹</button>
+            <button id="ux-next" aria-label="Next alien">›</button>
+          </div>
+          <div id="ux-selection">
+            <small id="ux-number"></small>
+            <h3 id="ux-name" aria-live="polite"></h3>
+            <div class="ux-swatches"></div>
+            <p id="ux-guide">Swipe to select · Press the dial to transform</p>
+          </div>
+        </div>
+        <section id="ux-database" hidden aria-label="Alien database">
+          <div class="ux-search"><input type="search" id="ux-query" placeholder="Search alien or watch" aria-label="Search alien or watch" autocomplete="off"><small id="ux-count"></small></div>
+          <div id="ux-groups"></div>
+        </section>
+        <section id="ux-cinema" hidden aria-label="Transformation">
+          <small id="ux-caption"></small>
+          <video id="ux-film" playsinline preload="auto" aria-labelledby="ux-caption"></video>
+          <div class="ux-actions">
+            <button id="ux-pause">Play</button>
+            <button id="ux-skip">Skip to lights ›</button>
+          </div>
+        </section>
+        <section id="ux-reveal" hidden aria-label="Transformation result">
+          <div class="ux-result">
+            <img id="ux-art" alt=""><canvas id="ux-tree" aria-label="Light effect preview"></canvas>
+          </div>
+          <small id="ux-outcome" role="status"></small>
+          <h3 id="ux-result-name"></h3>
+          <p id="ux-detail"></p>
+          <div class="ux-actions">
+            <button id="ux-replay">Replay clip</button>
+            <button id="ux-voice">Voice line</button>
+            <button id="ux-evolve">Go ultimate</button>
+            <button id="ux-again">Return to dial</button>
+          </div>
+          <a id="ux-footage" rel="noopener noreferrer" target="_blank">Find show clips on YouTube ↗</a>
+        </section>
+        <footer class="ux-foot">
+          <button id="ux-home"><i></i>Dial</button>
+          <button id="ux-grid"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Database</button>
+          <button id="ux-random"><svg class="icon"><use href="#i-shuffle"/></svg>Random</button>
+        </footer>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="omnitrix" aria-labelledby="omni-heading" data-phase="select">

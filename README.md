@@ -12,6 +12,8 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - Give a mix a name and tap **Save**. Under **Saved effects**, tap its name to edit, **Update** to overwrite, or change the name and **Save as new** to keep both. Saved recipes live in this browser on this site. Clearing site data removes them. The tree keeps playing the last uploaded loop when you close the page.
 - **Colors** builds a palette of up to five colors. With Live updates on, the wheel and brightness slider apply changes as you move them. **Pokémon** lets you search for a palette or reveal one of three random picks. Reveals play the hosted Pokémon cry and use the Black/White animated battle sprite where available, followed by other hosted sprites or a still when needed. The speaker button mutes reveals. Tap the highlighted ball again to open the confirmation, then choose **Use colors**.
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
+- **December 26 → Ultimatrix** opens five watches. Swipe the dial or use the arrow keys, then press the center. **Database** searches all watches. Selecting a silhouette returns to its dial. Sign in to Olympia to watch clips with their original audio. A caption identifies base footage for variants. **Replay clip** leaves the tree running. A separate voice button appears where dialogue is available. The insignia and the database both hide secrets.
+- December 27 through January 1 unlock six more lighting effects. The 2026 calendar stays visible throughout January 2027.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
 In 2026, December 4 unlocks the S.H.I.E.L.D. archive in Advent and Effects. Search for dossiers, play archive recordings, preview the mapped lighting or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
@@ -40,7 +42,7 @@ Copy `backend/seattle_link.py` to both controller directories. Put the same rand
 
 For Jurassic Park, install `backend/jurassic_effect.py` and `backend/jurassic_session.py` beside the controller app and install `assets/jurassic/park.json` in the same directory as `jurassic_data.json`. Update `seattle_link.py` on both machines and restart the Seattle connector so the park and speaker routes are available from GitHub Pages.
 
-The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. Sign-in returns the current effect and configured LED positions together, so Tree Studio can place the live pixels on the right layout. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs. The spatial renderer targets 22 FPS on the long Olympia strand and 30 FPS on the Seattle strand.
+The Pi samples the latest RGB bytes sent to the strand up to 12 times a second. For precomputed effects, authenticated `/frame?window=1` requests return 1.5 seconds of the actual RGB loop with a 20-byte big-endian header (`RGB1`, uint32 FPS, uint32 player PID, float64 fractional tick). The browser aligns each update to the playback clock and interpolates at display refresh. Dynamic effects and older controllers return one raw sample at a time. The browser blends between those samples and holds the last frame if data stops arriving. Plain `/frame` still returns the latest raw sample. Sign-in returns the current effect and configured LED positions together, so Tree Studio can place the live pixels on the right layout. A single LED worker applies paint and palette batches, so dragging doesn't restart an effect process for each touch. The drawing persists while the API process runs. The spatial renderer targets 22 FPS on the long Olympia strand and 30 FPS on the Seattle strand.
 
 The historical list uses the `rainbow` command for both December 22 and December 25. The Pi uses your `rainbow.py` if present, with a rainbow-sparkle implementation for installations without that file. Rainbow Stripes similarly uses your `rainbowMove.py` if present or the included 1,000-pixel `rainbow_stripes.py`.
 
@@ -154,3 +156,14 @@ Implementing the Pokémon color feature required me to learn about image process
 ----
 
 Overall, this project was a great opportunity to combine creativity with technical skills, resulting in a fun and interactive way to control my Christmas tree lights. The challenges I faced and the skills I learned will undoubtedly be valuable in future projects.
+
+
+## Preparing the private Ultimatrix footage
+
+With FFmpeg on the path, run this from the repository root using the 19 minute 9.85 second compilation.
+
+```sh
+python3 tools/cut_transformations.py ../ben10transformations.mp4 ../transformations
+```
+
+The two JSON files under `tools/` specify start and end times in seconds. Copy the resulting MP4 and MP3 files to `private_advent/media/transforms/` beside the Pi's `app.py`. Keep the compilation and extracted clips outside the web directory and repository. The app requests them with the current Olympia session. The service worker does not cache them.

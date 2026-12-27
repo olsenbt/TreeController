@@ -1,6 +1,8 @@
 """Play map-specific RGB frame loops with a monotonic hardware clock."""
 
 import hashlib
+import json
+import struct
 import os
 from pathlib import Path
 import sys
@@ -43,6 +45,27 @@ def open_clip(path, key=None):
     return clip, frame_count
 
 
+def preview_window(marker, pid):
+    """Return the next 1.5 seconds only for the currently running clip player."""
+    try:
+        owner, path, start, count = json.loads(marker.read_text())
+        if owner != pid:
+            return None
+        position = max(0, (time.monotonic() - start) / FRAME_TIME)
+        index = int(position) % count
+        length = round(1.5 / FRAME_TIME)
+        with open(path, "rb") as source:
+            source.seek(HEADER_BYTES + index * FRAME_BYTES)
+            data = source.read(length * FRAME_BYTES)
+            if len(data) < length * FRAME_BYTES:
+                source.seek(HEADER_BYTES)
+                data += source.read(length * FRAME_BYTES - len(data))
+        if len(data) == length * FRAME_BYTES:
+            return struct.pack(">4sIId", b"RGB1", round(1 / FRAME_TIME), pid, position) + data
+    except (OSError, ValueError):
+        return None
+
+
 def play(*, clip=None, render=None):
     import board
     import neopixel
@@ -51,6 +74,12 @@ def play(*, clip=None, render=None):
     if clip:
         source, frame_count = clip
     start = time.monotonic()
+    marker = os.getenv("TREE_PREVIEW_MARKER")
+    if clip and marker:
+        try:
+            Path(marker).write_text(json.dumps([os.getpid(), str(Path(source.name).resolve()), start, frame_count]))
+        except OSError:
+            pass  # A missing preview must never interrupt the strand.
     tick = 0
     try:
         while True:

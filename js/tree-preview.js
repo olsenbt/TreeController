@@ -121,10 +121,10 @@ export function initTreePreview(canvas, callbacks = {}) {
     ctx.stroke();
 
     const t = reduceMotion.matches ? 0 : now / 1000;
+    const data = actual?.sample ? actual.sample(now) : actual || displayed;
     for (const point of projected) {
       const k = point.id * 3;
       if (!actual) displayed.set(simulate(point, t), k);
-      const data = actual || displayed;
       const red = data[k], green = data[k + 1], blue = data[k + 2];
       const power = Math.max(red, green, blue);
       const radius = (callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
@@ -151,7 +151,7 @@ export function initTreePreview(canvas, callbacks = {}) {
 
   function update(now) {
     task = 0;
-    if (now - lastDraw > 28) {
+    if (actual?.sample || now - lastDraw > 28) {
       render(now);
       lastDraw = now;
     }
@@ -159,8 +159,10 @@ export function initTreePreview(canvas, callbacks = {}) {
   }
 
   function scheduleAnimation() {
-    if (!actual && effect && !effect.flashing && !effect.palette && !effect.rgb &&
-      effect.script !== 'stop' && effect.script !== 'paint' && !reduceMotion.matches &&
+    const live = actual?.sample && performance.now() < actual.end;
+    const simulated = !actual && effect && !effect.flashing && !effect.palette && (!effect.rgb || effect.preview) &&
+      effect.script !== 'stop' && effect.script !== 'paint';
+    if ((live || simulated) && !reduceMotion.matches &&
       !document.hidden && !canvas.closest('[hidden]')) task = requestAnimationFrame(update);
   }
 
@@ -283,7 +285,7 @@ export function initTreePreview(canvas, callbacks = {}) {
     },
     setFrame: frame => { actual = frame; refresh(); },
     getModel: () => model,
-    getFrame: () => (actual || displayed).slice(),
+    getFrame: () => (actual?.sample ? actual.sample(performance.now()) : actual || displayed).slice(),
     setTool: next => { finishStroke(); tool = next; },
     resetView: () => { yaw = -.24; pitch = .07; zoom = 1; project(); refresh(); }
   };

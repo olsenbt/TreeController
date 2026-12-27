@@ -20,7 +20,7 @@ import tree_sessions
 from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
 from led_map import PIXEL_COUNT, positions_path, read_positions, write_legacy_maps
-from frame_clips import FRAME_BYTES, FRAME_TIME, write_clip
+from frame_clips import FRAME_BYTES, FRAME_TIME, preview_window, write_clip
 from frame_output import BLACK, read_frame, write_frame
 from gathering_effect import SCRIPT as GATHERING_EFFECT
 from gathering_session import StationUnavailable, Workshop, read_config
@@ -120,6 +120,7 @@ playback = OFF
 runtime = TemporaryDirectory(prefix="tree-effects-")
 runtime_path = Path(runtime.name)
 frame_path = runtime_path / "output.rgb"
+preview_marker = runtime_path / "preview.json"
 studio_path = runtime_path / "studio.rgb"
 studio_clip = None
 gathering = Workshop(runtime_path / "gathering.json")
@@ -234,9 +235,11 @@ def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=Tru
                 if clip:
                     path, args = ROOT / "frame_clips.py", clip
             stop_process()
+            preview_marker.unlink(missing_ok=True)
             process = subprocess.Popen(
                 [str(controller), str(ROOT / "effect_runner.py"), str(frame_path), str(path), *args],
                 cwd=directory, start_new_session=True,
+                env={**os.environ, "TREE_PREVIEW_MARKER": str(preview_marker)},
             )
             try:
                 code = process.wait(timeout=5 if one_shot else 0.35)
@@ -342,7 +345,13 @@ def set_lights():
 @app.route("/frame", methods=["GET"])
 def frame():
     require_auth()
-    data = read_frame(frame_path)
+    data = None
+    if request.args.get("window") == "1":
+        with lock:
+            if process and process.poll() is None:
+                data = preview_window(preview_marker, process.pid)
+    if data is None:
+        data = read_frame(frame_path)
     return Response(data, mimetype="application/octet-stream") if data is not None else ("", 204)
 
 

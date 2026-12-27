@@ -1,0 +1,177 @@
+.ultimate-card { background: #11241c; border-color: #7ac651; color: #c6ff7d; }
+.calendar-day[data-day="32"] { grid-column: span 4; }
+#ultimatrix {
+  --tone: #92ff36; --ink: #080f11; --line: #364441;
+  --mono: "IBM Plex Mono", monospace; --display: "Lilita One", Impact, sans-serif;
+  --glow: color-mix(in srgb, var(--tone) 25%, transparent);
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0;
+  border: 0; border-radius: 0; padding: 0; color-scheme: dark; color: #edffef; background: var(--ink);
+  font: 500 1rem "IBM Plex Sans", sans-serif; overscroll-behavior: contain;
+}
+#ultimatrix::backdrop { background: #060c0c; }
+body:has(#ultimatrix[open]) { overflow: hidden; }
+#ultimatrix button { border: 0; padding: 0; background: none; color: inherit; }
+#ultimatrix :focus-visible { outline: 2px solid var(--tone); outline-offset: 3px; }
+#ultimatrix small, .ux-cards span, #ultimatrix h4 { font: 600 .72rem var(--mono); text-transform: uppercase; letter-spacing: .09em; }
+.ux-shell {
+  min-height: 100%; display: flex; flex-direction: column; isolation: isolate;
+  padding: env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));
+  background: radial-gradient(ellipse at center, var(--glow), transparent 63%),
+    linear-gradient(120deg,#17222044,transparent 30% 70%,#17222044), radial-gradient(#667b7929 .8px, transparent 1px) 0 0/7px 7px;
+}
+.ux-head, #ux-deck { width: min(100%,1100px); margin-inline: auto; }
+.ux-head { display: flex; align-items: center; gap: 12px; min-height: 83px; border-bottom: 1px solid var(--line); }
+.ux-head div { margin-right: auto; }
+.ux-head small { color: var(--tone); }
+#ux-title { font: 400 clamp(1.6rem,4vw,2.35rem)/.98 var(--display); letter-spacing: -.025em; transform: skewX(-9deg); }
+#ultimatrix .ux-head button, #ultimatrix .ux-actions button {
+  height: 44px; min-width: 44px; display: grid; place-items: center;
+  border: 1px solid #43504f; background: linear-gradient(#263332,#101818); border-radius: 9px;
+}
+#ultimatrix #ux-logo {
+  width: 47px; height: 47px; border-radius: 50%; border: 3px solid #1c2525;
+  background: #090f0e; box-shadow: 0 0 0 2px #778584, inset 0 0 10px var(--glow);
+}
+#ux-logo i, #ux-home i, .ux-hourglass, #ux-watches i:before {
+  display: block; width: 65%; height: 75%; background: var(--tone);
+  clip-path: polygon(0 0,100% 0,64% 50%,100% 100%,0 100%,36% 50%);
+}
+#ultimatrix #ux-sound[aria-pressed=true] { color: var(--tone); }
+#ux-sound[aria-pressed=false]:after { position: absolute; content: ""; width: 24px; height: 2px; transform: rotate(-45deg); background: currentColor; }
+#ux-deck { flex: 1; display: flex; flex-direction: column; }
+#ux-watches, .ux-foot { display: flex; justify-content: center; align-items: stretch; gap: 7px; }
+#ux-watches { padding-top: 16px; }
+#ultimatrix #ux-watches button, #ultimatrix .ux-foot button {
+  flex: 1; max-width: 164px; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px;
+  color: #b9c9c4; font-weight: 700; font-size: .91rem; background: #0a1314cf; border: 1px solid #34433e; border-radius: 8px;
+}
+#ultimatrix #ux-watches button[aria-pressed=true], #ultimatrix .ux-foot button[aria-pressed=true] {
+  color: var(--tone); background: color-mix(in srgb,var(--tone) 11%,#080e0e); border-color: var(--tone);
+  box-shadow: inset 0 -2px var(--tone), 0 0 15px var(--glow);
+}
+#ux-watches i {
+  width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%;
+  background: #070d0e; border: 3px solid #7c8886; box-shadow: 0 0 0 2px #080e0e;
+}
+#ux-watches i:before { content: ""; }
+#ux-watches [data-watch=UA] i { border-color: var(--tone); border-radius: 5px; }
+#ux-watches [data-watch=OV] i { transform: rotate(45deg); border-radius: 4px; border-color: #dce3de; }
+#ux-watches [data-watch=OV] i:before { transform: rotate(-45deg); }
+#ux-watches [data-watch=AF] i { border-style: double; border-width: 4px; border-color: var(--tone); }
+#ux-watches [data-watch=Reboot] i { border-color: #fafafa; border-radius: 37%; }
+#ux-watch, #ux-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ux-stage {
+  --d: min(50dvh, 66vw, max(240px, (100dvh - 400px) / 1.14), 500px);
+  mask-image: linear-gradient(transparent, black 6% 94%, transparent);
+  position: relative; width: 100%; height: calc(var(--d) * 1.14); display: grid; place-items: center; isolation: isolate; overflow: hidden;
+}
+.ux-radar {
+  position: absolute; width: calc(var(--d) * 1.46); aspect-ratio: 1; border-radius: 50%; opacity: .58;
+  background: repeating-conic-gradient(var(--tone) 0deg .3deg, transparent .3deg 3deg);
+  mask: radial-gradient(closest-side, transparent 76%,black 76% 79%,transparent 79% 85%,black 85% 85.5%,transparent 86% 98%,black 98%);
+}
+.ux-case, #ultimatrix #ux-dial { width: var(--d); aspect-ratio: 1; position: absolute; }
+.ux-case { filter: drop-shadow(0 18px 16px #000a); }
+.ux-band {
+  position: absolute; inset: -14% 20%; transform: rotate(-21deg); border-radius: 20%;
+  background: linear-gradient(90deg,#111c1c 1%,#66746c 3%,#26312c 6%,transparent 18% 82%,#283b32 94%,#859082 97%,#111515 100%),
+    repeating-linear-gradient(0deg,#0c1514 0 8px,#253333 9px 13px,#121b1a 14px 16px);
+  mask: linear-gradient(transparent,black 14% 86%,transparent);
+}
+.ux-armor {
+  position: absolute; inset: 3%; border-radius: 31%; transform: rotate(45deg);
+  background: linear-gradient(135deg,#172722,#67726f 10%,#111716 24% 72%,#879d93 90%,#222c28);
+  box-shadow: inset 0 0 0 3px #060b0b,inset 0 0 0 7px #41554e,inset 0 0 0 11px #0b1712;
+}
+[data-model=UA] .ux-armor { transform: rotate(0); border-radius: 24%; box-shadow: inset 0 0 0 4px #11201a,inset 0 0 0 9px var(--tone), inset 0 0 0 16px #182322; }
+[data-model=OV] .ux-armor { border-radius: 12%; inset: 8%; background: linear-gradient(105deg,#eff5ea,#677c76,#cfe4d2); }
+[data-model=Reboot] .ux-armor { transform: rotate(-21deg); border-radius: 30%; background: linear-gradient(110deg,#565f5e,#eef9f5,#677771); }
+[data-model=AF] .ux-armor { border-radius: 46% 16%; background: linear-gradient(100deg,#071d12,#1cba4e,#0d4420); }
+#ultimatrix #ux-dial { border-radius: 50%; touch-action: none; }
+#ux-dial > span { position: absolute; border-radius: 50%; pointer-events: none; }
+.ux-rim {
+  inset: 0;
+  background: repeating-conic-gradient(from 40deg,#08110c 0deg 1deg,var(--tone) 2deg 8deg,#08110c 9deg 10deg,transparent 10deg 90deg),
+    conic-gradient(from 18deg,#9baea1,#344740 10%,#101b17 14%,#5c726a 26%,#374741 36%,#c1c9bf 48%,#15201c 55%,#34463f 65%,#a7b9ad 74%,#495a51 80%,#15211a 90%,#9baea1);
+  box-shadow: 0 9px 0 #070d0e,0 15px 15px #000b,inset 0 0 0 3px #08110d,inset 0 3px 5px 4px #b6d6ca80;
+}
+.ux-teeth {
+  inset: 7%; background: repeating-conic-gradient(#1d2925 0deg 2deg,#52665b 2deg 3deg,#060c0a 3deg 5deg);
+  box-shadow: 0 0 0 4px #101514,0 0 0 6px #78847f,inset 0 0 13px 5px black;
+  transform: rotate(var(--turn)); transition: transform 260ms cubic-bezier(.1,.8,.2,1.25);
+}
+.ux-glass {
+  inset: 14%; overflow: hidden; background: radial-gradient(circle at 50% 45%,#f1ffcf,var(--tone) 47%,color-mix(in srgb,var(--tone) 48%,black) 90%);
+  box-shadow: 0 0 0 3px var(--tone),0 0 0 10px #080d0b,0 0 32px 10px var(--glow),inset 0 0 16px 3px #042508a6;
+}
+#ux-dial .ux-hourglass { width: 100%; height: 100%; background: #fff6; }
+#ux-shadow { position: absolute; inset: 22%; width: 56%; height: 56%; object-fit: contain; filter: brightness(0); pointer-events: none; }
+#ux-glyph { inset: 14%; display: grid; place-items: center; color: #09140f; font: min(13vw,10dvh) var(--display); }
+.ux-scan { inset: 14%; background: repeating-linear-gradient(#07160d1c 0 1px,transparent 1px 4px),linear-gradient(148deg,#fff8,transparent 34%,transparent 69%,#fffc 125%); }
+#ultimatrix #ux-prev, #ultimatrix #ux-next {
+  position: absolute; left: max(0px, calc(50% - var(--d) * .73)); height: 68px; width: clamp(40px,10vw,66px);
+  background: #0b1213e6; border: 1px solid #526159; border-radius: 12px; font: 48px/.8 Arial; color: var(--tone);
+}
+#ultimatrix #ux-next { left: auto; right: max(0px, calc(50% - var(--d) * .73)); }
+#ux-selection { padding: 4px 0 13px; }
+#ux-selection small, #ux-outcome, #ux-count, #ultimatrix h4 { color: var(--tone); }
+#ultimatrix h3 { margin: 6px auto; font: 400 clamp(1.8rem, min(7.8vw,5.6dvh),3.7rem)/1 var(--display); text-transform: uppercase; letter-spacing: -.02em; }
+#ultimatrix p { font-size: .91rem; color: #b7cfc5; }
+.ux-swatches { margin: 11px auto; display: flex; gap: 4px; justify-content: center; }
+.ux-swatches span { width: 44px; height: 4px; border-radius: 2px; }
+.ux-foot { padding: 13px 0 16px; border-top: 1px solid var(--line); }
+#ux-home i { width: 15px; height: 17px; background: currentColor; }
+#ultimatrix .ux-foot button { min-height: 46px; }
+[data-mode=charge] .ux-teeth { animation: ux-spin 1.12s ease-in-out; }
+[data-mode=charge] .ux-rim { animation: ux-press .65s ease; }
+[data-mode=charge] .ux-scan { animation: ux-light 1.14s ease-in; }
+@keyframes ux-spin { to { transform: rotate(calc(var(--turn) + 360deg)); } }
+@keyframes ux-press { 22% { transform: scale(.93); } }
+@keyframes ux-light { 0%,25% { box-shadow: 0 0 15px var(--tone); } 88%,100% { background: var(--tone); box-shadow: 0 0 90px 22vw var(--glow); } }
+#ux-database { flex: 1 0 0; min-height: 260px; height: 0; overflow: auto; padding-bottom: 20px; }
+.ux-search { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: #0a1413; padding: 14px 0; z-index: 1; }
+#ultimatrix #ux-query { color: white; background: #131e1c; border: 1px solid #44594e; width: min(65%,430px); }
+#ux-groups h4 { margin: 18px 0 10px; }
+.ux-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(114px,1fr)); gap: 8px; }
+#ultimatrix .ux-cards button {
+  color: var(--tone); border-radius: 9px; border: 1px solid #47544f; background: radial-gradient(var(--tone), color-mix(in srgb, var(--tone) 45%, black));
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden;
+  padding-top: 12px; font: 40px var(--display); color: var(--ink);
+}
+.ux-cards button img { width: 85%; height: 82px; object-fit: contain; filter: brightness(0); }
+#ultimatrix .ux-cards span { display: grid; place-items: center; min-height: 42px; width: 100%; margin-top: 9px; background: #111d19; padding: 4px; color: #eefff5; letter-spacing: 0; font-size: .69rem; overflow-wrap: anywhere; }
+#ux-groups p { margin: 28px 0; text-align: center; }
+.ux-result { display: flex; width: min(100%,800px); height: clamp(200px,41dvh,500px); margin: 13px auto; justify-content: center; align-items: center; background: radial-gradient(ellipse,var(--glow),transparent 66%); }
+.ux-result img, .ux-result canvas { width: 50%; height: 100%; object-fit: contain; }
+.ux-result canvas { touch-action: none; }
+.ux-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 17px 0; }
+#ultimatrix .ux-actions button { padding: 0 14px; font-weight: 700; font-size: .88rem; }
+#ultimatrix #ux-again { background: var(--tone); color: var(--ink); }
+#ux-footage { font-size: .82rem; text-decoration: underline; color: #bfdbcf; margin-bottom: 15px; }
+@media (max-width: 710px) {
+  .ux-head { min-height: 70px; gap: 8px; }
+  #ux-watches { gap: 4px; padding-top: 10px; }
+  #ultimatrix #ux-watches button { flex-direction: column; gap: 7px; padding: 8px 0; font-size: clamp(.56rem,2.45vw,.8rem); min-width: 0; }
+  #ultimatrix .ux-foot button { font-size: .8rem; gap: 5px; }
+  .ux-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .ux-stage { --d: min(68vw,44dvh); margin-block: 12px; }
+  #ux-guide { font-size: .81rem; }
+}
+@media (max-height: 690px) and (min-width: 711px) {
+  #ux-watch { flex-direction: row; }
+  .ux-stage { width: 52%; --d: min(46dvh,34vw); }
+  #ux-selection { width: 46%; }
+}
+
+#ux-cinema { flex: 1; display: grid; justify-items: center; align-content: center; gap: 14px; margin-top: 12px; }
+#ux-caption { color: var(--tone); text-align: center; }
+#ux-film {
+  display: block; width: min(100%, 1000px); max-height: max(34dvh, calc(100dvh - 365px)); aspect-ratio: 16/9;
+  background: #000; object-fit: contain; box-shadow: 0 0 35px var(--glow); border: 1px solid var(--tone); border-radius: 8px;
+}
+#ux-cinema .ux-actions { margin-top: 0; }
+#ultimatrix #ux-skip { border-color: var(--tone); color: var(--tone); }
+#ultimatrix[data-mode="film"] :is(#ux-watches,.ux-foot) { display: none; }
+@media (orientation: landscape) {
+  #ux-film { width: auto; max-width: 100%; height: min(56.25vw, max(34dvh, 100dvh - 220px)); }
+}

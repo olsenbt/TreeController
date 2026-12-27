@@ -1,3 +1,17 @@
+import { lightMix } from './omni-catalog.js';
+
+export function adventSeason(now) {
+  return now.getFullYear() === 2027 && now.getMonth() === 0 ? 2026 : now.getFullYear();
+}
+
+export function adventDate(season, day) {
+  return new Date(season, 11, day);
+}
+
+export function adventLabel(day) {
+  return day === 32 ? 'January 1' : 'December ' + day;
+}
+
 const SECONDS_PER_DAY = 86400;
 
 export function christmasDate(now) {
@@ -20,7 +34,8 @@ function unit(value, word) {
 }
 
 export function countdown(mode, now, nextUnlock) {
-  const target = christmasDate(now);
+  const newYear = now >= new Date(2026, 11, 26) && now < new Date(2027, 0, 1);
+  const target = newYear ? new Date(2027, 0, 1) : christmasDate(now);
   const seconds = Math.max(0, Math.ceil((target - now) / 1000));
   const remaining = parts(seconds);
   const localDay = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -34,7 +49,7 @@ export function countdown(mode, now, nextUnlock) {
     unit(seconds, 'second'),
     unit(sleeps, 'Sleep')
   ];
-  if (mode !== 6) return ['Countdown to Christmas', formats[mode]];
+  if (mode !== 6) return [newYear ? 'Countdown to New Year’s' : 'Countdown to Christmas', formats[mode]];
   if (!nextUnlock) return ['Until the next effect unlocks', 'No scheduled unlocks'];
   const nextSeconds = Math.max(0, Math.ceil((nextUnlock - now) / 1000));
   const next = { ...parts(nextSeconds), hours: Math.floor(nextSeconds / 3600) };
@@ -133,6 +148,17 @@ const retiredEffects = [
     detail: 'A warm white star lights up at the tip, then sends three gold rings down the tree.', preview: previewStarTopper },
 ].map(effect => ({ ...effect, key: effect.script, kind: 'spatial', requiresUpdatedPi: true }));
 
+const encore = [
+  ['Polar Orbit', 'orbit 0055ff 00ffb8', 'Two icy satellites circle a tilted orbit.', 12],
+  ['Cranberry Comets', 'drip ff003c ffac00', 'Ruby trails spill down the branches with gold tips.', 8],
+  ['Prism Parade', 'prism 8200ff 00ffe5', 'Violet ribbons meet turquoise beams.', 8],
+  ['Champagne Fizz', 'rings ff9200 ffe099 sparkle', 'Gold bubbles rise through rings of champagne light.', 8],
+  ['Midnight Chimes', 'clock ffaf00 00deff', 'A blue hand passes twelve golden hour marks.', 12],
+  ['Happy New Year!', 'fireworks ff8c00 ff005d', 'Golden rockets burst into red and blue stars.', 8],
+].map(([name, profile, detail, seconds], index) => ({
+  ...lightMix(name, profile, seconds), day: index + 27, key: 'calendar-' + (index + 27), kind: 'spatial', detail,
+}));
+
 export const adventEffects = [...openingEffects, ...december2026, ...retiredEffects];
 
 const order = [
@@ -158,6 +184,7 @@ export function calendarEffects(archive, originals, season) {
     scheduled[3] = { day: 4, key: 'calendar-4', name: 'S.H.I.E.L.D.', activity: 'marvel' };
     for (const effect of december2026) scheduled[effect.day - 1] = effect;
     scheduled[9] = { day: 10, key: 'calendar-10', name: 'The Gathering', activity: 'gathering' };
+    scheduled.push({ day: 26, key: 'calendar-26', name: 'Ultimatrix', activity: 'ultimatrix' }, ...encore);
     scheduled[18] = { day: 19, key: 'calendar-19', name: 'Jurassic Park', activity: 'jurassic' };
   }
   return scheduled;

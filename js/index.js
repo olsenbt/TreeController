@@ -1,11 +1,13 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
 import { initTreePreview, parseColor } from './tree-preview.js';
+import { liveFrames } from './live-frames.js';
 import { makeEffectStudio } from './effect-studio.js';
 import { bakeStudio } from './studio-patterns.js';
 import { makePainter } from './paint.js';
-import { adventEffects, calendarEffects, countdown } from './advent.js';
+import { adventSeason, adventDate, adventLabel, adventEffects, calendarEffects, countdown } from './advent.js';
 import { makePokemonDraw, pokemonSprite } from './pokemon-draw.js';
 import { getStored, setStored } from './storage.js';
+import { makeUltimatrix } from './ultimatrix.js';
 import { makeOmnitrix } from './omnitrix.js';
 import { makeMarvel } from './marvel.js';
 import { makeAdventPicker } from './advent-picker.js';
@@ -37,6 +39,16 @@ let layoutRetry;
 let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
+const openUltimatrix = makeUltimatrix($('ultimatrix'), play, () => activeLayout, () => {
+  if (!online || !treeCredential || selectedTree !== 'olympia') return null;
+  return async (file, signal) => {
+    const response = await fetch(controllerUrl('/private_advent/transforms/' + file), {
+      headers: { Authorization: 'Bearer ' + treeCredential }, signal, cache: 'no-store',
+    });
+    if (!response.ok) throw Error('Clip unavailable');
+    return response.blob();
+  };
+});
 const openOmnitrix = makeOmnitrix($('omnitrix'), play);
 const openMarvel = makeMarvel($('marvel'), { play, clear: clearMarvel, current: () => current });
 const openGathering = makeGathering($('gathering'), gatheringConnection, () => {
@@ -71,11 +83,11 @@ const privatePicker = makeAdventPicker({
     $('effect-list').querySelector('[aria-controls="advent-character-picker"]')?.focus({ preventScroll: true });
   },
 });
-const activities = { omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, jurassic: openJurassic,
+const activities = { ultimatrix: openUltimatrix, omnitrix: openOmnitrix, marvel: openMarvel, gathering: openGathering, jurassic: openJurassic,
   isaac: () => privatePicker.open(isaacGift), 'private-advent': () => privatePicker.open(privateGift) };
 const maxColors = 5;
 const adventByScript = new Map([...adventEffects, gatheringEffect, parkEffect].map(effect => [effect.script, effect]));
-const activityEmblems = { gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
+const activityEmblems = { ultimatrix:'./assets/ultimatrix/emblem.svg', gathering:'./assets/gathering/jedi.svg', isaac:'./assets/isaac/isaac-face.webp', jurassic:'./assets/jurassic/emblem.svg' };
 const effectByKey = new Map([
   ...[...effects, ...experiments].map(effect => [effect.script, effect]),
   ...adventEffects.map(effect => [effect.key, effect]),
@@ -119,9 +131,9 @@ const paintEffect = { script: 'paint', name: 'Tree painting', colors: [], detail
 let devMode = false;
 let calendarMode = getStored('advent_mode') || 'schedule';
 let dayOverrides = readStored('advent_days', {});
-const season = new Date().getFullYear();
+const season = adventSeason(new Date());
 const openedKey = 'advent_opened_' + season;
-let opened = new Set(readStored(openedKey, []).filter(day => Number.isInteger(day) && day >= 1 && day <= 25));
+let opened = new Set(readStored(openedKey, []).filter(day => Number.isInteger(day) && day >= 1 && day <= (season === 2026 ? 32 : 25)));
 
 const painter = makePainter({
   snapshot: () => studioTree.getFrame(),
@@ -269,10 +281,11 @@ function syncPlayback() {
 }
 
 function syncSelection() {
-  const currentKey = current.key || current.script;
+  const encore = current.script === 'studio' && calendar.find(day => day.recipe && day.name === current.name);
+  const currentKey = encore?.key || current.key || current.script;
   for (const card of document.querySelectorAll('[data-effect-key]')) {
     const key = card.dataset.effectKey;
-    const selected = key === currentKey || (!current.key && key.startsWith('calendar-') && card.dataset.effect === current.script);
+    const selected = key === currentKey || (!current.key && current.script !== 'studio' && key.startsWith('calendar-') && card.dataset.effect === current.script);
     card.setAttribute('aria-pressed', String(selected));
     card.disabled = busy || checking;
     const indicator = card.querySelector('.effect-indicator');
@@ -313,6 +326,7 @@ function makeActivityCard(effect) {
     emblem.src = themed;
     emblem.alt = '';
   } else emblem.setAttribute('aria-hidden', 'true');
+  if (effect.activity === 'ultimatrix') control.classList.add('ultimate-card');
   control.append(emblem, node('span', 'effect-name', effect.name));
   control.setAttribute('aria-haspopup', 'dialog');
   control.setAttribute('aria-controls', isaac || hiddenGift ? 'advent-character-picker' : activityDialog(effect.activity));
@@ -469,15 +483,18 @@ async function readLiveFrame() {
   const generation = frameGeneration;
   const credential = treeCredential;
   const started = performance.now();
-  frameRequest = requestApi('/frame', credential);
+  frameRequest = requestApi('/frame?window=1', credential);
   try {
     const response = await frameRequest;
     if (generation !== frameGeneration || credential !== treeCredential || checking) return;
     frameDelay = Math.max(0, 100 - (performance.now() - started));
     if (response.status === 204) return;
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (generation !== frameGeneration || credential !== treeCredential || checking || bytes.length !== pixelCount * 3) return;
-    liveFrame = bytes;
+    if (generation !== frameGeneration || credential !== treeCredential || checking) return;
+    const window = liveFrames(bytes, pixelCount * 3, liveFrame, started, performance.now());
+    if (!window) return;
+    liveFrame = window;
+    frameDelay = window.next;
     if (Date.now() >= previewExpires && !queuedInput && !outgoingInput) inputPreview = undefined;
     updateTreeViews();
     if (!busy && !checking && !inputPreview && Date.now() - lastStatusCheck > 2800) {
@@ -507,6 +524,14 @@ async function readLiveFrame() {
 
 function queueInput(mode, data) {
   if (!treeCredential || !online || !frameEnabled || busy) return;
+  if (liveFrame?.source) {
+    frameGeneration++;
+    liveFrame = undefined;
+    clearTimeout(frameTimer);
+    frameTimer = undefined;
+    frameDelay = 100;
+    scheduleFrame();
+  }
   if (mode === 'paint' && queuedInput?.mode === mode) {
     const merged = new Map((data.clear ? [] : queuedInput.data.changes).map(change => [change[0], change]));
     for (const change of data.changes) merged.set(change[0], change);
@@ -827,12 +852,15 @@ async function play(effect) {
         const loop = bakeStudio(effect, effectTree.getModel());
         const response = await requestApi('/studio?' + new URLSearchParams({ label: effect.name }),
           treeCredential, undefined, loop, 25000);
-        effect.key = (await response.json()).effect;
+        effect = { ...effect, key: (await response.json()).effect };
       } else {
         await api(effect.path || effectPath(effect), treeCredential, effect.key || effect.script);
       }
       online = true;
       frameGeneration++;
+      clearTimeout(frameTimer);
+      frameTimer = undefined;
+      frameDelay = 0;
       liveFrame = undefined;
     } catch (error) {
       playbackError(error);
@@ -914,7 +942,7 @@ function dayState(day) {
   const legacyDate = devMode && getStored('advent_override');
   const date = legacyDate ? new Date(legacyDate + (/^\d{4}-\d\d-\d\d$/.test(legacyDate) ? 'T12:00:00' : '')) : new Date();
   const today = Number.isFinite(date.getTime()) ? date : new Date();
-  return today.getMonth() === 11 && today.getDate() >= day ? 'ready' : 'locked';
+  return today >= adventDate(season, day) ? 'ready' : 'locked';
 }
 
 function markDayOpened(day) {
@@ -929,14 +957,14 @@ function openCalendarDay(effect) {
   const state = dayState(effect.day);
   if (state === 'locked') {
     const forced = devMode && (dayOverrides[effect.day] || calendarMode) === 'locked';
-    showAction('December ' + effect.day, forced ? 'This day is locked by developer mode.' : 'Opens December ' + effect.day + '.');
+    showAction(adventLabel(effect.day), forced ? 'This day is locked by developer mode.' : 'Opens ' + adventLabel(effect.day) + '.');
   } else if (effect.activity) {
     if (state !== 'opened') markDayOpened(effect.day);
     activities[effect.activity]();
   } else if (state === 'opened') {
-    showAction(effect.name, effect.detail || 'December ' + effect.day + ' effect.', 'Play effect', () => chooseEffect(effect));
+    showAction(effect.name, effect.detail || adventLabel(effect.day) + ' effect.', 'Play effect', () => chooseEffect(effect));
   } else {
-    showAction('December ' + effect.day, 'Open this day to reveal its effect.', 'Open gift', () => {
+    showAction(adventLabel(effect.day), 'Open this day to reveal its effect.', 'Open gift', () => {
       markDayOpened(effect.day);
       openCalendarDay(effect);
     });
@@ -944,13 +972,13 @@ function openCalendarDay(effect) {
 }
 
 function renderAdvent() {
-  $('advent-count').textContent = calendar.filter(effect => dayState(effect.day) === 'opened').length + ' of 25 opened';
+  $('advent-count').textContent = calendar.filter(effect => dayState(effect.day) === 'opened').length + ' of ' + calendar.length + ' opened';
   $('calendar').replaceChildren(...calendar.map(effect => {
     const state = dayState(effect.day);
-    const control = button('calendar-day', effect.day);
+    const control = button('calendar-day', effect.day === 32 ? 'Jan 1' : effect.day);
     control.dataset.state = state;
     control.dataset.day = effect.day;
-    control.setAttribute('aria-label', 'December ' + effect.day + ', ' + (state === 'opened' ? effect.name : state));
+    control.setAttribute('aria-label', adventLabel(effect.day) + ', ' + (state === 'opened' ? effect.name : state));
     if (state !== 'locked' && activityEmblems[effect.activity]) {
       control.dataset.activity = effect.activity;
       const emblem = node('img', 'activity-emblem');
@@ -968,7 +996,7 @@ function nextUnlock(now) {
   for (const day of calendar) {
     const mode = devMode ? dayOverrides[day.day] || calendarMode : 'schedule';
     if (mode !== 'schedule' || dayState(day.day) !== 'locked') continue;
-    const date = new Date(now.getFullYear(), 11, day.day);
+    const date = adventDate(season, day.day);
     if (date > now) return date;
   }
   return null;
@@ -995,7 +1023,7 @@ async function loadAdvent() {
     }
     for (const effect of [...advent, ...standardCalendar]) effectByKey.set(effect.key, effect);
     refreshCalendar();
-    for (const effect of calendar) $('dev-day').append(new Option('Dec ' + effect.day, effect.day));
+    for (const effect of calendar) $('dev-day').append(new Option(adventLabel(effect.day), effect.day));
   } catch {
     $('advent-error').textContent = 'The Advent effects could not load. Reload to try again.';
   }
@@ -1014,7 +1042,7 @@ function refreshCalendar() {
 function privateGiftReplacesDay() {
   if (!privateGift || privateGift.day === isaacGift?.day) return false;
   const scheduled = standardCalendar[privateGift.day - 1];
-  return scheduled && !['gathering', 'jurassic'].includes(scheduled.activity);
+  return scheduled && !['gathering', 'jurassic', 'ultimatrix'].includes(scheduled.activity);
 }
 
 function setPrivateGift(next) {

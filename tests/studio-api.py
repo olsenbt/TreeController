@@ -1,5 +1,7 @@
 """Exercise the authenticated API without a Pi, LED driver or real effect process."""
 
+import json
+import struct
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -36,6 +38,25 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(self.upload(self.data).status_code, 401)
         self.assertEqual(app.playback, app.OFF)
         self.assertIsNone(app.studio_clip)
+
+    @patch("app.read_frame", return_value=b"raw")
+    def test_live_window_wrap_and_raw_fallback(self, read):
+        path = app.runtime_path / "test.rgb"
+        count = 64
+        frame_clips.write_clip(path, bytes(32), (bytes([n]) * frame_clips.FRAME_BYTES for n in range(count)))
+        app.preview_marker.write_text(json.dumps([100, str(path), 50, count]))
+        app.process = SimpleNamespace(pid=100, poll=lambda: None)
+        with patch("frame_clips.time.monotonic", return_value=50 + 63.5 * app.FRAME_TIME):
+            packet = self.client.get("/frame?window=1").data
+        magic, fps, pid, position = struct.unpack(">4sIId", packet[:20])
+        self.assertEqual((magic, fps, pid), (b"RGB1", round(1 / app.FRAME_TIME), 100))
+        self.assertAlmostEqual(position, 63.5)
+        self.assertEqual(packet[20::frame_clips.FRAME_BYTES], bytes([63, *range(round(1.5 * fps) - 1)]))
+        self.assertEqual(self.client.get("/frame").data, b"raw")
+        app.process.pid = 101
+        self.assertEqual(self.client.get("/frame?window=1").data, b"raw")
+        self.client.environ_base.pop("HTTP_AUTHORIZATION")
+        self.assertEqual(self.client.get("/frame?window=1").status_code, 401)
 
     @patch("app.subprocess.Popen")
     def test_play_resume_replace(self, popen):
