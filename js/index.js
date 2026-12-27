@@ -1,5 +1,6 @@
 import { effects, experiments, effectByScript, warm, off, swatches, palettePath, effectPath, archiveEffect } from './effects.js';
 import { initTreePreview, parseColor } from './tree-preview.js';
+import { countdownEffect, countdownMonitor, scheduledEffect } from './countdown.js';
 import { liveFrames } from './live-frames.js';
 import { makeEffectStudio } from './effect-studio.js';
 import { bakeStudio } from './studio-patterns.js';
@@ -39,6 +40,7 @@ let layoutRetry;
 let connectionGeneration = 0;
 let role;
 const $ = id => document.getElementById(id);
+const newYear = countdownMonitor(async () => (await requestApi('/countdown', treeCredential)).json());
 const openUltimatrix = makeUltimatrix($('ultimatrix'), play, () => activeLayout, () => {
   if (!online || !treeCredential || selectedTree !== 'olympia') return null;
   return async (file, signal) => {
@@ -256,6 +258,7 @@ function updateTreeViews() {
 }
 
 function syncPlayback() {
+  newYear.sync(current, Boolean(online && treeCredential), devMode, busy || checking);
   const stopped = current.script === 'stop';
   const needsReconnect = connectionUnavailable || Boolean(treeCredential);
   $('connection').dataset.state = online ? 'online' : checking ? 'connecting' : needsReconnect ? 'offline' : 'preview';
@@ -340,6 +343,7 @@ function renderEffects() {
   if (privateGiftReplacesDay() && dayState(privateGift.day) === 'opened') unlocked.push(standardCalendar[privateGift.day - 1]);
   const unlockedScripts = new Set(unlocked.map(effect => effect.script));
   const list = archive ? advent : [
+    ...(selectedTree === 'olympia' ? [countdownEffect] : []),
     ...unlocked,
     ...effects.filter(effect => !unlockedScripts.has(effect.script)),
   ].filter(effect => effectFilter === 'all' || (effect.kind || (effect.palette && 'palette')) === effectFilter);
@@ -491,7 +495,7 @@ async function readLiveFrame() {
     if (response.status === 204) return;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (generation !== frameGeneration || credential !== treeCredential || checking) return;
-    const window = liveFrames(bytes, pixelCount * 3, liveFrame, started, performance.now());
+    const window = liveFrames(bytes, pixelCount * 3, liveFrame, started, performance.now(), newYear.clockBase());
     if (!window) return;
     liveFrame = window;
     frameDelay = window.next;
@@ -502,7 +506,8 @@ async function readLiveFrame() {
       api('/status?format=json', treeCredential).then(result => {
         if (generation !== frameGeneration || busy || checking || inputPreview || queuedInput || outgoingInput) return;
         const next = statusEffect(result);
-        if (next.script === current.script && (next.script !== 'studio' || next.name === current.name) && (next.key || next.script) === (current.key || current.script)) return;
+        if (next.script === current.script && next.target === current.target && next.mode === current.mode &&
+            (next.script !== 'studio' || next.name === current.name) && (next.key || next.script) === (current.key || current.script)) return;
         painter.reset();
         if (next.script !== 'stop') lastPlayed = next;
         current = next;
@@ -583,6 +588,7 @@ function statusEffect(text) {
     }
     if (data.script === 'stop') return off;
     if (data.script === 'paint') return paintEffect;
+    if (data.script === 'countdown') return scheduledEffect(data);
     if (data.script === 'studio') return { script: 'studio', name: data.label || 'Studio effect',
       key: data.effect, detail: 'Custom loop from Effect Studio.', colors: [] };
     const keyed = effectByKey.get(data.effect);
@@ -844,7 +850,11 @@ async function play(effect) {
     try {
       await drainInput();
       if (!treeCredential) return;
-      if (effect.recipe) {
+      if (effect.script === 'countdown') {
+        const mode = effect.rehearsal || 'live';
+        const response = await requestApi('/countdown?mode=' + mode, treeCredential, undefined, {});
+        effect = scheduledEffect(await response.json());
+      } else if (effect.recipe) {
         if (!layoutReady) {
           toast('Waiting for the LED map. Try again in a moment.');
           return;
@@ -870,6 +880,7 @@ async function play(effect) {
       syncPlayback();
     }
   }
+  if (!throughTree && effect.script === 'countdown') effect = scheduledEffect();
   if (effect.script === 'stop') {
     if (current.script !== 'stop') lastPlayed = current;
   } else {
@@ -953,6 +964,14 @@ function markDayOpened(day) {
   $('calendar').querySelector('[data-day="' + day + '"]')?.focus();
 }
 
+function calendarGift(effect) {
+  // Keep Midnight Chimes in the unlocked effects list as the second Dec 31 gift.
+  if (selectedTree === 'olympia' && season === 2026 && effect.day === 31 && effect.recipe) {
+    return { ...countdownEffect, day: 31, detail: 'Arm Pacific midnight and leave Countdown playing. Midnight Chimes is also unlocked in Effects.' };
+  }
+  return effect;
+}
+
 function openCalendarDay(effect) {
   const state = dayState(effect.day);
   if (state === 'locked') {
@@ -962,7 +981,15 @@ function openCalendarDay(effect) {
     if (state !== 'opened') markDayOpened(effect.day);
     activities[effect.activity]();
   } else if (state === 'opened') {
-    showAction(effect.name, effect.detail || adventLabel(effect.day) + ' effect.', 'Play effect', () => chooseEffect(effect));
+    const gift = calendarGift(effect);
+    if (gift.script === 'countdown') {
+      showAction(gift.name, gift.detail, 'Start Countdown', () => {
+        location.hash = 'effects';
+        play(countdownEffect);
+      });
+    } else {
+      showAction(effect.name, effect.detail || adventLabel(effect.day) + ' effect.', 'Play effect', () => chooseEffect(effect));
+    }
   } else {
     showAction(adventLabel(effect.day), 'Open this day to reveal its effect.', 'Open gift', () => {
       markDayOpened(effect.day);
@@ -978,7 +1005,7 @@ function renderAdvent() {
     const control = button('calendar-day', effect.day === 32 ? 'Jan 1' : effect.day);
     control.dataset.state = state;
     control.dataset.day = effect.day;
-    control.setAttribute('aria-label', adventLabel(effect.day) + ', ' + (state === 'opened' ? effect.name : state));
+    control.setAttribute('aria-label', adventLabel(effect.day) + ', ' + (state === 'opened' ? calendarGift(effect).name : state));
     if (state !== 'locked' && activityEmblems[effect.activity]) {
       control.dataset.activity = effect.activity;
       const emblem = node('img', 'activity-emblem');
@@ -1071,6 +1098,8 @@ function renderDev() {
   $('seattle-address-error').textContent = '';
   $('dev-mode').checked = devMode;
   $('dev-controls').hidden = !devMode;
+  $('nye-settings').hidden = selectedTree !== 'olympia';
+  newYear.sync(current, Boolean(online && treeCredential), devMode, busy || checking);
   $('calendar-mode').value = calendarMode;
   $('dev-day-state').value = dayOverrides[$('dev-day').value] || 'default';
   renderEffects();
@@ -1347,6 +1376,14 @@ $('dev-mode').addEventListener('change', event => {
   setStored('tree_dev_mode', devMode);
   renderDev();
 });
+$('nye-test').addEventListener('click', async () => {
+  if (!devMode || role !== 'admin' || selectedTree !== 'olympia' || !treeCredential || busy || checking) return;
+  $('settings-dialog').close();
+  location.hash = 'effects';
+  window.scrollTo(0, 0);
+  await play({ ...countdownEffect, rehearsal: $('nye-mode').value });
+});
+$('nye-arm').addEventListener('click', () => play(countdownEffect));
 $('calendar-mode').addEventListener('change', event => setCalendarAccess(event.target.value, {}));
 $('dev-day').addEventListener('change', event => { $('dev-day-state').value = dayOverrides[event.target.value] || 'default'; });
 $('dev-day-state').addEventListener('change', event => {

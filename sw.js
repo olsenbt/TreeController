@@ -1,4 +1,4 @@
-const CACHE = 'tree-controller-v54';
+const CACHE = 'tree-controller-v55';
 const MARVEL_CATALOG = './assets/marvel/registry.json';
 const MARVEL_RECORDINGS = './assets/marvel/recordings.json';
 const OMNITRIX_MEDIA = [
@@ -10,6 +10,7 @@ const GATHERING_MEDIA = [
   ...['ignite', 'idle', 'retract', 'swing', 'swing-alt', 'block', 'clash', 'force', 'lightning', 'droid'].map(id => `./assets/gathering/audio/${id}.mp3`),
 ];
 const APP_SHELL = [
+  './js/countdown-show.js', './js/countdown.js', './css/countdown.css',
   './js/live-frames.js', './js/omni-catalog.js', './js/ultimatrix.js', './js/ultimate-audio.js', './css/ultimatrix.css',
   './assets/ultimatrix/emblem.svg', './assets/ultimatrix/tick.mp3', './assets/ultimatrix/burst.mp3', './assets/ultimatrix/pulse.mp3', './assets/ultimatrix/rath.mp3',
   './js/effect-studio.js', './js/studio-patterns.js', './css/effect-studio.css',

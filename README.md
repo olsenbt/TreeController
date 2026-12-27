@@ -14,6 +14,8 @@ The app is a static site. In iPhone Safari, use **Share → Add to Home Screen**
 - **Advent** shows the Christmas countdown and the current season's calendar. Tap the countdown to cycle through seven formats. The calendar uses the device's December dates and remembers opened days locally. Opened gifts appear in **Effects** and can still be revisited from their calendar dates. In 2026, December 3 opens the Omnitrix and adds an Omnitrix button to **Effects**. Swipe its dial through all ten classic aliens and press the center to transform, play the sound cue, and start the tree effect. **Effects → 2025 Advent** replays the 2025 collection.
 - **December 26 → Ultimatrix** opens five watches. Swipe the dial or use the arrow keys, then press the center. **Database** searches all watches. Selecting a silhouette returns to its dial. Sign in to Olympia to watch clips with their original audio. All 102 forms have their own clips. **Skip to lights** works while the clip is downloading or playing. **Replay clip** leaves the tree running. A separate voice button appears where dialogue is available. **Base voice** identifies a recording shared with the original form. The insignia and the database both hide secrets.
 - December 27 through January 1 unlock six more lighting effects. The 2026 calendar stays visible throughout January 2027.
+- **Effects → Countdown** arms New Year’s Eve on Olympia. The December 31 gift also starts Countdown and unlocks Midnight Chimes. Select it ahead of time and leave it playing. The app can close. Powering off the tree, switching effects or restarting the controller cancels playback.
+- **Settings → Developer mode → Test Countdown on Olympia** runs a rehearsal on the physical tree. The full-minute test allows at least five seconds to prepare before 60 appears at the top of a minute. The quick test lands on a quarter-minute boundary. The longer option includes the entire five-minute buildup. Each ends in the party loop. Use **End test and arm midnight** to return to the real schedule.
 - **Settings → Developer mode** exposes LED Map Sweep, all-days and individual calendar overrides, and a reset for this device's calendar progress.
 
 In 2026, December 4 unlocks the S.H.I.E.L.D. archive in Advent and Effects. Search for dossiers, play archive recordings, preview the mapped lighting or start Avengers Assemble. The terminal includes a sound toggle, emergency gamma restoration and a reset. [Day 4 artwork and sound sources](assets/marvel/SOURCES.md)
@@ -171,3 +173,16 @@ Use `--extras-only` to process just the ten newer files. Passing `../ben10transf
 The JSON files in `tools/` specify start and end times in seconds. A voice excerpt may come from later in the same scene. The two Jetray upgrades use adjacent sections of `omnikix.mp4` so the second activation starts with the armored form already on screen.
 
 Copy the resulting MP4 and MP3 files to `private_advent/media/transforms/` beside the Pi’s `app.py`. Keep the sources and extracted clips outside the web directory and repository. The app requests them with the current Olympia session and retains the selected clip for replay until the user leaves the result. The service worker does not cache them.
+
+
+## Pacific midnight timing
+
+The Pi computes midnight in `America/Los_Angeles`, independent of the browser or Pi system time zone. The aurora gives way to moving clock hands at 11:55 pm. At 11:59 pm the tree displays 60 through 1 on opposite sides, with a shrinking ring at the base. A gold burst marks midnight. The next 90 seconds include fireworks, color sweeps and golden rain, followed by a repeating party loop. Starting Countdown again before 6 am on January 1 rejoins that show.
+
+The Pi schedules each frame against its synchronized wall clock, compensating for measured driver duration. If the process stalls it skips expired frames. Developer diagnostics compare the Pi and browser clocks using the network round trip and show the LED driver’s return time relative to each beat. **Zero** preserves the measured finish offset at midnight or rehearsal zero. This estimates software timing. A camera or light sensor would be needed to measure when the LEDs actually illuminate.
+
+Run the following after a change to the choreography or Olympia scan, using the map in strand order. Copy the resulting file beside `backend/countdown.py` on the controller. The binary stays off the static site.
+
+```sh
+node tools/bake_countdown.mjs assets/led-preview.json /tmp/countdown.rgb
+```

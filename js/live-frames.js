@@ -1,8 +1,8 @@
 // The Pi timestamps the first RGB frame with its fractional playback tick.
 // Keep a small playout buffer and ease out network jitter between windows.
-export function liveFrames(bytes, size, previous, sent, received) {
+export function liveFrames(bytes, size, previous, sent, received, clockBase) {
   const delay = received - sent;
-  let start, interval, frames, tick, source, next;
+  let start, interval, frames, tick, source, next, clockRate;
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length === size) {
     const from = previous?.sample(received);
@@ -25,7 +25,12 @@ export function liveFrames(bytes, size, previous, sent, received) {
     interval = 1000 / fps;
     frames = bytes.subarray(20);
     start = received - Math.min(delay * .5, 300) - (position - tick) * interval;
-    if (previous?.source === source) {
+    // Countdown packets use Unix time. Snap to the Pi clock and keep the
+    // previous digit intact until the beat, including the first midnight frame.
+    if (tick > 1e10 && Number.isFinite(clockBase)) {
+      clockRate = fps;
+      start = tick * interval - clockBase;
+    } else if (previous?.source === source) {
       const expected = previous.start + (tick - previous.tick) * interval;
       if (Math.abs(expected - start) < 200) start = .85 * expected + .15 * start;
     }
@@ -37,7 +42,9 @@ export function liveFrames(bytes, size, previous, sent, received) {
   function sample(now) {
     const position = Math.max(0, Math.min(last, (now - start) / interval));
     const index = Math.floor(position), offset = index * size;
-    if (index === last) return frames.subarray(offset);
+    if (index === last || (clockRate && (tick + index + 1) % clockRate === 0)) {
+      return frames.subarray(offset, offset + size);
+    }
     const fraction = position - index;
     for (let i = 0; i < size; i++) {
       const a = frames[offset + i], b = frames[offset + size + i];

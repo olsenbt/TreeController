@@ -11,11 +11,12 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import RLock, Timer
-from time import monotonic
+from time import monotonic, time_ns
 from urllib.parse import urlencode
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
+import countdown
 import tree_sessions
 from advent_effects import EFFECTS as ADVENT_EFFECTS
 from alien_effects import EFFECTS as ALIEN_EFFECTS
@@ -120,6 +121,7 @@ playback = OFF
 runtime = TemporaryDirectory(prefix="tree-effects-")
 runtime_path = Path(runtime.name)
 frame_path = runtime_path / "output.rgb"
+countdown_report = runtime_path / "countdown.json"
 preview_marker = runtime_path / "preview.json"
 studio_path = runtime_path / "studio.rgb"
 studio_clip = None
@@ -201,7 +203,7 @@ def stop_process():
 
 
 def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=True, live_input=None, legacy=False,
-                 marvel_scope=None, studio=None):
+                 marvel_scope=None, studio=None, schedule=None):
     global process, playback
     if not path.is_file():
         abort(404, "Effect file is missing on the Pi.")
@@ -211,6 +213,8 @@ def start_effect(script, path, args=(), *, one_shot=False, colors=(), mapped=Tru
         effect = script
     label = request.args.get("label", "")[:60]
     next_state = {"script": script, "effect": effect, "state": "ready"}
+    if schedule:
+        next_state.update(schedule)
     if studio:
         next_state.update(effect=studio["effect"], label=studio["label"])
     if marvel_scope:
@@ -342,6 +346,32 @@ def set_lights():
     return write_colors("set_lights", ("".join(f"{value:02x}" for value in rgb),))
 
 
+@app.route("/countdown", methods=["GET", "POST"])
+def new_year():
+    role = require_auth()
+    if request.method == "GET":
+        try:
+            timing = json.loads(countdown_report.read_text())
+        except (OSError, ValueError):
+            timing = None
+        synced = Path("/run/systemd/timesync/synchronized").exists()
+        return jsonify(timing=timing, synchronized=synced, nowMs=time_ns() // 1_000_000)
+    mode = request.args.get("mode", "live")
+    if mode != "live" and role != "admin":
+        abort(403, "Developer access required.")
+    if mode != "live" and mode not in countdown.TESTS:
+        abort(400, "Unknown test duration.")
+    if not countdown.SHOW.is_file() or countdown.SHOW.stat().st_size != countdown.SIZE:
+        abort(503, "Countdown frames missing for this tree.")
+    with lock:
+        target = countdown.target_for(mode, time_ns() / countdown.NS)
+        result = start_effect("countdown", ROOT / "countdown.py", (str(target), str(countdown_report)),
+                              mapped=False, schedule=dict(target=target, mode=mode))
+        if result[1] != 200:
+            return result
+        return jsonify(playback)
+
+
 @app.route("/frame", methods=["GET"])
 def frame():
     require_auth()
@@ -349,7 +379,10 @@ def frame():
     if request.args.get("window") == "1":
         with lock:
             if process and process.poll() is None:
-                data = preview_window(preview_marker, process.pid)
+                if playback.get("script") == "countdown":
+                    data = countdown.window(playback["target"], process.pid)
+                else:
+                    data = preview_window(preview_marker, process.pid)
     if data is None:
         data = read_frame(frame_path)
     return Response(data, mimetype="application/octet-stream") if data is not None else ("", 204)

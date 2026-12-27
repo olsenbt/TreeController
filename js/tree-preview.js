@@ -127,15 +127,17 @@ export function initTreePreview(canvas, callbacks = {}) {
       if (!actual) displayed.set(simulate(point, t), k);
       const red = data[k], green = data[k + 1], blue = data[k + 2];
       const power = Math.max(red, green, blue);
-      const radius = (callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
+      const countdown = effect?.script === 'countdown';
+      const radius = (countdown ? 2.05 : callbacks.dark ? 1.95 : callbacks.onPaint ? 1.85 : 1.48) * point.perspective;
       ctx.beginPath();
       if (power < 2) {
         ctx.fillStyle = point.side > 0 ? '#52756345' : '#60816b23';
         ctx.arc(point.px, point.py, radius * .55, 0, TAU);
       } else {
-        const gain = callbacks.dark ? Math.min(8, 255 / power) : Math.min(4, 220 / power);
+        const gain = callbacks.dark || countdown ? Math.min(8, 255 / power) : Math.min(4, 220 / power);
         const rgb = [red, green, blue].map(channel => Math.round(channel * gain));
-        const alpha = Math.min(.99, .24 + Math.sqrt(power / 145) * (point.side > 0 ? .84 : .59));
+        const alpha = countdown ? (point.side > 0 ? .98 : .1) * Math.min(1, Math.sqrt(power / 44)) :
+          Math.min(.99, .24 + Math.sqrt(power / 145) * (point.side > 0 ? .84 : .59));
         if (callbacks.dark && power > 10) {
           ctx.fillStyle = 'rgba(' + rgb.join(',') + ',' + alpha * .16 + ')';
           ctx.arc(point.px, point.py, radius * 2.25, 0, TAU);
@@ -277,6 +279,11 @@ export function initTreePreview(canvas, callbacks = {}) {
     },
     setEffect(next) {
       if (effect === next) return;
+      if (!callbacks.onPaint && !callbacks.rotate && (next.script === 'countdown' || effect?.script === 'countdown')) {
+        yaw = next.script === 'countdown' ? 0 : -.24;
+        pitch = next.script === 'countdown' ? 0 : .07;
+        project();
+      }
       effect = next;
       effectStarted = performance.now() / 1000;
       customPreview = next.preview || alienPreviews.get(next.script) || spatialPreviews.get(next.script) || adventPreviews.get(next.script);

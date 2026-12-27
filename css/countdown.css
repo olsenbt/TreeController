@@ -1,0 +1,37 @@
+.effect-card[data-effect=countdown] {
+  background: linear-gradient(115deg,#141731,#30235a); border-color:#393163; color:#fff6cd;
+}
+#hero.nye {
+  color: #fffbec; background: radial-gradient(ellipse at 85% 55%,#192955,#11152c 58%,#0b1025);
+  border-color: #383763;
+}
+.nye :is(.eyebrow,.hero-description) { color:#c4cdeb; }
+.nye .tree-link-label { background:#1e284c; color:#bdefff; }
+.nye .power-button { color:#141732; background:#ffce55; border-color:transparent; }
+#nye-panel {
+  margin: 10px 0 0; padding: 18px; border-radius: 18px; color:#f2f4ff;
+  background: radial-gradient(ellipse at top right,#323266,transparent 68%),#101632;
+}
+.nye-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#nye-time, #nye-digits, #nye-clock, #nye-measure { font-variant-numeric:tabular-nums; }
+#nye-time, #nye-target, #nye-phase { font-size:.8rem; font-weight:700; }
+#nye-phase { text-transform:uppercase; letter-spacing:.065em; color:#78f4ff; }
+#nye-digits { display:block; margin:10px 0; font-size:clamp(2.35rem,10vw,4rem); line-height:1.16; font-weight:800; letter-spacing:-.03em; }
+#nye-digits.large { font-size:4.5rem; }
+.nye-track { height:6px; background:#ffffff24; border-radius:8px; overflow:hidden; }
+#nye-bar { display:block; height:100%; transform-origin:left; background:linear-gradient(90deg,#ffad12,#ffe47c); }
+#nye-target { display:block; margin-top:10px; color:#d7dcf5; }
+#nye-diagnostics { margin-top:12px; border-top:1px solid #ffffff33; padding-top:9px; font-size:.8rem; line-height:1.6; }
+#nye-diagnostics span { display:block; }
+#nye-arm { margin-top:14px; }
+.nye-settings { border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:16px; }
+.nye-settings p { font-size:.85rem; color:var(--muted); line-height:1.4; }
+#nye-test { width:100%; margin-top:10px; }
+#hero.nye h1 { font-size: clamp(1.45rem, 6.7vw, 3.35rem); letter-spacing: -.04em; }
+.nye .hero-copy { padding-right: 0; }
+.nye .hero-description { max-width: 25ch; }
+@media (max-width: 520px) {
+  .nye #hero-mode { font-size: .66rem; letter-spacing: .035em; }
+  .nye .hero-description { font-size: .81rem; }
+  #nye-panel { padding: 14px; }
+}

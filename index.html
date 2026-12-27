@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./css/effect-studio.css">
   <link rel="stylesheet" href="./css/omnitrix.css">
   <link rel="stylesheet" href="./css/ultimatrix.css">
+  <link rel="stylesheet" href="./css/countdown.css">
   <link rel="stylesheet" href="./css/marvel.css">
   <link rel="stylesheet" href="./css/advent-picker.css">
   <link rel="stylesheet" href="./css/gathering.css">
@@ -68,6 +69,18 @@
           <span class="tree-link-label">Open 3D tree <span aria-hidden="true">↗</span></span>
         </a>
       </div>
+
+      <section id="nye-panel" aria-label="Countdown timing" hidden>
+        <div class="nye-row"><strong id="nye-phase"></strong><span id="nye-time"></span></div>
+        <strong id="nye-digits" role="timer"></strong>
+        <div class="nye-track"><span id="nye-bar"></span></div>
+        <span id="nye-target"></span>
+        <div id="nye-diagnostics" hidden>
+          <span id="nye-clock"></span><span id="nye-readout"></span><span id="nye-measure"></span>
+          <span>Times measure driver completion. Negative means early, positive means late.</span>
+        </div>
+        <button type="button" class="secondary-button" id="nye-arm" hidden>End test and arm midnight</button>
+      </section>
 
       <a class="fx-open" href="#effect-studio">
         <svg class="icon"><use href="#i-effects"/></svg>
@@ -252,6 +265,18 @@
     </div>
     <button class="secondary-button sign-out" id="developer-login" type="button">Developer sign-in</button>
     <section id="dev-controls" class="dev-controls" hidden>
+      <div class="nye-settings" id="nye-settings">
+        <h3>New Year’s Eve · Countdown</h3>
+        <p>Test on the tree at normal speed. The full minute starts at a real minute boundary and reaches zero on the next one.</p>
+        <label class="field-label" for="nye-mode">Rehearsal</label>
+        <select id="nye-mode">
+          <option value="minute">Full minute + midnight show</option>
+          <option value="quick">Quick test · 13–28 seconds to zero</option>
+          <option value="build">Five-minute buildup + midnight show</option>
+        </select>
+        <button type="button" id="nye-test" class="primary-button">Test Countdown on Olympia</button>
+        <p>Replaces the current effect. The test ends in a party loop. Select Countdown again to arm Pacific midnight.</p>
+      </div>
       <h3>Advent calendar access</h3>
       <label for="calendar-mode" class="field-label">All days</label>
       <select id="calendar-mode"><option value="schedule">Follow December dates</option><option value="unlocked">Unlock all days</option><option value="locked">Lock all days</option></select>
