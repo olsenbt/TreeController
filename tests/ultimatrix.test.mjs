@@ -35,6 +35,10 @@ test('every watch entry has art and every supplied movie and line is mapped to i
   for (const { id } of signals) assert.ok(existsSync(new URL('../assets/ultimatrix/atlas/' + id + '.png', import.meta.url)), id);
   assert.equal(signals.find(item => item.id === 'ultimate_big_chill').film, 'big_chill');
   assert.equal(signals.find(item => item.id === 'gax').film, null);
+  assert.match(signals.find(item => item.id === 'gax').link, /wcezzPjZEEE&t=62s$/);
+  const missing = signals.filter(item => item.id !== item.film);
+  assert.ok(missing.every(item => item.link));
+  assert.equal(new Set(missing.map(item => item.link)).size, 10);
 });
 
 test('watch, secret and encore mixes produce bounded looping LED patterns', () => {

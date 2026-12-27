@@ -255,7 +255,9 @@ export function makeUltimatrix(dialog, play, layout, mediaAccess) {
     const evolution = signals.find(item => item.id === 'ultimate_' + entry.id);
     el('evolve').hidden = !evolution;
     el('evolve').onclick = () => { select(evolution, 1); transform(); };
-    el('footage').href = 'https://www.youtube.com/results?' + new URLSearchParams({
+    el('footage').textContent = entry.link ? 'Watch ' + (entry.id.startsWith('omni_') || entry.id.startsWith('ultimate_')
+      ? 'transformation collection' : entry.name) + ' on YouTube ↗' : 'Find show clips on YouTube ↗';
+    el('footage').href = entry.link || 'https://www.youtube.com/results?' + new URLSearchParams({
       search_query: 'Cartoon Network Ben 10 ' + entry.name + ' transformation',
     });
     timer = setTimeout(async () => {

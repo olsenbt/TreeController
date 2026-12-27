@@ -169,6 +169,13 @@ chamalien shocksquatch eatle clockwork juryrigg bloxx walkatrout pesky_dust mole
 astrodactyl bullfrag atomix gutrot`.split(/\s+/));
 const recorded = new Set([...forms.OS, ...forms.AF, ...forms.UA, ...forms.OV].filter(id => !id.startsWith('ultimate_')));
 
+// External viewing links for the forms missing from the private compilation.
+const references = {
+  gax: 'wcezzPjZEEE&t=62s', overflow: 'zo_cvxaDEGA', shock_rock: '8QGBbCoBgFg',
+  slapback: 'klw_cSoILhM', surge: 'nYDpUnn8iAM',
+  enhanced: 'jWtQMgGnQ-E', kix: 'gfohbko7Qko', naut: 'rSIIarCmPDQ',
+};
+
 function entry(id, watch) {
   const variant = id.match(/^omni_(enhanced|naut|kix)_(.*)$/);
   const base = variant ? variant[2] : id;
@@ -187,7 +194,10 @@ function entry(id, watch) {
   const source = base.replace(/^ultimate_/, '');
   const film = recorded.has(source) ? source : null;
   const voice = source === 'rath' || originals.has(source) ? source : null;
-  return { id, watch, name: effect.name, effect, voice, film, line: dialogue.has(source) ? source : null };
+  const reference = id.startsWith('ultimate_') ? (watch === 'OV' ? 'syF6mu1xAGI' : 'C6Pc24-UKz8') :
+    references[variant ? variant[1] : id];
+  const link = reference ? 'https://www.youtube.com/watch?v=' + reference : null;
+  return { id, watch, name: effect.name, effect, voice, film, link, line: dialogue.has(source) ? source : null };
 }
 export const signals = Object.entries(forms).flatMap(([watch, ids]) => ids.map(id => entry(id, watch)));
 export const secrets = ['gwen', 'kevin', 'ben_10000'].map(id => entry(id, 'Vault'));
